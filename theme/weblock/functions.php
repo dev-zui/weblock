@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_VERSION', '1.11.51' );
+define( 'WEBLOCK_VERSION', '1.11.56' );
 
 /* -------------------------------------------------------------------------
  * Theme setup
@@ -525,15 +525,15 @@ function weblock_ogp_meta() {
 }
 add_action( 'wp_head', 'weblock_ogp_meta', 2 );
 
-/* Product archive order: menu_order ascending */
+/* Product archive order: menu_order ascending, newest first on ties */
 function weblock_product_archive_order( $query ) {
 	if ( ! is_admin() && $query->is_main_query() && $query->is_post_type_archive( 'wb_plugin' ) ) {
-		$query->set( 'orderby', 'menu_order' );
-		$query->set( 'order', 'ASC' );
+		$query->set( 'orderby', array( 'menu_order' => 'ASC', 'date' => 'DESC' ) );
 		$query->set( 'posts_per_page', -1 );
 	}
 }
 add_action( 'pre_get_posts', 'weblock_product_archive_order' );
 
+require_once get_template_directory() . '/inc/product-order.php';
 require_once get_template_directory() . '/inc/column-import.php';
 require_once get_template_directory() . '/inc/tools-loader.php';
