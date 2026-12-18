@@ -1,6 +1,6 @@
 <?php
 /**
- * WeBlock Contents Sort — 管理画面（ドラッグ&ドロップ並び替え）。
+ * WeBlock Content Sort — 管理画面（ドラッグ&ドロップ並び替え）。
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -9,8 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 function weblock_contents_sort_admin_menu() {
 	add_menu_page(
-		'Contents Sort',
-		'Contents Sort',
+		'Content Sort',
+		'Content Sort',
 		'edit_posts',
 		'weblock-contents-sort',
 		'weblock_contents_sort_screen',
@@ -273,7 +273,7 @@ function weblock_contents_sort_screen() {
 				<div class="wb-ui-brand">
 					<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CONTENTS_SORT_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
 					<span class="wb-ui-brand__sep"></span>
-					<span class="wb-ui-brand__name">Contents Sort</span>
+					<span class="wb-ui-brand__name">Content Sort</span>
 					<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CONTENTS_SORT_VERSION ); ?></span>
 				</div>
 				<nav class="wb-ui-nav">

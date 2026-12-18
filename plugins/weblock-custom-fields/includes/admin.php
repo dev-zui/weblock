@@ -100,7 +100,7 @@ function weblock_cf_admin_header( $active, $title, $description = '', $action = 
 			<div class="wb-ui-brand">
 				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CF_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
 				<span class="wb-ui-brand__sep"></span>
-				<span class="wb-ui-brand__name">Custom Field</span>
+				<span class="wb-ui-brand__name">Custom Fields</span>
 				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CF_VERSION ); ?></span>
 			</div>
 			<nav class="wb-ui-nav" aria-label="<?php esc_attr_e( 'カスタムフィールド', 'weblock-custom-fields' ); ?>">

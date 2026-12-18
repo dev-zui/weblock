@@ -1,4 +1,4 @@
-/* WeBlock Blocks - front-end styles (theme agnostic, fully scoped) */
+/* WeBlock Block Library - front-end styles (theme agnostic, fully scoped) */
 .eb-block{--eb-accent:#2563eb;--eb-accent-dark:#1d4ed8;--eb-ink:#16181d;--eb-muted:#5b6472;--eb-line:#e3e7ee;--eb-surface:#fff;--eb-soft:#f5f7fb;box-sizing:border-box;color:var(--eb-ink);font-family:inherit;line-height:1.7;margin:1.5em auto;max-width:100%}
 .eb-block *,.eb-block *::before,.eb-block *::after{box-sizing:border-box}
 .eb-block.is-style-green{--eb-accent:#059669;--eb-accent-dark:#047857}

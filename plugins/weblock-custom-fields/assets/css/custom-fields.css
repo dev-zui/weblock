@@ -1,4 +1,4 @@
-/* WeBlock Custom Field */
+/* WeBlock Custom Fields */
 .wbcf-admin { --wbcf-accent: #c80100; }
 .wbcf-danger { color: #b32d2e !important; }
 .wbcf-inline-form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; align-items: center; }

@@ -1,10 +1,10 @@
 <?php
 /**
- * Plugin Name:       WeBlock Search
+ * Plugin Name:       WeBlock Site Search
  * Plugin URI:        https://weblock.works/
  * Description:       キーワード・タクソノミー・カスタムフィールド・期間で絞り込める検索フォームをブロック／ショートコードで設置できます。
  * Update URI:        https://weblock.works
- * Version:           0.0.2
+ * Version:           0.0.3
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -13,7 +13,7 @@
  * Requires at least: 6.0
  * Requires PHP:      7.4
  *
- * WeBlock Search is free software: you can redistribute it and/or
+ * WeBlock Site Search is free software: you can redistribute it and/or
  * modify it under the terms of the GNU General Public License as published
  * by the Free Software Foundation, either version 2 of the License, or
  * (your option) any later version.
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_SEARCH_VERSION', '0.0.2' );
+define( 'WEBLOCK_SEARCH_VERSION', '0.0.3' );
 define( 'WEBLOCK_SEARCH_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_SEARCH_URL', plugin_dir_url( __FILE__ ) );
 
@@ -74,4 +74,4 @@ add_shortcode( 'weblock_search', 'weblock_search_shortcode' );
 
 /* Self-hosted auto updates from weblock.works. */
 require_once WEBLOCK_SEARCH_DIR . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'search', __FILE__, WEBLOCK_SEARCH_VERSION, 'WeBlock Search' );
+weblock_update_checker_init( 'search', __FILE__, WEBLOCK_SEARCH_VERSION, 'WeBlock Site Search' );
