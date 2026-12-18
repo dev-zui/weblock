@@ -230,7 +230,7 @@ get_header();
 						?>
 
 						<?php
-						if ( comments_open() || get_comments_number() ) {
+						if ( post_type_supports( get_post_type(), 'comments' ) && ( comments_open() || get_comments_number() ) ) {
 							comments_template();
 						}
 						?>

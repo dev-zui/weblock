@@ -150,7 +150,7 @@ function kisaragi_register_news_type() {
 		'capability_type'     => 'post',
 		'map_meta_cap'        => true,
 		'hierarchical'        => false,
-		'supports'            => array( 'title', 'editor', 'thumbnail', 'excerpt', 'author', 'revisions' ),
+		'supports'            => array( 'title', 'editor', 'thumbnail', 'excerpt', 'author', 'revisions', 'comments' ),
 		'taxonomies'          => array( kisaragi_news_taxonomy() ),
 		'has_archive'         => 'news',
 		'query_var'           => true,
