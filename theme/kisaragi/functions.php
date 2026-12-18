@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KISARAGI_VERSION', '1.10.15' );
+define( 'KISARAGI_VERSION', '1.10.16' );
 define( 'KISARAGI_DIR', get_template_directory() );
 define( 'KISARAGI_URI', get_template_directory_uri() );
 
@@ -33,6 +33,59 @@ require_once KISARAGI_DIR . '/inc/compat.php';
 require_once KISARAGI_DIR . '/inc/admin.php';
 require_once KISARAGI_DIR . '/inc/maintenance.php';
 require_once KISARAGI_DIR . '/inc/demo.php';
+
+/* -------------------------------------------------------------------------
+ * Child theme support
+ * ---------------------------------------------------------------------- */
+
+/**
+ * 子テーマ有効時、カスタマイザー設定（theme_mods）を親テーマからフォールバックで読む。
+ * 子テーマ側で保存された値が優先される。
+ */
+function kisaragi_child_theme_mods_fallback( $value ) {
+	$parent_mods = get_option( 'theme_mods_' . get_template(), array() );
+	if ( ! is_array( $parent_mods ) || empty( $parent_mods ) ) {
+		return $value;
+	}
+	// pre_option フィルタ内では保存済みの子テーマ mods を直接読む。
+	remove_filter( 'pre_option_theme_mods_' . get_stylesheet(), 'kisaragi_child_theme_mods_fallback' );
+	$child_mods = get_option( 'theme_mods_' . get_stylesheet(), array() );
+	add_filter( 'pre_option_theme_mods_' . get_stylesheet(), 'kisaragi_child_theme_mods_fallback' );
+	if ( ! is_array( $child_mods ) ) {
+		$child_mods = array();
+	}
+	return array_merge( $parent_mods, $child_mods );
+}
+if ( is_child_theme() ) {
+	add_filter( 'pre_option_theme_mods_' . get_stylesheet(), 'kisaragi_child_theme_mods_fallback' );
+}
+
+/**
+ * 子テーマへ切り替えたとき、親テーマのカスタマイザー設定と追加CSSを引き継ぐ。
+ * 子テーマ側に既に設定がある場合は上書きしない。
+ */
+function kisaragi_migrate_settings_to_child( $old_name, $old_theme ) {
+	if ( ! is_child_theme() ) {
+		return;
+	}
+	$parent = get_template();
+	remove_filter( 'pre_option_theme_mods_' . get_stylesheet(), 'kisaragi_child_theme_mods_fallback' );
+	$child_mods = get_option( 'theme_mods_' . get_stylesheet(), array() );
+	add_filter( 'pre_option_theme_mods_' . get_stylesheet(), 'kisaragi_child_theme_mods_fallback' );
+	if ( ! is_array( $child_mods ) || empty( $child_mods ) ) {
+		$parent_mods = get_option( 'theme_mods_' . $parent, array() );
+		if ( is_array( $parent_mods ) && ! empty( $parent_mods ) ) {
+			update_option( 'theme_mods_' . get_stylesheet(), $parent_mods );
+		}
+	}
+	if ( '' === trim( (string) wp_get_custom_css() ) ) {
+		$parent_css = wp_get_custom_css( $parent );
+		if ( '' !== trim( (string) $parent_css ) ) {
+			wp_update_custom_css_post( $parent_css );
+		}
+	}
+}
+add_action( 'after_switch_theme', 'kisaragi_migrate_settings_to_child', 10, 2 );
 
 /* -------------------------------------------------------------------------
  * Theme setup
@@ -193,8 +246,14 @@ function kisaragi_assets() {
 			wp_enqueue_style( 'kisaragi-font-custom-' . $i, $url, array(), null );
 		}
 	}
-	wp_enqueue_style( 'kisaragi-style', get_stylesheet_uri(), array(), KISARAGI_VERSION );
+	wp_enqueue_style( 'kisaragi-style', get_template_directory_uri() . '/style.css', array(), KISARAGI_VERSION );
 	wp_add_inline_style( 'kisaragi-style', kisaragi_css_vars() . kisaragi_custom_format_css() . kisaragi_editor_box_css() );
+	if ( is_child_theme() && '' === trim( (string) wp_get_custom_css() ) ) {
+		$parent_css = wp_get_custom_css( get_template() );
+		if ( '' !== trim( (string) $parent_css ) ) {
+			wp_add_inline_style( 'kisaragi-style', $parent_css );
+		}
+	}
 	wp_enqueue_script( 'kisaragi-main', KISARAGI_URI . '/assets/js/main.js', array(), KISARAGI_VERSION, array(
 		'in_footer' => true,
 		'strategy'  => 'defer',
