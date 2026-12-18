@@ -1,0 +1,17 @@
+.wbcs-wrap .nav-tab-active { border-top: 3px solid #c80100; }
+.wbcs-metabox .wbcs-field label { display: block; margin-bottom: 6px; }
+.wbcs-count { margin-left: 8px; color: #646970; font-weight: 400; font-size: 12px; }
+.wbcs-count.is-over { color: #c80100; font-weight: 700; }
+.wbcs-preview {
+	margin: 16px 0; padding: 16px 18px; background: #fff;
+	border: 1px solid #dcdcde; border-radius: 8px; max-width: 640px;
+}
+.wbcs-preview__url { margin: 0 0 2px; color: #202124; font-size: 13px; }
+.wbcs-preview__title { margin: 0 0 4px; color: #1a0dab; font-size: 19px; line-height: 1.35; }
+.wbcs-preview__desc { margin: 0; color: #4d5156; font-size: 13px; line-height: 1.5; }
+.wbcs-media { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wbcs-checks label { margin-right: 24px; }
+.wbcs-inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 24px; }
+.wbcs-inline-form input[type="text"] { min-width: 240px; }
+
+input, select, textarea { font-size: max(16px, 1em); }

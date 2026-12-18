@@ -1,0 +1,6 @@
+.wbc-fields-table input[type="text"], .wbc-fields-table select, .wbc-fields-table textarea { width: 100%; }
+.wbc-fields-table .wbc-center { text-align: center; white-space: nowrap; }
+.wbc-fields-table .wbc-drag { cursor: grab; text-align: center; color: #9ca3af; font-size: 16px; }
+.wbc-field-row.dragging { opacity: .5; }
+
+input, select, textarea { font-size: max(16px, 1em); }

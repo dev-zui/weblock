@@ -1,0 +1,127 @@
+<?php
+/**
+ * Plugin Name:       WeBlock Blocks
+ * Plugin URI:        https://weblock.works/
+ * Description:       テーマ不問。料金表・口コミ・比較表・ランキング・FAQ・CTA・ボタン・アイコンボックスのオリジナルブロックを、インストールだけで追加できます。文字はブロック上で直接編集でき、色や文字サイズは右側パネルで設定できます。
+ * Update URI:        https://weblock.works
+ * Version:           1.2.0
+ * Author:            WeBlock
+ * Author URI:        https://weblock.works/
+ * License:           GPL-2.0-or-later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain:       ephemeral-blocks
+ * Requires at least: 6.0
+ * Requires PHP:      7.4
+ *
+ * WeBlock Blocks is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by the
+ * Free Software Foundation, either version 2 of the License, or (at your
+ * option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * General Public License for more details.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'EPHEMERAL_BLOCKS_VERSION', '1.2.0' );
+define( 'EPHEMERAL_BLOCKS_DIR', plugin_dir_path( __FILE__ ) );
+define( 'EPHEMERAL_BLOCKS_URL', plugin_dir_url( __FILE__ ) );
+
+/**
+ * Register the shared editor script and the front-end / editor styles.
+ *
+ * No build step and no jQuery: the editor script uses only the packages
+ * WordPress itself ships (wp-blocks, wp-element, wp-block-editor,
+ * wp-components, wp-i18n), so the plugin works with any theme.
+ */
+function ephemeral_blocks_register_assets() {
+	wp_register_script(
+		'ephemeral-blocks-editor',
+		EPHEMERAL_BLOCKS_URL . 'assets/js/editor.js',
+		array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n' ),
+		EPHEMERAL_BLOCKS_VERSION,
+		true
+	);
+
+	wp_register_style(
+		'ephemeral-blocks',
+		EPHEMERAL_BLOCKS_URL . 'assets/css/blocks.css',
+		array(),
+		EPHEMERAL_BLOCKS_VERSION
+	);
+
+	wp_register_style(
+		'ephemeral-blocks-editor',
+		EPHEMERAL_BLOCKS_URL . 'assets/css/editor.css',
+		array( 'ephemeral-blocks' ),
+		EPHEMERAL_BLOCKS_VERSION
+	);
+
+	if ( function_exists( 'wp_set_script_translations' ) ) {
+		wp_set_script_translations( 'ephemeral-blocks-editor', 'ephemeral-blocks' );
+	}
+}
+add_action( 'init', 'ephemeral_blocks_register_assets' );
+
+/**
+ * Internal block names stay ephemeral-blocks/* so content saved by
+ * earlier versions (as "Ephemeral Blocks") keeps working.
+ *
+ * Register every block. All blocks are static (their HTML is saved into
+ * post content), so the text stays in the page even if the plugin is
+ * later deactivated; only the styling would be lost.
+ */
+function ephemeral_blocks_register_blocks() {
+	$blocks = array(
+		'pricing',
+		'testimonials',
+		'comparison',
+		'ranking',
+		'faq',
+		'cta',
+		'button',
+		'icon-box',
+	);
+
+	foreach ( $blocks as $block ) {
+		register_block_type(
+			'ephemeral-blocks/' . $block,
+			array(
+				'editor_script' => 'ephemeral-blocks-editor',
+				'editor_style'  => 'ephemeral-blocks-editor',
+				'style'         => 'ephemeral-blocks',
+			)
+		);
+	}
+}
+add_action( 'init', 'ephemeral_blocks_register_blocks' );
+
+/**
+ * Add a dedicated block category so the six blocks are easy to find in
+ * the inserter, whatever theme is active.
+ *
+ * @param array $categories Existing block categories.
+ * @return array
+ */
+function ephemeral_blocks_block_category( $categories ) {
+	return array_merge(
+		$categories,
+		array(
+			array(
+				'slug'  => 'ephemeral-blocks',
+				'title' => __( 'WeBlock Blocks', 'ephemeral-blocks' ),
+				'icon'  => 'layout',
+			),
+		)
+	);
+}
+add_filter( 'block_categories_all', 'ephemeral_blocks_block_category' );
+
+/* WeBlock self-hosted updates */
+require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
+weblock_update_checker_init( 'afiblock', __FILE__, '1.2.0', 'WeBlock Blocks' );

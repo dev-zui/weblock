@@ -1,0 +1,396 @@
+<?php
+/**
+ * ACF migration: import from ACF posts in DB or ACF JSON export.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Map an ACF field type to ours (mostly identical names).
+ *
+ * @param string $type ACF type.
+ * @return string
+ */
+function weblock_cf_map_acf_type( $type ) {
+	$map = array(
+		'text'             => 'text',
+		'textarea'         => 'textarea',
+		'number'           => 'number',
+		'range'            => 'number',
+		'email'            => 'email',
+		'url'              => 'url',
+		'password'         => 'password',
+		'wysiwyg'          => 'wysiwyg',
+		'oembed'           => 'url',
+		'image'            => 'image',
+		'file'             => 'file',
+		'gallery'          => 'gallery',
+		'select'           => 'select',
+		'checkbox'         => 'checkbox',
+		'radio'            => 'radio',
+		'button_group'     => 'radio',
+		'true_false'       => 'true_false',
+		'date_picker'      => 'date_picker',
+		'date_time_picker' => 'date_picker',
+		'time_picker'      => 'text',
+		'color_picker'     => 'color_picker',
+		'link'             => 'link',
+		'post_object'      => 'post_object',
+		'page_link'        => 'post_object',
+		'relationship'     => 'relationship',
+		'taxonomy'         => 'select',
+		'user'             => 'select',
+		'google_map'       => 'textarea',
+		'repeater'         => 'repeater',
+		'flexible_content' => 'flexible_content',
+		'group'            => 'group',
+		'clone'            => 'clone',
+		'tab'              => 'tab',
+		'message'          => 'message',
+		'accordion'        => 'tab',
+	);
+	return isset( $map[ $type ] ) ? $map[ $type ] : 'text';
+}
+
+/**
+ * Convert one ACF field array (JSON shape) to our shape.
+ *
+ * @param array $acf_field ACF field.
+ * @return array
+ */
+function weblock_cf_convert_acf_field( $acf_field ) {
+	$choices = '';
+	if ( ! empty( $acf_field['choices'] ) && is_array( $acf_field['choices'] ) ) {
+		$lines = array();
+		foreach ( $acf_field['choices'] as $value => $label ) {
+			$lines[] = $value . ' : ' . $label;
+		}
+		$choices = implode( "\n", $lines );
+	}
+	$field = array(
+		'key'           => isset( $acf_field['key'] ) ? $acf_field['key'] : '',
+		'label'         => isset( $acf_field['label'] ) ? $acf_field['label'] : '',
+		'name'          => isset( $acf_field['name'] ) ? $acf_field['name'] : '',
+		'type'          => weblock_cf_map_acf_type( isset( $acf_field['type'] ) ? $acf_field['type'] : 'text' ),
+		'required'      => ! empty( $acf_field['required'] ) ? 1 : 0,
+		'instructions'  => isset( $acf_field['instructions'] ) ? $acf_field['instructions'] : '',
+		'default'       => isset( $acf_field['default_value'] ) && is_scalar( $acf_field['default_value'] ) ? $acf_field['default_value'] : '',
+		'placeholder'   => isset( $acf_field['placeholder'] ) ? $acf_field['placeholder'] : '',
+		'choices'       => $choices,
+		'post_type'     => isset( $acf_field['post_type'] ) ? ( is_array( $acf_field['post_type'] ) ? reset( $acf_field['post_type'] ) : $acf_field['post_type'] ) : '',
+		'return_format' => isset( $acf_field['return_format'] ) ? $acf_field['return_format'] : '',
+		'button_label'  => isset( $acf_field['button_label'] ) ? $acf_field['button_label'] : '',
+		'message'       => isset( $acf_field['message'] ) ? $acf_field['message'] : '',
+		'sub_fields'    => array(),
+		'layouts'       => array(),
+	);
+	if ( ! empty( $acf_field['sub_fields'] ) && is_array( $acf_field['sub_fields'] ) ) {
+		foreach ( $acf_field['sub_fields'] as $sub ) {
+			$field['sub_fields'][] = weblock_cf_convert_acf_field( $sub );
+		}
+	}
+	if ( ! empty( $acf_field['layouts'] ) && is_array( $acf_field['layouts'] ) ) {
+		foreach ( $acf_field['layouts'] as $layout ) {
+			$clean = array(
+				'key'        => isset( $layout['key'] ) ? $layout['key'] : '',
+				'name'       => isset( $layout['name'] ) ? $layout['name'] : '',
+				'label'      => isset( $layout['label'] ) ? $layout['label'] : '',
+				'sub_fields' => array(),
+			);
+			if ( ! empty( $layout['sub_fields'] ) ) {
+				foreach ( $layout['sub_fields'] as $sub ) {
+					$clean['sub_fields'][] = weblock_cf_convert_acf_field( $sub );
+				}
+			}
+			$field['layouts'][] = $clean;
+		}
+	}
+	// Clone: ACF stores cloned field/group keys. Keep them as sub fields
+	// when they resolve to a known group later; otherwise note the key.
+	if ( 'clone' === $field['type'] && ! empty( $acf_field['clone'] ) && is_array( $acf_field['clone'] ) ) {
+		$field['instructions'] = trim( $field['instructions'] . ' [clone: ' . implode( ', ', array_map( 'sanitize_text_field', $acf_field['clone'] ) ) . ']' );
+	}
+	return $field;
+}
+
+/**
+ * Convert ACF location rules to ours.
+ *
+ * @param mixed $location ACF location.
+ * @return array
+ */
+function weblock_cf_convert_acf_location( $location ) {
+	$out = array();
+	if ( ! is_array( $location ) ) {
+		return $out;
+	}
+	foreach ( $location as $group ) {
+		$clean = array();
+		foreach ( (array) $group as $rule ) {
+			if ( empty( $rule['param'] ) ) {
+				continue;
+			}
+			$param = $rule['param'];
+			if ( 'post_template' === $param ) {
+				$param = 'page_template';
+			}
+			if ( ! in_array( $param, array( 'post_type', 'page', 'page_template', 'user_role', 'options_page' ), true ) ) {
+				continue;
+			}
+			$clean[] = array(
+				'param'    => $param,
+				'operator' => isset( $rule['operator'] ) ? $rule['operator'] : '==',
+				'value'    => isset( $rule['value'] ) ? (string) $rule['value'] : '',
+			);
+		}
+		if ( $clean ) {
+			$out[] = $clean;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Import one ACF group array (JSON shape). Returns new group ID.
+ *
+ * @param array $acf_group ACF group.
+ * @return int
+ */
+function weblock_cf_import_acf_group_array( $acf_group ) {
+	$fields = array();
+	if ( ! empty( $acf_group['fields'] ) && is_array( $acf_group['fields'] ) ) {
+		foreach ( $acf_group['fields'] as $acf_field ) {
+			$fields[] = weblock_cf_convert_acf_field( $acf_field );
+		}
+	}
+	return weblock_cf_save_group(
+		array(
+			'title'    => isset( $acf_group['title'] ) ? $acf_group['title'] : __( 'インポートしたグループ', 'weblock-custom-fields' ),
+			'key'      => isset( $acf_group['key'] ) ? $acf_group['key'] : '',
+			'active'   => ! isset( $acf_group['active'] ) || $acf_group['active'],
+			'fields'   => $fields,
+			'location' => weblock_cf_convert_acf_location( isset( $acf_group['location'] ) ? $acf_group['location'] : array() ),
+		)
+	);
+}
+
+/**
+ * ACF field groups present in the DB (acf-field-group posts).
+ *
+ * @return array WP_Post list.
+ */
+function weblock_cf_acf_db_groups() {
+	if ( ! post_type_exists( 'acf-field-group' ) && ! weblock_cf_table_has_acf() ) {
+		return array();
+	}
+	return get_posts(
+		array(
+			'post_type'      => 'acf-field-group',
+			'post_status'    => array( 'publish', 'draft', 'acf-disabled' ),
+			'posts_per_page' => -1,
+		)
+	);
+}
+
+/**
+ * Whether acf-field-group posts exist even if ACF is inactive.
+ *
+ * @return bool
+ */
+function weblock_cf_table_has_acf() {
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$count = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s", 'acf-field-group' ) );
+	return $count > 0;
+}
+
+/**
+ * Read ACF fields (acf-field children) recursively from DB.
+ *
+ * @param int $parent_id Parent post ID (group or field).
+ * @return array Fields in our shape.
+ */
+function weblock_cf_acf_db_fields( $parent_id ) {
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$rows = $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT * FROM {$wpdb->posts} WHERE post_type = 'acf-field' AND post_parent = %d ORDER BY menu_order ASC, ID ASC",
+			$parent_id
+		)
+	);
+	$fields = array();
+	foreach ( (array) $rows as $row ) {
+		$settings = maybe_unserialize( $row->post_content );
+		$settings = is_array( $settings ) ? $settings : array();
+		$acf_field = array_merge(
+			$settings,
+			array(
+				'key'   => $row->post_name,
+				'label' => $row->post_title,
+				'name'  => $row->post_excerpt,
+			)
+		);
+		// Sub fields are child posts; flexible layouts live in settings.
+		$children = weblock_cf_acf_db_fields( $row->ID );
+		if ( $children && 'flexible_content' !== ( isset( $settings['type'] ) ? $settings['type'] : '' ) ) {
+			$acf_field['sub_fields'] = array();
+			foreach ( $children as $child ) {
+				$acf_field['sub_fields'][] = $child;
+			}
+			$fields[] = weblock_cf_convert_acf_field( array_merge( $acf_field, array( 'sub_fields' => array() ) ) );
+			$fields[ count( $fields ) - 1 ]['sub_fields'] = $children;
+			continue;
+		}
+		if ( 'flexible_content' === ( isset( $settings['type'] ) ? $settings['type'] : '' ) && ! empty( $settings['layouts'] ) ) {
+			// Layout sub fields are child posts keyed by parent_layout.
+			$layouts = array();
+			foreach ( (array) $settings['layouts'] as $layout ) {
+				$layout_subs = array();
+				foreach ( $children as $child ) {
+					// Children carry no layout marker after conversion;
+					// fall back to settings sub_fields if present.
+					$layout_subs[] = $child;
+				}
+				$layouts[] = array(
+					'key'        => isset( $layout['key'] ) ? $layout['key'] : '',
+					'name'       => isset( $layout['name'] ) ? $layout['name'] : '',
+					'label'      => isset( $layout['label'] ) ? $layout['label'] : '',
+					'sub_fields' => isset( $layout['sub_fields'] ) && is_array( $layout['sub_fields'] )
+						? array_map( 'weblock_cf_convert_acf_field', $layout['sub_fields'] )
+						: $layout_subs,
+				);
+			}
+			$converted            = weblock_cf_convert_acf_field( $acf_field );
+			$converted['layouts'] = $layouts;
+			$fields[]             = $converted;
+			continue;
+		}
+		$fields[] = weblock_cf_convert_acf_field( $acf_field );
+	}
+	return $fields;
+}
+
+/**
+ * Import page.
+ */
+function weblock_cf_import_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$acf_groups = weblock_cf_acf_db_groups();
+	?>
+	<div class="wrap wbcf-admin">
+		<h1><?php esc_html_e( 'インポート / ACFからの移行', 'weblock-custom-fields' ); ?></h1>
+		<?php weblock_cf_notice(); ?>
+
+		<h2><?php esc_html_e( 'ACFのフィールドグループ（データベース）', 'weblock-custom-fields' ); ?></h2>
+		<?php if ( $acf_groups ) : ?>
+			<table class="wp-list-table widefat fixed striped">
+				<thead><tr>
+					<th><?php esc_html_e( 'タイトル', 'weblock-custom-fields' ); ?></th>
+					<th><?php esc_html_e( 'キー', 'weblock-custom-fields' ); ?></th>
+					<th><?php esc_html_e( '操作', 'weblock-custom-fields' ); ?></th>
+				</tr></thead>
+				<tbody>
+				<?php foreach ( $acf_groups as $acf_group ) : ?>
+					<tr>
+						<td><?php echo esc_html( $acf_group->post_title ); ?></td>
+						<td><code><?php echo esc_html( $acf_group->post_name ); ?></code></td>
+						<td>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+								<?php wp_nonce_field( 'wbcf_import_acf_db' ); ?>
+								<input type="hidden" name="action" value="wbcf_import_acf_db">
+								<input type="hidden" name="acf_group_id" value="<?php echo esc_attr( $acf_group->ID ); ?>">
+								<button type="submit" class="button"><?php esc_html_e( '移行する', 'weblock-custom-fields' ); ?></button>
+							</form>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+			<p class="description"><?php esc_html_e( '移行してもACF側のデータは削除されません。値（投稿メタ）は同じフィールド名で保存されているため、そのまま get_field() で取得できます。', 'weblock-custom-fields' ); ?></p>
+		<?php else : ?>
+			<p><?php esc_html_e( 'データベースにACFのフィールドグループは見つかりませんでした。', 'weblock-custom-fields' ); ?></p>
+		<?php endif; ?>
+
+		<h2><?php esc_html_e( 'ACF JSONファイルのインポート', 'weblock-custom-fields' ); ?></h2>
+		<p><?php esc_html_e( 'ACFの「ツール → エクスポート」で書き出したJSONファイル、またはこのプラグインのエクスポートJSONをアップロードしてください。', 'weblock-custom-fields' ); ?></p>
+		<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<?php wp_nonce_field( 'wbcf_import_json' ); ?>
+			<input type="hidden" name="action" value="wbcf_import_json">
+			<input type="file" name="wbcf_json" accept=".json,application/json" required>
+			<button type="submit" class="button button-primary"><?php esc_html_e( 'インポート', 'weblock-custom-fields' ); ?></button>
+		</form>
+	</div>
+	<?php
+}
+
+/**
+ * Import from ACF DB handler.
+ */
+function weblock_cf_handle_import_acf_db() {
+	if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wbcf_import_acf_db' ) ) {
+		wp_die( esc_html__( '権限がありません。', 'weblock-custom-fields' ) );
+	}
+	global $wpdb;
+	$acf_group_id = isset( $_POST['acf_group_id'] ) ? absint( $_POST['acf_group_id'] ) : 0;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->posts} WHERE ID = %d AND post_type = 'acf-field-group'", $acf_group_id ) );
+	if ( ! $row ) {
+		wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-import&wbcf_error=' . rawurlencode( __( 'ACFグループが見つかりません。', 'weblock-custom-fields' ) ) ) );
+		exit;
+	}
+	$settings = maybe_unserialize( $row->post_content );
+	$settings = is_array( $settings ) ? $settings : array();
+	$new_id   = weblock_cf_save_group(
+		array(
+			'title'    => $row->post_title,
+			'key'      => $row->post_name,
+			'active'   => 'publish' === $row->post_status,
+			'fields'   => weblock_cf_acf_db_fields( $row->ID ),
+			'location' => weblock_cf_convert_acf_location( isset( $settings['location'] ) ? $settings['location'] : array() ),
+		)
+	);
+	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-edit&group=' . $new_id . '&wbcf_notice=imported' ) );
+	exit;
+}
+add_action( 'admin_post_wbcf_import_acf_db', 'weblock_cf_handle_import_acf_db' );
+
+/**
+ * Import JSON handler.
+ */
+function weblock_cf_handle_import_json() {
+	if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wbcf_import_json' ) ) {
+		wp_die( esc_html__( '権限がありません。', 'weblock-custom-fields' ) );
+	}
+	if ( empty( $_FILES['wbcf_json']['tmp_name'] ) || ! is_uploaded_file( $_FILES['wbcf_json']['tmp_name'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-import&wbcf_error=' . rawurlencode( __( 'ファイルを選択してください。', 'weblock-custom-fields' ) ) ) );
+		exit;
+	}
+	$contents = file_get_contents( $_FILES['wbcf_json']['tmp_name'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents, WordPress.Security.ValidatedSanitizedInput
+	$data     = json_decode( (string) $contents, true );
+	if ( ! is_array( $data ) ) {
+		wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-import&wbcf_error=' . rawurlencode( __( 'JSONを読み込めませんでした。', 'weblock-custom-fields' ) ) ) );
+		exit;
+	}
+	// Single group object vs list of groups.
+	$groups = isset( $data['fields'] ) ? array( $data ) : $data;
+	$count  = 0;
+	foreach ( $groups as $acf_group ) {
+		if ( is_array( $acf_group ) && isset( $acf_group['fields'] ) ) {
+			if ( weblock_cf_import_acf_group_array( $acf_group ) ) {
+				$count++;
+			}
+		}
+	}
+	if ( ! $count ) {
+		wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-import&wbcf_error=' . rawurlencode( __( 'インポートできるグループがありませんでした。', 'weblock-custom-fields' ) ) ) );
+		exit;
+	}
+	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf&wbcf_notice=imported' ) );
+	exit;
+}
+add_action( 'admin_post_wbcf_import_json', 'weblock_cf_handle_import_json' );

@@ -1,0 +1,119 @@
+/* WeBlock TOC */
+.wbtoc {
+	--wbtoc-accent: #c80100;
+	--wbtoc-bg: #fafafa;
+	--wbtoc-radius: 12px;
+	--wbtoc-font-size: 15px;
+	--wbtoc-indent: 18px;
+	--wbtoc-offset: 80px;
+	margin: 28px 0;
+	padding: 20px 24px;
+	background: var(--wbtoc-bg);
+	border: 1px solid #e5e7eb;
+	border-radius: var(--wbtoc-radius);
+	font-size: var(--wbtoc-font-size);
+	line-height: 1.7;
+}
+.wbtoc--no-border {
+	border-color: transparent;
+}
+.wbtoc__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+.wbtoc__title {
+	font-weight: 900;
+	font-size: 1.07em;
+	letter-spacing: .04em;
+}
+.wbtoc__title::before {
+	content: "";
+	display: inline-block;
+	width: 4px;
+	height: 1em;
+	margin-right: 10px;
+	vertical-align: -0.12em;
+	background: var(--wbtoc-accent);
+	border-radius: 2px;
+}
+.wbtoc__toggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 1px solid #e5e7eb;
+	border-radius: 50%;
+	background: #fff;
+	color: #6b7280;
+	cursor: pointer;
+	transition: color .15s ease, border-color .15s ease;
+}
+.wbtoc__toggle:hover {
+	color: var(--wbtoc-accent);
+	border-color: var(--wbtoc-accent);
+}
+.wbtoc__toggle svg {
+	transition: transform .25s ease;
+}
+.wbtoc.is-closed .wbtoc__toggle svg {
+	transform: rotate(-90deg);
+}
+.wbtoc__body {
+	overflow: hidden;
+	transition: height .3s ease, opacity .3s ease;
+}
+.wbtoc__list {
+	list-style: none;
+	margin: 14px 0 2px;
+	padding: 0;
+}
+.wbtoc__list--child {
+	margin: 2px 0 2px var(--wbtoc-indent);
+}
+.wbtoc__item {
+	margin: 0;
+	padding: 0;
+}
+.wbtoc__link {
+	display: flex;
+	gap: 8px;
+	padding: 4px 8px;
+	margin: 0 -8px;
+	border-radius: 6px;
+	color: inherit;
+	text-decoration: none;
+	transition: color .15s ease, background-color .15s ease;
+}
+.wbtoc__link:hover {
+	color: var(--wbtoc-accent);
+}
+.wbtoc__link.is-active {
+	color: var(--wbtoc-accent);
+	font-weight: 700;
+	background: rgba(200, 1, 0, .06);
+}
+.wbtoc__number {
+	flex: 0 0 auto;
+	color: var(--wbtoc-accent);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.wbtoc__placeholder-note {
+	margin: 10px 0 0;
+	color: #6b7280;
+	font-size: .93em;
+}
+.wbtoc-heading {
+	scroll-margin-top: var(--wbtoc-offset, 80px);
+}
+@media (max-width: 640px) {
+	.wbtoc {
+		padding: 16px 18px;
+	}
+}
+
+input, select, textarea { font-size: max(16px, 1em); }

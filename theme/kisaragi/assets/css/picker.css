@@ -1,0 +1,20 @@
+/* KISARAGI アイコンピッカー（カスタマイザー／ブロックエディタ共通） */
+.ksg-icon-picker{margin-bottom:14px}
+.ksg-icon-picker__label{font-weight:600;margin:0 0 6px;font-size:13px}
+.ksg-icon-picker__current{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ksg-icon-picker__preview{display:inline-flex;width:28px;height:28px;align-items:center;justify-content:center;color:#1e1e1e}
+.ksg-icon-picker__preview .ksg-icon,.ksg-icon-picker__preview svg{width:26px;height:26px}
+.ksg-icon-picker__name{font-size:13px;color:#50575e}
+.ksg-icon-picker__panel{margin-top:10px;border:1px solid #dcdcde;border-radius:8px;padding:10px;background:#fff}
+.ksg-icon-picker__search{width:100%;font-size:16px;padding:8px 10px;margin-bottom:10px;box-sizing:border-box}
+.ksg-icon-picker__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;max-height:264px;overflow-y:auto}
+.ksg-icon-picker__item{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;border:1px solid #dcdcde;border-radius:8px;background:#fff;color:#1e1e1e;cursor:pointer;padding:0}
+.ksg-icon-picker__item:hover{border-color:#2271b1;color:#2271b1}
+.ksg-icon-picker__item.is-selected{border-color:#2271b1;background:#e8f1fb;color:#2271b1;box-shadow:inset 0 0 0 1px #2271b1}
+.ksg-icon-picker__item .ksg-icon,.ksg-icon-picker__item svg{width:24px;height:24px}
+.ksg-icon-picker__empty{grid-column:1/-1;color:#646970;font-size:13px;margin:4px 0}
+.ksg-color-control{margin-bottom:14px}
+.ksg-color-control__row{display:flex;align-items:center;gap:8px}
+.ksg-color-control__row input[type="color"]{width:44px;height:36px;padding:2px;border:1px solid #dcdcde;border-radius:6px;background:#fff;cursor:pointer;flex-shrink:0}
+.ksg-color-control__row .components-base-control{flex:1;margin-bottom:0}
+.ksg-color-control__row input[type="text"]{font-size:16px}

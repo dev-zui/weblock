@@ -1,0 +1,47 @@
+.wbc-form { display: grid; gap: 22px; max-width: 720px; }
+.wbc-field { display: grid; gap: 8px; }
+.wbc-label { font-weight: 700; }
+.wbc-required {
+	display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px;
+	background: var(--wbc-accent, #c80100); color: #fff; font-size: 11px; font-weight: 800; vertical-align: 2px;
+}
+.wbc-form input[type="text"], .wbc-form input[type="email"], .wbc-form input[type="tel"],
+.wbc-form input[type="date"], .wbc-form select, .wbc-form textarea {
+	width: 100%; box-sizing: border-box; padding: 12px 14px;
+	border: 1px solid #d7dae0; border-radius: 10px; font: inherit; background: #fff;
+}
+.wbc-form input:focus, .wbc-form select:focus, .wbc-form textarea:focus {
+	outline: 2px solid var(--wbc-accent, #c80100); outline-offset: 1px; border-color: transparent;
+}
+.wbc-choices { display: grid; gap: 8px; }
+.wbc-choices label, .wbc-consent { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.wbc-error { margin: 0; color: #c80100; font-size: 14px; font-weight: 700; }
+.wbc-note { margin: 0; color: #6b7280; font-size: 13px; }
+.wbc-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.wbc-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.wbc-btn {
+	display: inline-flex; align-items: center; justify-content: center;
+	padding: 14px 36px; border-radius: 999px; border: 1px solid transparent;
+	font: inherit; font-weight: 800; cursor: pointer; text-decoration: none;
+}
+.wbc-btn--primary { background: var(--wbc-accent, #c80100); color: #fff; }
+.wbc-btn--primary:hover { opacity: .88; }
+.wbc-btn--ghost { background: #fff; border-color: #d7dae0; color: inherit; }
+.wbc-confirm { max-width: 720px; }
+.wbc-confirm__table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+.wbc-confirm__table th, .wbc-confirm__table td {
+	padding: 14px 16px; border: 1px solid #e5e7eb; text-align: left; vertical-align: top;
+}
+.wbc-confirm__table th { width: 32%; background: #fafafa; }
+.wbc-complete, .wbc-error-box {
+	max-width: 720px; padding: 28px; border: 1px solid #e5e7eb; border-radius: 16px; background: #fff;
+}
+.wbc-error-box { border-color: #f3c2c2; background: #fdf3f3; }
+@media (max-width: 560px) {
+	.wbc-actions .wbc-btn { flex: 1; }
+	.wbc-confirm__table th, .wbc-confirm__table td { display: block; width: auto; }
+	.wbc-confirm__table th { border-bottom: 0; padding-bottom: 4px; }
+	.wbc-confirm__table td { border-top: 0; padding-top: 4px; }
+}
+
+input, select, textarea { font-size: max(16px, 1em); }
