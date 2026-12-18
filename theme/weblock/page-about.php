@@ -26,6 +26,7 @@ get_header();
 					<li><a href="https://x.com/dev_zui" target="_blank" rel="noopener">X <span>@dev_zui</span></a></li>
 					<li><a href="https://note.com/dev_zui" target="_blank" rel="noopener">note <span>@dev_zui</span></a></li>
 					<li><a href="https://www.instagram.com/dev_zui" target="_blank" rel="noopener">Instagram <span>@dev_zui</span></a></li>
+					<li><a href="https://github.com/dev-zui" target="_blank" rel="noopener">GitHub <span>@dev-zui</span></a></li>
 				</ul>
 				<p class="wb-profile-card__actions">
 					<a class="wb-btn wb-btn--primary" href="<?php echo esc_url( home_url( '/products/' ) ); ?>">プロダクトを見る</a>
