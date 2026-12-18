@@ -703,3 +703,32 @@ add_action( 'admin_init', function () {
 	update_option( 'weblock_update_server_products', $products );
 	update_option( 'wb_beta_history_20261218', 1 );
 } );
+
+
+/* SESERAGI product (2026-12-18). */
+add_action( 'admin_init', function () {
+	if ( get_option( 'wb_seseragi_product_20261218' ) || ! current_user_can( 'publish_posts' ) ) { return; }
+	$a = json_decode( base64_decode( 'eyJzbHVnIjogInNlc2VyYWdpIiwgInRpdGxlIjogIlNFU0VSQUdJIiwgImV4Y2VycHQiOiAi5Zu955Sj44O75a6M5YWo54Sh5paZ44GuV2Vi5Yi25L2c6ICF5ZCR44GRV29yZFByZXNz44OG44O844Oe44CC44OV44OD44KvMTA056iu44Go44OG44Oz44OX44Os44O844OI6YOo5ZOBNTPlgIvjgafjgIHlrZDjg4bjg7zjg57jgYvjgonoh6rnlLHjgavjgqvjgrnjgr/jg57jgqTjgrrjgafjgY3jgb7jgZnjgIIiLCAiZmVhdHVyZXMiOiAi5Zu955SjV29yZFByZXNz44OG44O844OeXG7lrozlhajnhKHmlplcbuODleODg+OCrzEwNOeoruODu+mDqOWTgTUz5YCLIiwgImNvbnRlbnQiOiAiIyMg5Zu955Sj44O75a6M5YWo54Sh5paZ44CBV2Vi5Yi25L2c6ICF5ZCR44GR44OZ44O844K544OG44O844OeXG5TRVNFUkFHSeOBr+OAgeOCq+OCueOCv+ODnuOCpOOCuuWJjeaPkOOBp+S9nOOCi1dlYuWItuS9nOiAheWQkeOBkeOBruWbveeUo1dvcmRQcmVzc+ODhuODvOODnuOBp+OBmeOAguimquODhuODvOODnuOBr+OCouODg+ODl+ODh+ODvOODiOOBl+e2muOBkeOAgeOCq+OCueOCv+ODnuOCpOOCuuOBr+WtkOODhuODvOODnuOBq+mbhue0hOOBmeOCi+W9ouOCkuWJjeaPkOOBq+OBl+OBpuOBhOOBvuOBmeOAguWujOWFqOeEoeaWmeOBp+mFjeW4g+OBl+OBpuOBhOOBvuOBmeOAglxuXG4jIyDjg5Xjg4Pjgq/jgajjg4bjg7Pjg5fjg6zjg7zjg4jpg6jlk4FcbuOCouOCr+OCt+ODp+ODs+ODleODg+OCrzUx56iu44CB44OV44Kj44Or44K/44O844OV44OD44KvNTPnqK7jgIHjg4bjg7Pjg5fjg6zjg7zjg4jpg6jlk4E1M+WAi++8iOmDqOWTgeOBlOOBqOOBqzbjg5Xjg4Pjgq/oh6rli5XnlJ/miJDvvInjgpLnlKjmhI/jgILjg4bjg7zjg57jgpLnm7TmjqXnt6jpm4bjgZvjgZrjgIHlrZDjg4bjg7zjg57jgYvjgonooajnpLrjgpLlt67jgZfmm7/jgYjjg7vmi6HlvLXjgafjgY3jgb7jgZnjgIJcblxuIyMg6Kit5a6a44Go44OH44K244Kk44Oz5Z+655ukXG7jgqvjgrnjgr/jg57jgqTjgrbjg7zoqK3lrpo2OemgheebruOAgUNTU+WkieaVsDUx56iu44CB44Om44O844OG44Kj44Oq44OG44KjNTDnqK7jgIHjgrPjgqLjg5bjg63jg4Pjgq/nlKjjg5Hjgr/jg7zjg7MxMueoruOAguiRl+iAheODl+ODreODleOCo+ODvOODq+ioreWumu+8iOW9ueiBt+ODu+eUu+WDj+ODu1NOU+ODu+iRl+iAheOCueODqeODg+OCsOWkieabtO+8ieOBq+OCguWvvuW/nOOBl+OBpuOBhOOBvuOBmeOAglxuXG4jIyDopqrjg4bjg7zjg57vvIvlrZDjg4bjg7zjg57jgafphY3luINcbuODgOOCpuODs+ODreODvOODieOBr+imquODhuODvOODnuOBqOWtkOODhuODvOODnuOBrjLngrnjgrvjg4Pjg4jjgafjgZnjgILjgb7jgZrlhazlvI/jgrXjgqTjg4jjgaflrp/pmpvjga7ooajnpLrjgpLnorroqo3jgZfjgabjgY/jgaDjgZXjgYTjgIIifQ==' ), true ); // phpcs:ignore
+	if ( ! get_page_by_path( $a['slug'], OBJECT, 'wb_plugin' ) ) {
+		$post_id = wp_insert_post( array( 'post_type' => 'wb_plugin', 'post_status' => 'publish', 'post_name' => $a['slug'], 'post_title' => $a['title'], 'post_excerpt' => $a['excerpt'], 'post_content' => $a['content'] ) );
+		if ( $post_id && ! is_wp_error( $post_id ) ) {
+			update_post_meta( $post_id, '_wb_category', 'テーマ' );
+			update_post_meta( $post_id, '_wb_badge', 'ベータ版' );
+			update_post_meta( $post_id, '_wb_price_label', '無料' );
+			update_post_meta( $post_id, '_wb_features', $a['features'] );
+			$file = get_template_directory() . '/assets/img/products/seseragi.png';
+			if ( file_exists( $file ) ) {
+				require_once ABSPATH . 'wp-admin/includes/file.php';
+				require_once ABSPATH . 'wp-admin/includes/media.php';
+				require_once ABSPATH . 'wp-admin/includes/image.php';
+				$upload = wp_upload_bits( 'seseragi.png', null, file_get_contents( $file ) ); // phpcs:ignore
+				if ( empty( $upload['error'] ) ) {
+					$attach_id = wp_insert_attachment( array( 'post_mime_type' => 'image/png', 'post_title' => $a['title'], 'post_status' => 'inherit' ), $upload['file'], $post_id );
+					wp_update_attachment_metadata( $attach_id, wp_generate_attachment_metadata( $attach_id, $upload['file'] ) );
+					set_post_thumbnail( $post_id, $attach_id );
+				}
+			}
+		}
+	}
+	update_option( 'wb_seseragi_product_20261218', 1 );
+} );
