@@ -84,6 +84,30 @@
 }
 .wbcf-post-select { min-width: 280px; }
 
-input, select, textarea { font-size: max(16px, 1em); }
+.wbcf-admin input, .wbcf-admin select, .wbcf-admin textarea, .wbcf-fields input, .wbcf-fields select, .wbcf-fields textarea { font-size: 16px; }
 .wbcf-form input[type="text"],.wbcf-form input:not([type]),.wbcf-form select,.wbcf-form textarea{font-size:16px;min-height:40px}
 .wbcf-form .form-table input[name]{font-size:16px}
+
+/* --- Original UI refresh (0.0.3): builder + field inputs --- */
+.wbcf-builder-field {
+	border: 1px solid #e7e8ea; border-radius: 14px; margin-bottom: 12px;
+	box-shadow: 0 1px 2px rgba(16,18,22,.04);
+}
+.wbcf-builder-field__head { background: #fff; padding: 14px 18px; border-bottom: 1px solid #eef0f1; }
+.wbcf-builder-field__title { font-size: 15px; }
+.wbcf-builder-field__name code { color: #646970; }
+.wbcf-builder-field__actions { gap: 2px; opacity: 0; transition: opacity .15s; }
+.wbcf-builder-field:hover .wbcf-builder-field__actions,
+.wbcf-builder-field:focus-within .wbcf-builder-field__actions { opacity: 1; }
+@media (hover: none) { .wbcf-builder-field__actions { opacity: 1; } }
+.wbcf-builder-field__body { padding: 20px; background: #fcfcfc; }
+.wbcf-builder-grid { gap: 16px 18px; }
+.wbcf-builder-grid label { font-size: 13px; color: #3c434a; }
+.wbcf-builder-sub { border: 1px dashed #dcdcde; border-radius: 12px; background: #fff; padding: 18px; }
+.wbcf-builder-layout { border-color: #e7e8ea; border-radius: 12px; }
+.wbcf-location-group { border-color: #e7e8ea; border-radius: 12px; padding: 18px; background: #fcfcfc; }
+.wbcf-location-or { display: inline-block; padding: 2px 12px; border-radius: 999px; background: #fdf0f0; font-size: 12px; }
+.wbcf-field { padding: 16px 2px; }
+.wbcf-options-group { border: 0; box-shadow: 0 1px 2px rgba(16,18,22,.04), 0 8px 24px rgba(16,18,22,.05); padding: 24px 26px; }
+.wbcf-group, .wbcf-repeater__row, .wbcf-flex__row { border-color: #e7e8ea; border-radius: 12px; }
+.wbcf-tabs { border-bottom-color: #e7e8ea; }

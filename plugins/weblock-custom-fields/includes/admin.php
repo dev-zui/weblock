@@ -88,11 +88,20 @@ function weblock_cf_groups_page() {
 	}
 	$groups = weblock_cf_get_groups( false );
 	?>
-	<div class="wrap wbcf-admin">
-		<h1 class="wp-heading-inline"><?php esc_html_e( 'フィールドグループ', 'weblock-custom-fields' ); ?></h1>
-		<a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-edit' ) ); ?>" class="page-title-action"><?php esc_html_e( '新規追加', 'weblock-custom-fields' ); ?></a>
+	<div class="wrap wbcf-admin wb-ui">
+		<div class="wb-ui-header">
+			<div class="wb-ui-header__main">
+				<div class="wb-ui-brand"><img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CF_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock"><span class="wb-ui-brand__sep"></span><span class="wb-ui-brand__name">Custom Field</span><span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CF_VERSION ); ?></span></div>
+				<h1><?php esc_html_e( 'フィールドグループ', 'weblock-custom-fields' ); ?></h1>
+				<p class="wb-ui-header__desc"><?php esc_html_e( 'カスタムフィールドのまとまりを作成し、投稿タイプや固定ページごとに表示できます。', 'weblock-custom-fields' ); ?></p>
+			</div>
+			<div class="wb-ui-header__actions">
+				<a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-edit' ) ); ?>" class="wb-ui-btn wb-ui-btn--primary"><?php esc_html_e( '＋ 新規追加', 'weblock-custom-fields' ); ?></a>
+			</div>
+		</div>
 		<?php weblock_cf_notice(); ?>
-		<table class="wp-list-table widefat fixed striped">
+		<div class="wb-ui-card">
+		<table class="wb-ui-table">
 			<thead>
 				<tr>
 					<th><?php esc_html_e( 'タイトル', 'weblock-custom-fields' ); ?></th>
@@ -104,27 +113,31 @@ function weblock_cf_groups_page() {
 			</thead>
 			<tbody>
 			<?php if ( ! $groups ) : ?>
-				<tr><td colspan="5"><?php esc_html_e( 'フィールドグループがまだありません。「新規追加」から作成してください。', 'weblock-custom-fields' ); ?></td></tr>
+				<tr><td colspan="5" class="wb-ui-empty"><?php esc_html_e( 'フィールドグループがまだありません。「新規追加」から作成してください。', 'weblock-custom-fields' ); ?></td></tr>
 			<?php endif; ?>
 			<?php foreach ( $groups as $group ) : ?>
 				<tr>
 					<td><strong><a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-edit&group=' . $group['ID'] ) ); ?>"><?php echo esc_html( $group['title'] ); ?></a></strong></td>
 					<td><?php echo esc_html( count( $group['fields'] ) ); ?></td>
 					<td><?php echo esc_html( weblock_cf_location_summary( $group['location'] ) ); ?></td>
-					<td><?php echo $group['active'] ? esc_html__( '有効', 'weblock-custom-fields' ) : esc_html__( '無効', 'weblock-custom-fields' ); ?></td>
-					<td>
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-edit&group=' . $group['ID'] ) ); ?>"><?php esc_html_e( '編集', 'weblock-custom-fields' ); ?></a> |
-						<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_export_group&group=' . $group['ID'] ), 'wbcf_export_' . $group['ID'] ) ); ?>"><?php esc_html_e( 'JSONエクスポート', 'weblock-custom-fields' ); ?></a> |
-						<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_group&group=' . $group['ID'] ), 'wbcf_delete_' . $group['ID'] ) ); ?>" onclick="return confirm('<?php echo esc_js( __( '削除しますか？', 'weblock-custom-fields' ) ); ?>');"><?php esc_html_e( '削除', 'weblock-custom-fields' ); ?></a>
-					</td>
+					<td><span class="wb-ui-badge<?php echo $group['active'] ? ' wb-ui-badge--on' : ''; ?>"><?php echo $group['active'] ? esc_html__( '有効', 'weblock-custom-fields' ) : esc_html__( '無効', 'weblock-custom-fields' ); ?></span></td>
+					<td><span class="wb-ui-actions">
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-edit&group=' . $group['ID'] ) ); ?>"><?php esc_html_e( '編集', 'weblock-custom-fields' ); ?></a>
+						<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_export_group&group=' . $group['ID'] ), 'wbcf_export_' . $group['ID'] ) ); ?>"><?php esc_html_e( 'JSONエクスポート', 'weblock-custom-fields' ); ?></a>
+						<a class="is-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_group&group=' . $group['ID'] ), 'wbcf_delete_' . $group['ID'] ) ); ?>" onclick="return confirm('<?php echo esc_js( __( '削除しますか？', 'weblock-custom-fields' ) ); ?>');"><?php esc_html_e( '削除', 'weblock-custom-fields' ); ?></a>
+					</span></td>
 				</tr>
 			<?php endforeach; ?>
 			</tbody>
 		</table>
+		</div>
 
-		<h2><?php esc_html_e( 'オプションページ', 'weblock-custom-fields' ); ?></h2>
-		<p><?php esc_html_e( 'サイト設定などのオプションページを作成し、フィールドグループの表示条件で割り当てられます。値は get_field( \'フィールド名\', \'option\' ) で取得できます。', 'weblock-custom-fields' ); ?></p>
-		<table class="wp-list-table widefat fixed striped">
+		<div class="wb-ui-card">
+		<div class="wb-ui-card__head">
+			<h2 class="wb-ui-card__title"><?php esc_html_e( 'オプションページ', 'weblock-custom-fields' ); ?></h2>
+			<p class="wb-ui-card__desc"><?php esc_html_e( 'サイト設定などのオプションページを作成し、フィールドグループの表示条件で割り当てられます。値は get_field( \'フィールド名\', \'option\' ) で取得できます。', 'weblock-custom-fields' ); ?></p>
+		</div>
+		<table class="wb-ui-table">
 			<thead><tr>
 				<th><?php esc_html_e( 'タイトル', 'weblock-custom-fields' ); ?></th>
 				<th><?php esc_html_e( 'スラッグ', 'weblock-custom-fields' ); ?></th>
@@ -137,12 +150,12 @@ function weblock_cf_groups_page() {
 					<td><a href="<?php echo esc_url( admin_url( 'admin.php?page=wbcf-' . $page['slug'] ) ); ?>"><?php echo esc_html( $page['title'] ); ?></a></td>
 					<td><code><?php echo esc_html( $page['slug'] ); ?></code></td>
 					<td><?php echo esc_html( $page['capability'] ); ?></td>
-					<td><a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_options_page&slug=' . $page['slug'] ), 'wbcf_delete_options_page' ) ); ?>" onclick="return confirm('<?php echo esc_js( __( '削除しますか？', 'weblock-custom-fields' ) ); ?>');"><?php esc_html_e( '削除', 'weblock-custom-fields' ); ?></a></td>
+					<td><span class="wb-ui-actions"><a class="is-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_options_page&slug=' . $page['slug'] ), 'wbcf_delete_options_page' ) ); ?>" onclick="return confirm('<?php echo esc_js( __( '削除しますか？', 'weblock-custom-fields' ) ); ?>');"><?php esc_html_e( '削除', 'weblock-custom-fields' ); ?></a></span></td>
 				</tr>
 			<?php endforeach; ?>
 			</tbody>
 		</table>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wbcf-inline-form">
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wbcf-inline-form wb-ui-inline-form">
 			<?php wp_nonce_field( 'wbcf_add_options_page' ); ?>
 			<input type="hidden" name="action" value="wbcf_add_options_page">
 			<input type="text" name="title" placeholder="<?php esc_attr_e( 'タイトル（例：サイト設定）', 'weblock-custom-fields' ); ?>" required>
@@ -151,8 +164,9 @@ function weblock_cf_groups_page() {
 				<option value="manage_options"><?php esc_html_e( '管理者', 'weblock-custom-fields' ); ?></option>
 				<option value="edit_posts"><?php esc_html_e( '投稿者以上', 'weblock-custom-fields' ); ?></option>
 			</select>
-			<button type="submit" class="button button-primary"><?php esc_html_e( 'オプションページを追加', 'weblock-custom-fields' ); ?></button>
+			<button type="submit" class="wb-ui-btn wb-ui-btn--primary"><?php esc_html_e( 'オプションページを追加', 'weblock-custom-fields' ); ?></button>
 		</form>
+		</div>
 	</div>
 	<?php
 }
@@ -204,9 +218,23 @@ function weblock_cf_edit_page() {
 	$pages      = get_pages();
 	$all_groups = weblock_cf_get_groups( false );
 	?>
-	<div class="wrap wbcf-admin">
-		<h1><?php echo $group ? esc_html__( 'フィールドグループを編集', 'weblock-custom-fields' ) : esc_html__( 'フィールドグループを追加', 'weblock-custom-fields' ); ?></h1>
+	<div class="wrap wbcf-admin wb-ui">
+		<div class="wb-ui-header">
+			<div class="wb-ui-header__main">
+				<div class="wb-ui-brand"><img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CF_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock"><span class="wb-ui-brand__sep"></span><span class="wb-ui-brand__name">Custom Field</span><span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CF_VERSION ); ?></span></div>
+				<h1><?php echo $group ? esc_html__( 'フィールドグループを編集', 'weblock-custom-fields' ) : esc_html__( 'フィールドグループを追加', 'weblock-custom-fields' ); ?></h1>
+				<p class="wb-ui-header__desc"><?php esc_html_e( 'フィールドを追加して、表示する場所（ロケーション）を決めてください。', 'weblock-custom-fields' ); ?></p>
+			</div>
+			<div class="wb-ui-header__actions">
+				<a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf' ) ); ?>" class="wb-ui-btn"><?php esc_html_e( '一覧へ戻る', 'weblock-custom-fields' ); ?></a>
+			</div>
+		</div>
 		<?php weblock_cf_notice(); ?>
+		<nav class="wb-ui-tabs">
+			<a href="#wbcf-sec-settings"><?php esc_html_e( 'グループ設定', 'weblock-custom-fields' ); ?></a>
+			<a href="#wbcf-sec-fields"><?php esc_html_e( 'フィールド', 'weblock-custom-fields' ); ?></a>
+			<a href="#wbcf-sec-location"><?php esc_html_e( '表示条件', 'weblock-custom-fields' ); ?></a>
+		</nav>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="wbcf-builder-form">
 			<?php wp_nonce_field( 'wbcf_save_group' ); ?>
 			<input type="hidden" name="action" value="wbcf_save_group">
@@ -214,30 +242,46 @@ function weblock_cf_edit_page() {
 			<input type="hidden" name="fields_json" id="wbcf-fields-json" value="">
 			<input type="hidden" name="location_json" id="wbcf-location-json" value="">
 
-			<table class="form-table">
-				<tr>
-					<th><label for="wbcf-title"><?php esc_html_e( 'タイトル', 'weblock-custom-fields' ); ?></label></th>
-					<td><input type="text" id="wbcf-title" name="title" class="regular-text" value="<?php echo esc_attr( $group ? $group['title'] : '' ); ?>" required></td>
-				</tr>
-				<tr>
-					<th><?php esc_html_e( '状態', 'weblock-custom-fields' ); ?></th>
-					<td><label><input type="checkbox" name="active" value="1" <?php checked( ! $group || $group['active'] ); ?>> <?php esc_html_e( '有効', 'weblock-custom-fields' ); ?></label></td>
-				</tr>
-			</table>
+			<div class="wb-ui-card" id="wbcf-sec-settings">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title"><?php esc_html_e( 'グループ設定', 'weblock-custom-fields' ); ?></h2>
+				</div>
+				<table class="form-table">
+					<tr>
+						<th><label for="wbcf-title"><?php esc_html_e( 'タイトル', 'weblock-custom-fields' ); ?></label><p class="wb-ui-desc-text"><?php esc_html_e( '編集画面に表示される名前です。', 'weblock-custom-fields' ); ?></p></th>
+						<td><input type="text" id="wbcf-title" name="title" value="<?php echo esc_attr( $group ? $group['title'] : '' ); ?>" required></td>
+					</tr>
+					<tr>
+						<th><?php esc_html_e( '状態', 'weblock-custom-fields' ); ?><p class="wb-ui-desc-text"><?php esc_html_e( '無効にすると編集画面に表示されません。', 'weblock-custom-fields' ); ?></p></th>
+						<td><label class="wb-ui-toggle"><input type="checkbox" name="active" value="1" <?php checked( ! $group || $group['active'] ); ?>> <span><?php esc_html_e( '有効', 'weblock-custom-fields' ); ?></span></label></td>
+					</tr>
+				</table>
+			</div>
 
-			<h2><?php esc_html_e( 'フィールド', 'weblock-custom-fields' ); ?></h2>
-			<div id="wbcf-builder"></div>
-			<p><button type="button" class="button button-primary" id="wbcf-add-field"><?php esc_html_e( '＋ フィールドを追加', 'weblock-custom-fields' ); ?></button></p>
+			<div class="wb-ui-card" id="wbcf-sec-fields">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title"><?php esc_html_e( 'フィールド', 'weblock-custom-fields' ); ?></h2>
+					<p class="wb-ui-card__desc"><?php esc_html_e( '各フィールドの「編集」で詳細設定を開けます。↑↓で並び替えできます。', 'weblock-custom-fields' ); ?></p>
+				</div>
+				<div id="wbcf-builder"></div>
+				<p><button type="button" class="wb-ui-btn wb-ui-btn--primary" id="wbcf-add-field"><?php esc_html_e( '＋ フィールドを追加', 'weblock-custom-fields' ); ?></button></p>
+			</div>
 
-			<h2><?php esc_html_e( '表示条件（ロケーションルール）', 'weblock-custom-fields' ); ?></h2>
-			<p class="description"><?php esc_html_e( '同じグループ内のルールは「かつ」、グループ同士は「または」で判定します。', 'weblock-custom-fields' ); ?></p>
-			<div id="wbcf-location"></div>
-			<p>
-				<button type="button" class="button" id="wbcf-add-rule"><?php esc_html_e( 'ルールを追加', 'weblock-custom-fields' ); ?></button>
-				<button type="button" class="button" id="wbcf-add-rule-group"><?php esc_html_e( 'ルールグループを追加', 'weblock-custom-fields' ); ?></button>
-			</p>
+			<div class="wb-ui-card" id="wbcf-sec-location">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title"><?php esc_html_e( '表示条件（ロケーションルール）', 'weblock-custom-fields' ); ?></h2>
+					<p class="wb-ui-card__desc"><?php esc_html_e( '同じグループ内のルールは「かつ」、グループ同士は「または」で判定します。', 'weblock-custom-fields' ); ?></p>
+				</div>
+				<div id="wbcf-location"></div>
+				<p class="wb-ui-actions">
+					<button type="button" class="wb-ui-btn" id="wbcf-add-rule"><?php esc_html_e( 'ルールを追加', 'weblock-custom-fields' ); ?></button>
+					<button type="button" class="wb-ui-btn" id="wbcf-add-rule-group"><?php esc_html_e( 'ルールグループを追加', 'weblock-custom-fields' ); ?></button>
+				</p>
+			</div>
 
-			<?php submit_button( __( '保存', 'weblock-custom-fields' ) ); ?>
+			<div class="wb-ui-footer-actions">
+				<?php submit_button( __( '保存', 'weblock-custom-fields' ), 'primary', 'submit', false ); ?>
+			</div>
 		</form>
 	</div>
 	<script>
@@ -434,19 +478,24 @@ function weblock_cf_options_page_render() {
 	}
 	$groups = weblock_cf_groups_for_context( array( 'options_page' => $slug ) );
 	?>
-	<div class="wrap wbcf-admin">
-		<h1><?php echo esc_html( $page['title'] ); ?></h1>
+	<div class="wrap wbcf-admin wb-ui">
+		<div class="wb-ui-header">
+			<div class="wb-ui-header__main">
+				<div class="wb-ui-brand"><img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CF_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock"><span class="wb-ui-brand__sep"></span><span class="wb-ui-brand__name">Custom Field</span><span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CF_VERSION ); ?></span></div>
+				<h1><?php echo esc_html( $page['title'] ); ?></h1>
+			</div>
+		</div>
 		<?php weblock_cf_notice(); ?>
 		<?php if ( ! $groups ) : ?>
-			<p><?php esc_html_e( 'このオプションページに割り当てられたフィールドグループがありません。フィールドグループの表示条件で「オプションページ」を指定してください。', 'weblock-custom-fields' ); ?></p>
+			<div class="wb-ui-empty"><?php esc_html_e( 'このオプションページに割り当てられたフィールドグループがありません。フィールドグループの表示条件で「オプションページ」を指定してください。', 'weblock-custom-fields' ); ?></div>
 		<?php endif; ?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<?php wp_nonce_field( 'wbcf_save_options_' . $slug ); ?>
 			<input type="hidden" name="action" value="wbcf_save_options">
 			<input type="hidden" name="options_slug" value="<?php echo esc_attr( $slug ); ?>">
 			<?php foreach ( $groups as $group ) : ?>
-				<div class="wbcf-options-group">
-					<h2><?php echo esc_html( $group['title'] ); ?></h2>
+				<div class="wbcf-options-group wb-ui-card">
+					<h2 class="wb-ui-card__title"><?php echo esc_html( $group['title'] ); ?></h2>
 					<input type="hidden" name="wbcf_groups[]" value="<?php echo esc_attr( $group['ID'] ); ?>">
 					<?php
 					$values = array();
@@ -459,7 +508,7 @@ function weblock_cf_options_page_render() {
 				</div>
 			<?php endforeach; ?>
 			<?php if ( $groups ) : ?>
-				<?php submit_button( __( '保存', 'weblock-custom-fields' ) ); ?>
+				<div class="wb-ui-footer-actions"><?php submit_button( __( '保存', 'weblock-custom-fields' ), 'primary', 'submit', false ); ?></div>
 			<?php endif; ?>
 		</form>
 	</div>
