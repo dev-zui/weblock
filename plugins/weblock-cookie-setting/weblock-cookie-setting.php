@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Cookie Consent
  * Description:       電気通信事業法の外部送信規律・GDPR/ePrivacy・CCPA/CPRA（GPC対応）に配慮したCookie同意バナー。同意前スクリプト遮断、カテゴリ別同意、同意ログ、Google Consent Mode対応。完全無料。
- * Version:           0.0.3
+ * Version:           0.0.4
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/cookie-setting/
@@ -14,7 +14,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WEBLOCK_COOKIE_VERSION', '0.0.3' );
+define( 'WEBLOCK_COOKIE_VERSION', '0.0.4' );
 define( 'WEBLOCK_COOKIE_URL', plugin_dir_url( __FILE__ ) );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
 weblock_cookie_update_checker_init( 'cookie-setting', __FILE__, WEBLOCK_COOKIE_VERSION, 'WeBlock Cookie Consent' );
@@ -139,21 +139,26 @@ add_action( 'wp_footer', function () {
 		<button type="button" id="wbcookie-revoke" class="wbcookie-revoke" hidden>Cookie設定</button>
 	<?php endif; ?>
 	<style>
-	.wbcookie{position:fixed;left:0;right:0;z-index:99999;background:#fff;color:#16181d;box-shadow:0 -8px 32px rgba(0,0,0,.18);font-size:15px;line-height:1.7}
+	.wbcookie{position:fixed;left:0;right:0;z-index:99999;background:#fff;color:#16181d;box-shadow:0 -8px 32px rgba(0,0,0,.18);font-size:14px;line-height:1.6}
+	.wbcookie[hidden],.wbcookie__cats[hidden],.wbcookie__btn[hidden]{display:none !important}
 	.wbcookie--bottom{bottom:0}.wbcookie--top{top:0;box-shadow:0 8px 32px rgba(0,0,0,.18)}
 	.wbcookie--bottom-left{left:16px;right:auto;bottom:16px;max-width:420px;border-radius:16px}
 	.wbcookie--bottom-right{right:16px;left:auto;bottom:16px;max-width:420px;border-radius:16px}
-	.wbcookie__inner{max-width:1100px;margin:auto;padding:20px 24px}
-	.wbcookie__title{font-weight:800;margin:0 0 6px;font-size:17px}
-	.wbcookie__message{margin:0 0 14px}
-	.wbcookie__cats{display:grid;gap:8px;margin:0 0 14px}
-	.wbcookie__cat{display:flex;justify-content:space-between;gap:16px;align-items:center;border:1px solid #e3e7ee;border-radius:12px;padding:12px 16px;cursor:pointer}
-	.wbcookie__cat input{width:22px;height:22px;accent-color:var(--wbcookie-accent)}
-	.wbcookie__actions{display:flex;flex-wrap:wrap;gap:10px}
-	.wbcookie__btn{font-size:16px;font-weight:700;border-radius:999px;padding:10px 22px;border:1px solid #16181d;background:#fff;color:#16181d;cursor:pointer}
+	.wbcookie__inner{max-width:1100px;margin:auto;padding:16px 20px}
+	.wbcookie__title{font-weight:800;margin:0 0 4px;font-size:15px}
+	.wbcookie__message{margin:0 0 12px;font-size:14px}
+	.wbcookie__message a{color:var(--wbcookie-accent)}
+	.wbcookie__cats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+	.wbcookie__cat{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid #e3e7ee;border-radius:10px;padding:10px 14px;cursor:pointer;font-size:14px}
+	.wbcookie__cat strong{font-size:14px}
+	.wbcookie__cat span{display:block;color:#5b6472;font-size:12.5px;line-height:1.5}
+	.wbcookie__cat input{width:20px;height:20px;flex:0 0 auto;accent-color:var(--wbcookie-accent)}
+	.wbcookie__actions{display:flex;flex-wrap:wrap;gap:8px}
+	.wbcookie__btn{font-size:16px;font-weight:700;border-radius:999px;padding:9px 20px;border:1px solid #16181d;background:#fff;color:#16181d;cursor:pointer;line-height:1.4}
 	.wbcookie__btn--primary{background:var(--wbcookie-accent);border-color:var(--wbcookie-accent);color:#fff}
 	.wbcookie__btn--ghost{border-color:#c9d1dc}
-	.wbcookie-revoke{position:fixed;left:16px;bottom:16px;z-index:99998;font-size:14px;font-weight:700;border-radius:999px;padding:8px 16px;border:1px solid #c9d1dc;background:#fff;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+	.wbcookie-revoke{position:fixed;left:16px;bottom:16px;z-index:99998;font-size:13px;font-weight:700;border-radius:999px;padding:7px 14px;border:1px solid #c9d1dc;background:#fff;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+	@media (max-width:640px){.wbcookie__cats{grid-template-columns:1fr}.wbcookie__inner{padding:14px 16px}.wbcookie__btn{flex:1 1 auto;padding:9px 12px}}
 	</style>
 	<script>
 	(function(){
