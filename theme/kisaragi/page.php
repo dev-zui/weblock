@@ -38,7 +38,7 @@ get_header();
 						</div>
 						<?php kisaragi_widget_area( 'ksg-page-under' ); ?>
 						<?php
-						if ( comments_open() || get_comments_number() ) {
+						if ( post_type_supports( get_post_type(), 'comments' ) && ( comments_open() || get_comments_number() ) ) {
 							comments_template();
 						}
 						?>
