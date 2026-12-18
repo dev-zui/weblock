@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** アイコン名 => パス（d属性）。既存22種の名前・パスは互換のため不変。 */
 function kisaragi_icon_paths() {
-	return array(
+	$paths = array(
 		'check' => 'M4 12.5l5 5L20 6.5',
 		'bolt' => 'M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z',
 		'chart' => 'M4 20h16 M7 20v-6 M12 20V5 M17 20v-9',
@@ -84,11 +84,17 @@ function kisaragi_icon_paths() {
 		'upload' => 'M12 15V4 M7 9l5-5 5 5 M5 20h14',
 		'external' => 'M14 5h5v5 M19 5l-8 8 M19 14v5H5V5h5',
 	);
+	/**
+	 * オリジナルSVGアイコン一覧（名前 => パスd属性）を変更する。追加時はラベルも kisaragi_icon_labels で追加すること。
+	 *
+	 * @param array $paths アイコン名 => SVGパス。
+	 */
+	return apply_filters( 'kisaragi_icon_paths', $paths );
 }
 
 /** アイコン名 => 日本語ラベル（ピッカー表示用）。 */
 function kisaragi_icon_labels() {
-	return array(
+	$labels = array(
 		'check' => __( 'チェック', 'kisaragi' ),
 		'bolt' => __( '稲妻（高速）', 'kisaragi' ),
 		'chart' => __( 'グラフ', 'kisaragi' ),
@@ -158,6 +164,12 @@ function kisaragi_icon_labels() {
 		'upload' => __( 'アップロード', 'kisaragi' ),
 		'external' => __( '外部リンク', 'kisaragi' ),
 	);
+	/**
+	 * アイコン名 => 日本語ラベル一覧を変更する。
+	 *
+	 * @param array $labels アイコン名 => ラベル。
+	 */
+	return apply_filters( 'kisaragi_icon_labels', $labels );
 }
 
 /**
@@ -174,7 +186,16 @@ function kisaragi_icon_svg( $name, $class = '', $color = '' ) {
 	}
 	$color = $color ? sanitize_hex_color( $color ) : '';
 	$style = $color ? ' style="color:' . esc_attr( $color ) . '"' : '';
-	return '<svg class="ksg-icon' . ( $class ? ' ' . esc_attr( $class ) : '' ) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"' . $style . '><path d="' . esc_attr( $paths[ $name ] ) . '"/></svg>';
+	$svg   = '<svg class="ksg-icon' . ( $class ? ' ' . esc_attr( $class ) : '' ) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"' . $style . '><path d="' . esc_attr( $paths[ $name ] ) . '"/></svg>';
+	/**
+	 * アイコンSVGのHTMLを変更する。
+	 *
+	 * @param string $svg   SVG HTML。
+	 * @param string $name  アイコン名。
+	 * @param string $class 追加クラス。
+	 * @param string $color アイコン色。
+	 */
+	return apply_filters( 'kisaragi_icon_svg', $svg, $name, $class, $color );
 }
 
 /**
@@ -263,24 +284,36 @@ function kisaragi_icon_html( $icon, $custom = '', $color = '', $class = '' ) {
 	$color  = $color ? sanitize_hex_color( $color ) : '';
 	$style  = $color ? ' style="color:' . esc_attr( $color ) . '"' : '';
 	$wrap   = 'ksg-icon-wrap' . ( $class ? ' ' . $class : '' );
+	$html = '';
 	if ( '' !== $custom ) {
 		if ( false !== stripos( $custom, '<svg' ) ) {
 			$svg = kisaragi_sanitize_svg( $custom );
 			if ( '' !== $svg ) {
-				return '<span class="' . esc_attr( $wrap ) . ' is-custom"' . $style . ' aria-hidden="true">' . $svg . '</span>';
+				$html = '<span class="' . esc_attr( $wrap ) . ' is-custom"' . $style . ' aria-hidden="true">' . $svg . '</span>';
 			}
 		} else {
 			$url = esc_url( $custom );
 			if ( $url ) {
-				return '<span class="' . esc_attr( $wrap ) . ' is-image" aria-hidden="true"><img src="' . $url . '" alt="" loading="lazy"></span>';
+				$html = '<span class="' . esc_attr( $wrap ) . ' is-image" aria-hidden="true"><img src="' . $url . '" alt="" loading="lazy"></span>';
 			}
 		}
 	}
-	$paths = kisaragi_icon_paths();
-	if ( $icon && isset( $paths[ $icon ] ) ) {
-		return '<span class="' . esc_attr( $wrap ) . '"' . $style . ' aria-hidden="true">' . kisaragi_icon_svg( $icon ) . '</span>';
+	if ( '' === $html ) {
+		$paths = kisaragi_icon_paths();
+		if ( $icon && isset( $paths[ $icon ] ) ) {
+			$html = '<span class="' . esc_attr( $wrap ) . '"' . $style . ' aria-hidden="true">' . kisaragi_icon_svg( $icon ) . '</span>';
+		}
 	}
-	return '';
+	/**
+	 * アイコンHTML（ラッパー込み）を変更する。
+	 *
+	 * @param string $html   HTML（無ければ空文字）。
+	 * @param string $icon   ライブラリアイコン名。
+	 * @param string $custom カスタムSVG／画像URL。
+	 * @param string $color  アイコン色。
+	 * @param string $class  ラッパー追加クラス。
+	 */
+	return apply_filters( 'kisaragi_icon_html', $html, $icon, $custom, $color, $class );
 }
 
 /* -------------------------------------------------------------------------
@@ -292,7 +325,13 @@ function kisaragi_icon_html( $icon, $custom = '', $color = '', $class = '' ) {
 /** 表示タイプ（menu / button1 / button2-50 / button2-70 / button2-30）。 */
 function kisaragi_mobile_fixed_type() {
 	$type = (string) kisaragi_mod( 'mobile_fixed_type' );
-	return in_array( $type, array( 'menu', 'button1', 'button2-50', 'button2-70', 'button2-30' ), true ) ? $type : 'menu';
+	$type = in_array( $type, array( 'menu', 'button1', 'button2-50', 'button2-70', 'button2-30' ), true ) ? $type : 'menu';
+	/**
+	 * スマホ固定フッターの表示タイプを変更する。
+	 *
+	 * @param string $type menu / button1 / button2-50 / button2-70 / button2-30。
+	 */
+	return apply_filters( 'kisaragi_mobile_fixed_type', $type );
 }
 
 /**
@@ -318,15 +357,24 @@ function kisaragi_mobile_fixed_items() {
 			'text'   => (string) kisaragi_mod( 'mobile_fixed_item' . $i . '_text' ),
 		);
 	}
-	return $items;
+	/**
+	 * スマホ固定フッターの項目一覧を変更する。
+	 *
+	 * @param array  $items array( array( 'label','url','icon','color','custom','bg','text' ) )。
+	 * @param string $type  表示タイプ。
+	 */
+	return apply_filters( 'kisaragi_mobile_fixed_items', $items, $type );
 }
 
 /** スマホ固定フッターを表示するか（表示ON＋項目 or メニュー割当あり）。 */
 function kisaragi_has_mobile_fixed() {
-	if ( ! kisaragi_mod( 'mobile_fixed_show' ) ) {
-		return false;
-	}
-	return ! empty( kisaragi_mobile_fixed_items() ) || has_nav_menu( 'mobile-fixed' );
+	$has = (bool) kisaragi_mod( 'mobile_fixed_show' ) && ( ! empty( kisaragi_mobile_fixed_items() ) || has_nav_menu( 'mobile-fixed' ) );
+	/**
+	 * スマホ固定フッターを表示するか変更する。
+	 *
+	 * @param bool $has 表示する場合はtrue。
+	 */
+	return (bool) apply_filters( 'kisaragi_show_mobile_fixed', $has );
 }
 
 /**
@@ -340,6 +388,12 @@ function kisaragi_render_mobile_fixed() {
 	}
 	$type  = kisaragi_mobile_fixed_type();
 	$items = kisaragi_mobile_fixed_items();
+	/**
+	 * スマホ固定フッター本体（nav要素）の直前に出力する。
+	 *
+	 * @param string $type 表示タイプ。
+	 */
+	do_action( 'kisaragi_before_mobile_fixed_nav', $type );
 	?>
 	<nav class="ksg-mobile-fixed is-type-<?php echo esc_attr( $type ); ?>" aria-label="<?php esc_attr_e( 'スマホ固定フッターメニュー', 'kisaragi' ); ?>">
 		<?php if ( $items ) : ?>
@@ -379,6 +433,12 @@ function kisaragi_render_mobile_fixed() {
 		<?php endif; ?>
 	</nav>
 	<?php
+	/**
+	 * スマホ固定フッター本体（nav要素）の直後に出力する。
+	 *
+	 * @param string $type 表示タイプ。
+	 */
+	do_action( 'kisaragi_after_mobile_fixed_nav', $type );
 }
 
 /* -------------------------------------------------------------------------
@@ -453,12 +513,22 @@ function kisaragi_side_button_items() {
 			'text'   => (string) kisaragi_mod( 'side_button_item' . $i . '_text' ),
 		);
 	}
-	return $items;
+	/**
+	 * PC追従ボタンの項目一覧を変更する。
+	 *
+	 * @param array $items array( array( 'label','url','icon','color','custom','bg','text' ) )。
+	 */
+	return apply_filters( 'kisaragi_side_button_items', $items );
 }
 
 /** PC追従ボタンを描画する（表示OFF・項目なしでは何も出さない）。 */
 function kisaragi_render_side_buttons() {
-	if ( ! kisaragi_mod( 'side_button_show' ) ) {
+	/**
+	 * PC追従ボタンを表示するか変更する。
+	 *
+	 * @param bool $show 表示する場合はtrue。
+	 */
+	if ( ! apply_filters( 'kisaragi_show_side_buttons', (bool) kisaragi_mod( 'side_button_show' ) ) ) {
 		return;
 	}
 	$items = kisaragi_side_button_items();
@@ -468,6 +538,10 @@ function kisaragi_render_side_buttons() {
 	$position = 'left' === kisaragi_mod( 'side_button_position' ) ? 'left' : 'right';
 	$trigger  = 'scroll' === kisaragi_mod( 'side_button_trigger' ) ? 'scroll' : 'always';
 	$offset   = max( 0, (int) kisaragi_mod( 'side_button_offset' ) );
+	/**
+	 * PC追従ボタン本体（nav要素）の直前に出力する。
+	 */
+	do_action( 'kisaragi_before_side_buttons' );
 	?>
 	<nav class="ksg-side-buttons is-<?php echo esc_attr( $position ); ?> is-trigger-<?php echo esc_attr( $trigger ); ?>"
 		data-ksg-side-buttons data-trigger="<?php echo esc_attr( $trigger ); ?>" data-offset="<?php echo esc_attr( $offset ); ?>"
@@ -492,5 +566,9 @@ function kisaragi_render_side_buttons() {
 		<?php endforeach; ?>
 	</nav>
 	<?php
+	/**
+	 * PC追従ボタン本体（nav要素）の直後に出力する。
+	 */
+	do_action( 'kisaragi_after_side_buttons' );
 }
 add_action( 'wp_footer', 'kisaragi_render_side_buttons', 20 );

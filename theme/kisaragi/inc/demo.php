@@ -376,6 +376,10 @@ function kisaragi_demo_top_content( $news_term_id ) {
 }
 
 function kisaragi_run_demo_import() {
+	/**
+	 * デモコンテンツのインポート開始前に実行する。
+	 */
+	do_action( 'kisaragi_before_demo_import' );
 	// 先にパーマリンクを確定させる（メニューURL等が正しい形式になるように）。
 	kisaragi_demo_set_permalink();
 	kisaragi_demo_draft_hello_world();
@@ -709,6 +713,10 @@ function kisaragi_run_demo_import() {
 	kisaragi_demo_set_permalink();
 
 	update_option( 'kisaragi_demo_imported', time() );
+	/**
+	 * デモコンテンツのインポート完了後に実行する。
+	 */
+	do_action( 'kisaragi_after_demo_import' );
 }
 
 function kisaragi_demo_create_menu( $name, $location, $items ) {

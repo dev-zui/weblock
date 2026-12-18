@@ -24,7 +24,13 @@ function kisaragi_lazy_attachment_attrs( $attr ) {
 	}
 	static $count = 0;
 	$count++;
-	if ( $count <= 2 ) {
+	/**
+	 * 即時読み込み（eager）にする先頭画像の枚数を変更する。
+	 *
+	 * @param int $eager_count 枚数。
+	 */
+	$eager_count = max( 0, (int) apply_filters( 'kisaragi_lazy_eager_count', 2 ) );
+	if ( $count <= $eager_count ) {
 		if ( ! isset( $attr['loading'] ) ) {
 			$attr['loading'] = 'eager';
 		}
@@ -36,7 +42,13 @@ function kisaragi_lazy_attachment_attrs( $attr ) {
 	if ( ! isset( $attr['decoding'] ) ) {
 		$attr['decoding'] = 'async';
 	}
-	return $attr;
+	/**
+	 * アタッチメント画像の属性（loading/decoding等）を変更する。
+	 *
+	 * @param array $attr 属性一覧。
+	 * @param int   $count 何枚目の画像か。
+	 */
+	return apply_filters( 'kisaragi_lazy_attachment_attrs', $attr, $count );
 }
 add_filter( 'wp_get_attachment_image_attributes', 'kisaragi_lazy_attachment_attrs' );
 
@@ -48,6 +60,14 @@ add_filter( 'wp_get_attachment_image_attributes', 'kisaragi_lazy_attachment_attr
 function kisaragi_lazy_content_tags( $content ) {
 	$lazy_images  = (bool) kisaragi_setting( 'speed_lazy_images' );
 	$lazy_iframes = (bool) kisaragi_setting( 'speed_lazy_iframes' );
+	/**
+	 * 本文画像・iframeの遅延読み込み対象を変更する。
+	 *
+	 * @param array $targets array( 'images' => bool, 'iframes' => bool )。
+	 */
+	$targets      = apply_filters( 'kisaragi_lazy_targets', array( 'images' => $lazy_images, 'iframes' => $lazy_iframes ) );
+	$lazy_images  = ! empty( $targets['images'] );
+	$lazy_iframes = ! empty( $targets['iframes'] );
 	if ( ! $lazy_images && ! $lazy_iframes ) {
 		return $content;
 	}
@@ -150,6 +170,12 @@ function kisaragi_font_resource_hints( $urls, $relation_type ) {
 	}
 	$urls[] = array( 'href' => 'https://fonts.googleapis.com' );
 	$urls[] = array( 'href' => 'https://fonts.gstatic.com', 'crossorigin' => 'anonymous' );
-	return $urls;
+	/**
+	 * Google Fontsへのpreconnect対象URL一覧を変更する。
+	 *
+	 * @param array  $urls          URL一覧。
+	 * @param string $relation_type リレーション種別。
+	 */
+	return apply_filters( 'kisaragi_font_resource_hints', $urls, $relation_type );
 }
 add_filter( 'wp_resource_hints', 'kisaragi_font_resource_hints', 10, 2 );

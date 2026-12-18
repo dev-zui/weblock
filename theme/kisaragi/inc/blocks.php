@@ -15,10 +15,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 function kisaragi_block_category( $categories ) {
 	array_unshift( $categories, array(
 		'slug'  => 'kisaragi',
-		'title' => __( 'KISARAGI', 'kisaragi' ),
+		/**
+		 * ブロックカテゴリーの表示名を変更する。
+		 *
+		 * @param string $title 表示名。
+		 */
+		'title' => apply_filters( 'kisaragi_block_category_title', __( 'KISARAGI', 'kisaragi' ) ),
 		'icon'  => null,
 	) );
-	return $categories;
+	/**
+	 * ブロックカテゴリー一覧を変更する。
+	 *
+	 * @param array $categories カテゴリー一覧。
+	 */
+	return apply_filters( 'kisaragi_block_categories', $categories );
 }
 add_filter( 'block_categories_all', 'kisaragi_block_category' );
 
@@ -47,12 +57,18 @@ function kisaragi_blocks_editor_assets() {
 			'path'  => $path,
 		);
 	}
-	wp_localize_script( 'kisaragi-editor-extensions', 'kisaragiEditor', array(
+	/**
+	 * エディター拡張へ渡すデータ（カスタム書式・余白・見出しデザイン・ボタンアイコン）を変更する。
+	 *
+	 * @param array $data データ。
+	 */
+	$editor_data = apply_filters( 'kisaragi_editor_data', array(
 		'customFormats' => kisaragi_custom_formats(),
 		'defaultMargin' => kisaragi_default_block_margin(),
 		'headingStyles' => $heading_styles,
 		'buttonIcons'   => $button_icons,
 	) );
+	wp_localize_script( 'kisaragi-editor-extensions', 'kisaragiEditor', $editor_data );
 	wp_enqueue_script(
 		'kisaragi-blocks',
 		KISARAGI_URI . '/assets/js/blocks.js',
@@ -60,7 +76,12 @@ function kisaragi_blocks_editor_assets() {
 		KISARAGI_VERSION,
 		true
 	);
-	wp_localize_script( 'kisaragi-blocks', 'kisaragiBlocks', array(
+	/**
+	 * KISARAGIブロックのエディターへ渡すデータ（選択肢一覧）を変更する。
+	 *
+	 * @param array $data データ。
+	 */
+	$blocks_data = apply_filters( 'kisaragi_blocks_editor_data', array(
 		'categories'     => kisaragi_category_options(),
 		'newsCategories' => kisaragi_news_category_options(),
 		'parts'      => kisaragi_part_options(),
@@ -68,6 +89,7 @@ function kisaragi_blocks_editor_assets() {
 		'balloons'   => kisaragi_balloon_sets(),
 		'postTypes'  => kisaragi_post_type_options(),
 	) );
+	wp_localize_script( 'kisaragi-blocks', 'kisaragiBlocks', $blocks_data );
 }
 add_action( 'enqueue_block_editor_assets', 'kisaragi_blocks_editor_assets' );
 
@@ -96,7 +118,12 @@ function kisaragi_category_options() {
 	foreach ( $terms as $term ) {
 		$options[] = array( 'label' => $term->name, 'value' => $term->term_id );
 	}
-	return $options;
+	/**
+	 * 記事リスト等のカテゴリー選択肢を変更する。
+	 *
+	 * @param array $options 選択肢（label / value）。
+	 */
+	return apply_filters( 'kisaragi_category_options', $options );
 }
 
 /** お知らせカテゴリーの選択肢（お知らせが無効な場合は「すべて」のみ）。 */
@@ -113,7 +140,12 @@ function kisaragi_news_category_options() {
 			}
 		}
 	}
-	return $options;
+	/**
+	 * お知らせカテゴリー選択肢を変更する。
+	 *
+	 * @param array $options 選択肢（label / value）。
+	 */
+	return apply_filters( 'kisaragi_news_category_options', $options );
 }
 
 function kisaragi_part_options() {
@@ -128,7 +160,12 @@ function kisaragi_part_options() {
 	foreach ( $parts as $part ) {
 		$options[] = array( 'label' => $part->post_title ? $part->post_title : '#' . $part->ID, 'value' => $part->ID );
 	}
-	return $options;
+	/**
+	 * ブロックパーツ選択肢を変更する。
+	 *
+	 * @param array $options 選択肢（label / value）。
+	 */
+	return apply_filters( 'kisaragi_part_options', $options );
 }
 
 function kisaragi_post_type_options() {
@@ -139,7 +176,12 @@ function kisaragi_post_type_options() {
 		}
 		$options[] = array( 'label' => $type->labels->singular_name . '（' . $type->name . '）', 'value' => $type->name );
 	}
-	return $options;
+	/**
+	 * 投稿タイプ選択肢を変更する。
+	 *
+	 * @param array $options 選択肢（label / value）。
+	 */
+	return apply_filters( 'kisaragi_post_type_options', $options );
 }
 
 /* -------------------------------------------------------------------------
@@ -165,7 +207,7 @@ function kisaragi_block_schemas() {
 		'ksgDevice'       => $str( 'all' ),
 		'ksgMarginBottom' => $str(),
 	);
-	return array(
+	$schemas = array(
 		'kisaragi/box'       => array_merge( $class_name, array(
 			'boxType' => $str( 'point' ),
 			'title'   => $str( 'ポイント' ),
@@ -491,6 +533,13 @@ function kisaragi_block_schemas() {
 			'align'     => $str( 'center' ),
 		) ),
 	);
+	/**
+	 * KISARAGIブロックの属性スキーマ一覧を変更する。
+	 * JS側（blocks.js）の定義と一致しない属性はエディターで使えない点に注意。
+	 *
+	 * @param array $schemas ブロック名 => 属性定義。
+	 */
+	return apply_filters( 'kisaragi_block_schemas', $schemas );
 }
 
 function kisaragi_register_dynamic_blocks() {
@@ -549,6 +598,24 @@ function kisaragi_register_dynamic_blocks() {
 		'kisaragi/timeline-item'  => array( 'kisaragi/timeline' ),
 		'kisaragi/menu-item'      => array( 'kisaragi/menu-list' ),
 	);
+	/**
+	 * KISARAGIブロックの描画コールバック一覧を変更する。
+	 *
+	 * @param array $callbacks ブロック名 => コールバック。
+	 */
+	$callbacks = apply_filters( 'kisaragi_block_callbacks', $callbacks );
+	/**
+	 * 幅広・全幅（align wide/full）に対応するブロック一覧を変更する。
+	 *
+	 * @param array $align_blocks ブロック名一覧。
+	 */
+	$align_blocks = apply_filters( 'kisaragi_align_blocks', $align_blocks );
+	/**
+	 * 子ブロックの親ブロック制限を変更する。
+	 *
+	 * @param array $parents 子ブロック名 => 親ブロック名一覧。
+	 */
+	$parents = apply_filters( 'kisaragi_block_parents', $parents );
 	foreach ( kisaragi_block_schemas() as $name => $attributes ) {
 		$supports = array( 'customClassName' => true );
 		if ( in_array( $name, $align_blocks, true ) ) {
@@ -563,8 +630,19 @@ function kisaragi_register_dynamic_blocks() {
 		if ( isset( $parents[ $name ] ) ) {
 			$args['parent'] = $parents[ $name ];
 		}
+		/**
+		 * ブロック登録引数を変更する。
+		 *
+		 * @param array  $args 登録引数。
+		 * @param string $name ブロック名。
+		 */
+		$args = apply_filters( 'kisaragi_block_register_args', $args, $name );
 		register_block_type( $name, $args );
 	}
+	/**
+	 * KISARAGIブロック登録完了後に実行する。
+	 */
+	do_action( 'kisaragi_after_register_blocks' );
 }
 add_action( 'init', 'kisaragi_register_dynamic_blocks' );
 
@@ -612,7 +690,15 @@ function kisaragi_block_classes( $attributes, $base ) {
 			}
 		}
 	}
-	return implode( ' ', $classes );
+	$class = implode( ' ', $classes );
+	/**
+	 * ブロックのクラス名を変更する。
+	 *
+	 * @param string $class      クラス名。
+	 * @param array  $attributes ブロック属性。
+	 * @param string $base       ベースクラス。
+	 */
+	return apply_filters( 'kisaragi_block_classes', $class, $attributes, $base );
 }
 /** hex / 色名 / rgb() / hsl() のみ許可する。 */
 function kisaragi_block_color( $value ) {
@@ -646,24 +732,49 @@ function kisaragi_btn_icon_name( $attributes, $key, $default = '' ) {
 		return $default;
 	}
 	$name = is_string( $attributes[ $key ] ) ? trim( $attributes[ $key ] ) : '';
-	return isset( kisaragi_icon_paths()[ $name ] ) ? $name : '';
+	$name = isset( kisaragi_icon_paths()[ $name ] ) ? $name : '';
+	/**
+	 * ボタンアイコン名を変更する。空文字でアイコンなし。
+	 *
+	 * @param string $name       アイコン名。
+	 * @param array  $attributes ブロック属性。
+	 * @param string $key        属性キー。
+	 * @param string $default    未設定時の既定アイコン名。
+	 */
+	return apply_filters( 'kisaragi_btn_icon_name', $name, $attributes, $key, $default );
 }
 /** ボタン内アイコンHTML（空なら空文字）。 */
 function kisaragi_btn_icon_html( $name, $side ) {
-	if ( '' === $name ) {
-		return '';
+	$html = '';
+	if ( '' !== $name ) {
+		$html = '<span class="ksg-btn__icon is-' . ( 'left' === $side ? 'left' : 'right' ) . '" aria-hidden="true">'
+			. kisaragi_icon_svg( $name ) . '</span>';
 	}
-	return '<span class="ksg-btn__icon is-' . ( 'left' === $side ? 'left' : 'right' ) . '" aria-hidden="true">'
-		. kisaragi_icon_svg( $name ) . '</span>';
+	/**
+	 * ボタン内アイコンHTMLを変更する。
+	 *
+	 * @param string $html HTML。
+	 * @param string $name アイコン名。
+	 * @param string $side left / right。
+	 */
+	return apply_filters( 'kisaragi_btn_icon_html', $html, $name, $side );
 }
 /**
  * ボタン内側HTML（左アイコン＋テキスト＋右アイコン）。
  * 右アイコンの既定は従来の「→」相当の arrow-right。'' 明示でテキストのみ。
  */
 function kisaragi_btn_inner( $attributes, $left_key, $right_key, $text_html, $right_default = 'arrow-right' ) {
-	return kisaragi_btn_icon_html( kisaragi_btn_icon_name( $attributes, $left_key, '' ), 'left' )
+	$html = kisaragi_btn_icon_html( kisaragi_btn_icon_name( $attributes, $left_key, '' ), 'left' )
 		. $text_html
 		. kisaragi_btn_icon_html( kisaragi_btn_icon_name( $attributes, $right_key, $right_default ), 'right' );
+	/**
+	 * ボタン内側HTML（左アイコン＋テキスト＋右アイコン）を変更する。
+	 *
+	 * @param string $html       HTML。
+	 * @param array  $attributes ブロック属性。
+	 * @param string $text_html  ボタンテキストHTML。
+	 */
+	return apply_filters( 'kisaragi_btn_inner_html', $html, $attributes, $text_html );
 }
 
 /* --- render callbacks --- */
@@ -798,6 +909,13 @@ function kisaragi_hero_article_post( $source, $post_id ) {
 		$args['meta_key'] = '_ksg_views'; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- 人気順に必要。
 		$args['orderby']  = 'meta_value_num';
 	}
+	/**
+	 * ヒーロー記事モードの対象記事クエリ引数を変更する。
+	 *
+	 * @param array  $args   クエリ引数。
+	 * @param string $source 取得元（latest / popular / sticky）。
+	 */
+	$args  = apply_filters( 'kisaragi_hero_article_query_args', $args, $source );
 	$posts = get_posts( $args );
 	if ( ! $posts && 'popular' === $source ) {
 		// 閲覧数メタがまだ無いサイトでは最新記事にフォールバック（ランキングと同じ挙動）。
@@ -805,7 +923,15 @@ function kisaragi_hero_article_post( $source, $post_id ) {
 		$args['orderby'] = 'date';
 		$posts = get_posts( $args );
 	}
-	return $posts ? $posts[0] : null;
+	$post = $posts ? $posts[0] : null;
+	/**
+	 * ヒーロー記事モードの対象記事を変更する。nullで記事なし扱い。
+	 *
+	 * @param WP_Post|null $post    対象記事。
+	 * @param string       $source  取得元。
+	 * @param int          $post_id 指定記事ID。
+	 */
+	return apply_filters( 'kisaragi_hero_article_post', $post, $source, $post_id );
 }
 
 function kisaragi_render_hero( $attributes ) {
@@ -1093,6 +1219,14 @@ function kisaragi_post_list_query( $attributes, $overrides = array() ) {
 		$args['orderby'] = 'date';
 		$args['order']   = 'DESC';
 	}
+	/**
+	 * 記事リスト／スライダーのクエリ引数を変更する。
+	 *
+	 * @param array $args       クエリ引数。
+	 * @param array $attributes ブロック属性。
+	 * @param array $overrides  上書き指定。
+	 */
+	$args  = apply_filters( 'kisaragi_post_list_query_args', $args, $attributes, $overrides );
 	$query = new WP_Query( $args );
 	if ( ! $query->have_posts() && 'popular' === $order_by ) {
 		unset( $args['meta_key'] );
@@ -1158,13 +1292,20 @@ function kisaragi_rank_settings( $attributes, $effective_order ) {
 		);
 		$badge_shape = $defaults[ $design ];
 	}
-	return array(
+	$settings = array(
 		'design'   => $design,
 		'badge'    => $badge_shape,
 		'feature'  => $feature,
 		// 明示バッジ要素を出すか（standard＋auto は従来の ::before のまま）。
 		'explicit' => ( 'standard' !== $design || 'auto' !== $badge ),
 	);
+	/**
+	 * ランキングデザイン設定を変更する。
+	 *
+	 * @param array $settings   設定（design / badge / feature / explicit）。
+	 * @param array $attributes ブロック属性。
+	 */
+	return apply_filters( 'kisaragi_rank_settings', $settings, $attributes );
 }
 
 /** ランキング用クラス群（既定値のときは空＝従来のクラス文字列のまま）。 */
@@ -1182,7 +1323,13 @@ function kisaragi_rank_classes( $rank ) {
 	if ( 'none' !== $rank['feature'] ) {
 		$classes .= ' ksg-rank-feature--' . $rank['feature'];
 	}
-	return $classes;
+	/**
+	 * ランキング用クラス名を変更する。
+	 *
+	 * @param string $classes クラス名。
+	 * @param array  $rank    ランキング設定。
+	 */
+	return apply_filters( 'kisaragi_rank_classes', $classes, $rank );
 }
 
 /** 記事カード群のHTML。 */
@@ -1240,9 +1387,24 @@ function kisaragi_post_cards_html( $query, $attributes, $order_by = null, $rank_
 	}
 	echo '</div>';
 	wp_reset_postdata();
-	return ob_get_clean();
+	$html = ob_get_clean();
+	/**
+	 * 記事カード群HTMLを変更する。
+	 *
+	 * @param string   $html       HTML。
+	 * @param WP_Query $query      クエリ。
+	 * @param array    $attributes ブロック属性。
+	 * @param string   $layout     レイアウト。
+	 */
+	return apply_filters( 'kisaragi_post_cards_html', $html, $query, $attributes, $layout );
 }
 
+/**
+ * 記事リストブロック描画。
+ * 空表示文言は kisaragi_post_list_empty_message フィルターで変更できる。
+ *
+ * @param string $message 空表示文言。
+ */
 function kisaragi_render_post_list( $attributes ) {
 	// タブ切替モード: 新着／人気／カテゴリー別タブ（JSで切替、無効時は全表示）。
 	if ( ! empty( $attributes['tabMode'] ) ) {
@@ -1259,6 +1421,13 @@ function kisaragi_render_post_list( $attributes ) {
 				$tabs[] = array( 'label' => $term->name, 'orderBy' => 'date', 'category' => $cat_id );
 			}
 		}
+		/**
+		 * 記事リストのタブ一覧を変更する。
+		 *
+		 * @param array $tabs       タブ（label / orderBy / category）。
+		 * @param array $attributes ブロック属性。
+		 */
+		$tabs = apply_filters( 'kisaragi_post_list_tabs', $tabs, $attributes );
 		$uid  = 'ksg-post-tabs-' . substr( md5( wp_json_encode( $attributes ) . wp_unique_id() ), 0, 8 );
 		$html = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-post-tabs' ) ) . '" data-ksg-post-tabs>';
 		$html .= '<div class="ksg-tabs__nav" role="tablist">';
@@ -1275,7 +1444,7 @@ function kisaragi_render_post_list( $attributes ) {
 			$html .= '<div class="ksg-post-tabs__panel" id="' . esc_attr( $uid . '-' . $i ) . '" role="tabpanel" data-ksg-post-panel="' . $i . '"' . $panel_hidden . '>';
 			$html .= $query->have_posts()
 				? kisaragi_post_cards_html( $query, $attributes, $tab['orderBy'] )
-				: '<div class="ksg-empty">' . esc_html__( '記事がまだありません。', 'kisaragi' ) . '</div>';
+				: '<div class="ksg-empty">' . esc_html( apply_filters( 'kisaragi_post_list_empty_message', __( '記事がまだありません。', 'kisaragi' ) ) ) . '</div>';
 			$html .= '</div>';
 		}
 		return $html . '</div>';
@@ -1290,7 +1459,7 @@ function kisaragi_render_post_list( $attributes ) {
 	$is_async = ( 'async-button' === $paging || 'async-infinite' === $paging );
 	$query    = kisaragi_post_list_query( $attributes, $is_async ? array( 'paged' => 1 ) : array() );
 	if ( ! $query->have_posts() ) {
-		return '<div class="ksg-empty">' . esc_html__( '記事がまだありません。', 'kisaragi' ) . '</div>';
+		return '<div class="ksg-empty">' . esc_html( apply_filters( 'kisaragi_post_list_empty_message', __( '記事がまだありません。', 'kisaragi' ) ) ) . '</div>';
 	}
 	$html        = kisaragi_post_cards_html( $query, $attributes );
 	$total_pages = max( 1, (int) $query->max_num_pages );
@@ -1325,7 +1494,14 @@ function kisaragi_render_post_list( $attributes ) {
 			. ' data-ksg-post-list-more data-ksg-paging-mode="' . esc_attr( $paging ) . '"'
 			. ' data-ksg-page="1" data-ksg-total-pages="' . esc_attr( $total_pages ) . '"'
 			. ' data-ksg-attrs="' . esc_attr( wp_json_encode( kisaragi_post_list_public_attrs( $attributes ) ) ) . '">'
-			. esc_html__( 'もっと見る', 'kisaragi' ) . '</button></div>';
+			. esc_html(
+				/**
+				 * 記事リスト「もっと見る」ボタン文言を変更する。
+				 *
+				 * @param string $label 文言。
+				 */
+				apply_filters( 'kisaragi_post_list_load_more_label', __( 'もっと見る', 'kisaragi' ) )
+			) . '</button></div>';
 	}
 	// align／カスタムクラスは外側ラッパーで受ける（カード群のクラスは固定）。
 	$wrapper = kisaragi_block_classes( $attributes, 'ksg-post-list-block' );
@@ -1340,13 +1516,14 @@ function kisaragi_render_post_list( $attributes ) {
  * AJAX 側でも同じ関数で再検証するため、改変されても安全な値に丸まる。
  */
 function kisaragi_post_list_public_attrs( $attributes ) {
+	// 戻り値は kisaragi_post_list_public_attrs フィルターで変更できる（下部参照）。
 	$bool = function ( $key, $default ) use ( $attributes ) {
 		if ( ! isset( $attributes[ $key ] ) ) {
 			return $default;
 		}
 		return filter_var( $attributes[ $key ], FILTER_VALIDATE_BOOLEAN );
 	};
-	return array(
+	$public = array(
 		'category'          => isset( $attributes['category'] ) ? max( 0, (int) $attributes['category'] ) : 0,
 		'count'             => max( 1, min( 24, isset( $attributes['count'] ) ? (int) $attributes['count'] : 6 ) ),
 		'layout'            => kisaragi_block_enum( isset( $attributes['layout'] ) ? $attributes['layout'] : 'card', array( 'card', 'simple', 'list', 'blog', 'thumb-large', 'text', 'news' ), 'card' ),
@@ -1363,6 +1540,14 @@ function kisaragi_post_list_public_attrs( $attributes ) {
 		'rankBadge'         => kisaragi_block_enum( isset( $attributes['rankBadge'] ) ? $attributes['rankBadge'] : 'auto', array( 'auto', 'circle', 'square', 'medal', 'number', 'outline', 'none' ), 'auto' ),
 		'rankFeature'       => kisaragi_block_enum( isset( $attributes['rankFeature'] ) ? $attributes['rankFeature'] : 'auto', array( 'auto', 'none', 'medium', 'large' ), 'auto' ),
 	);
+	/**
+	 * 非同期読み込みへ渡す記事リスト属性を変更する。
+	 * AJAX側でも同じ検証を通るため、許可外の値は丸められる。
+	 *
+	 * @param array $public     正規化済み属性。
+	 * @param array $attributes 元の属性。
+	 */
+	return apply_filters( 'kisaragi_post_list_public_attrs', $public, $attributes );
 }
 
 /** 記事リスト非同期読み込み: 次ページのカードHTMLを返す。 */
@@ -1390,10 +1575,17 @@ function kisaragi_post_list_more_handler() {
 add_action( 'wp_ajax_kisaragi_post_list_more', 'kisaragi_post_list_more_handler' );
 add_action( 'wp_ajax_nopriv_kisaragi_post_list_more', 'kisaragi_post_list_more_handler' );
 
+/**
+ * 記事スライダーブロック描画。
+ * 矢印の aria-label は kisaragi_slider_prev_label / kisaragi_slider_next_label
+ * フィルターで変更できる。
+ *
+ * @param string $label aria-label。
+ */
 function kisaragi_render_post_slider( $attributes ) {
 	$query = kisaragi_post_list_query( $attributes );
 	if ( ! $query->have_posts() ) {
-		return '<div class="ksg-empty">' . esc_html__( '記事がまだありません。', 'kisaragi' ) . '</div>';
+		return '<div class="ksg-empty">' . esc_html( apply_filters( 'kisaragi_post_list_empty_message', __( '記事がまだありません。', 'kisaragi' ) ) ) . '</div>';
 	}
 	$autoplay = ! isset( $attributes['autoplay'] ) || ! empty( $attributes['autoplay'] );
 	$interval = isset( $attributes['interval'] ) ? max( 2, min( 30, (int) $attributes['interval'] ) ) : 5;
@@ -1440,8 +1632,8 @@ function kisaragi_render_post_slider( $attributes ) {
 		. ' data-autoplay="' . ( $autoplay ? '1' : '0' ) . '" data-interval="' . esc_attr( $interval * 1000 ) . '">'
 		. '<div class="ksg-slider__viewport"><div class="ksg-slider__track">' . implode( '', $slides ) . '</div></div>';
 	if ( count( $slides ) > 1 && ( ! isset( $attributes['showArrows'] ) || ! empty( $attributes['showArrows'] ) ) ) {
-		$html .= '<button type="button" class="ksg-slider__arrow is-prev" data-ksg-slider-prev aria-label="' . esc_attr__( '前の記事', 'kisaragi' ) . '">‹</button>'
-			. '<button type="button" class="ksg-slider__arrow is-next" data-ksg-slider-next aria-label="' . esc_attr__( '次の記事', 'kisaragi' ) . '">›</button>';
+		$html .= '<button type="button" class="ksg-slider__arrow is-prev" data-ksg-slider-prev aria-label="' . esc_attr( apply_filters( 'kisaragi_slider_prev_label', __( '前の記事', 'kisaragi' ) ) ) . '">‹</button>'
+			. '<button type="button" class="ksg-slider__arrow is-next" data-ksg-slider-next aria-label="' . esc_attr( apply_filters( 'kisaragi_slider_next_label', __( '次の記事', 'kisaragi' ) ) ) . '">›</button>';
 	}
 	if ( count( $slides ) > 1 && ( ! isset( $attributes['showDots'] ) || ! empty( $attributes['showDots'] ) ) ) {
 		$html .= '<div class="ksg-slider__dots" data-ksg-slider-dots>';
@@ -1481,13 +1673,19 @@ function kisaragi_render_ab_item( $attributes, $content ) {
 		. $content . '</div>';
 }
 
+/**
+ * お知らせリストブロック描画。
+ * 空表示文言は kisaragi_news_list_empty_message フィルターで変更できる。
+ *
+ * @param string $message 空表示文言。
+ */
 function kisaragi_render_news_list( $attributes ) {
 	// postType 属性が無い既存ブロックは従来通り通常投稿＋カテゴリー表示
 	// （後方互換）。ksg_news 指定時はお知らせカスタム投稿を表示する。
 	$post_type = isset( $attributes['postType'] ) ? sanitize_key( (string) $attributes['postType'] ) : 'post';
 	// お知らせ指定で機能がオフ（未登録）の場合は、通常投稿で代替せず空表示。
 	if ( kisaragi_news_post_type() === $post_type && ! post_type_exists( $post_type ) ) {
-		return '<div class="ksg-empty">' . esc_html__( 'お知らせがまだありません。', 'kisaragi' ) . '</div>';
+		return '<div class="ksg-empty">' . esc_html( apply_filters( 'kisaragi_news_list_empty_message', __( 'お知らせがまだありません。', 'kisaragi' ) ) ) . '</div>';
 	}
 	if ( ! post_type_exists( $post_type ) || 'attachment' === $post_type ) {
 		$post_type = 'post';
@@ -1512,9 +1710,16 @@ function kisaragi_render_news_list( $attributes ) {
 			$args['cat'] = (int) $attributes['category'];
 		}
 	}
+	/**
+	 * お知らせリストのクエリ引数を変更する。
+	 *
+	 * @param array $args       クエリ引数。
+	 * @param array $attributes ブロック属性。
+	 */
+	$args  = apply_filters( 'kisaragi_news_list_query_args', $args, $attributes );
 	$query = new WP_Query( $args );
 	if ( ! $query->have_posts() ) {
-		return '<div class="ksg-empty">' . esc_html__( 'お知らせがまだありません。', 'kisaragi' ) . '</div>';
+		return '<div class="ksg-empty">' . esc_html( apply_filters( 'kisaragi_news_list_empty_message', __( 'お知らせがまだありません。', 'kisaragi' ) ) ) . '</div>';
 	}
 	$show_thumb = ! empty( $attributes['showThumb'] );
 	$show_cat   = ! empty( $attributes['showCat'] );
@@ -1751,9 +1956,25 @@ function kisaragi_render_rss( $attributes ) {
 		}
 	}
 
+	/**
+	 * RSSブロックの取得項目を変更する。
+	 *
+	 * @param array  $items      項目（title / link / date / site / excerpt）。
+	 * @param string $url        フィードURL。
+	 * @param array  $attributes ブロック属性。
+	 */
+	$items = apply_filters( 'kisaragi_rss_items', $items, $url, $attributes );
 	if ( ! $items ) {
 		return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-rss ksg-rss--empty' ) ) . '">'
-			. '<p>' . esc_html__( 'フィードを取得できませんでした。時間をおいて再度お試しください。', 'kisaragi' ) . '</p></div>';
+			. '<p>' . esc_html(
+			/**
+			 * RSS取得失敗時の文言を変更する。
+			 *
+			 * @param string $message 文言。
+			 * @param string $url     フィードURL。
+			 */
+			apply_filters( 'kisaragi_rss_empty_message', __( 'フィードを取得できませんでした。時間をおいて再度お試しください。', 'kisaragi' ), $url )
+		) . '</p></div>';
 	}
 
 	$html = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-rss ksg-rss--' . $layout ) ) . '"><ul class="ksg-rss__list">';
@@ -1799,10 +2020,26 @@ function kisaragi_render_restricted( $attributes, $content ) {
 		$user  = wp_get_current_user();
 		$allowed = $roles && array_intersect( $roles, (array) $user->roles );
 	}
+	/**
+	 * 制限エリアの表示可否を変更する。
+	 *
+	 * @param bool   $allowed    表示してよいか。
+	 * @param string $mode       表示条件モード。
+	 * @param array  $attributes ブロック属性。
+	 */
+	$allowed = apply_filters( 'kisaragi_restricted_allowed', $allowed, $mode, $attributes );
 	if ( $allowed ) {
 		return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-restricted' ) ) . '">' . $content . '</div>';
 	}
 	$message = kisaragi_block_str( $attributes, 'message' );
+	/**
+	 * 制限エリアの未許可時メッセージを変更する。空なら既定文言。
+	 *
+	 * @param string $message    メッセージ。
+	 * @param string $mode       表示条件モード。
+	 * @param array  $attributes ブロック属性。
+	 */
+	$message = apply_filters( 'kisaragi_restricted_message', $message, $mode, $attributes );
 	if ( ! kisaragi_block_has_text( $message ) ) {
 		$message = ( 'logged-out' === $mode )
 			? __( 'このコンテンツは、ログインしていない方だけに表示しています。', 'kisaragi' )
@@ -2130,6 +2367,40 @@ function kisaragi_render_menu_item( $attributes ) {
  * 属性は assets/js/editor-extensions.js が全ブロックに追加する。
  * 保存HTMLは変えず、描画時にクラス／styleを注入する（既存コンテンツ安全）。
  * ---------------------------------------------------------------------- */
+/**
+ * ブロック描画結果へ汎用フィルターを適用する。
+ *
+ * kisaragi_block_render: 全ブロック共通。
+ * kisaragi_block_render_{ブロック名のスラッシュをアンダースコア化}:
+ *   例 kisaragi_block_render_kisaragi_hero / kisaragi_block_render_core_button。
+ * エディター内プレビュー（REST）でも適用される。
+ *
+ * @param string $html  ブロックHTML。
+ * @param array  $block ブロック情報（blockName / attrs 等）。
+ * @return string 変更後のHTML。
+ */
+function kisaragi_apply_block_render_filters( $html, $block ) {
+	/**
+	 * 全ブロックの描画結果HTMLを変更する。
+	 *
+	 * @param string $html  HTML。
+	 * @param array  $block ブロック情報。
+	 */
+	$html = apply_filters( 'kisaragi_block_render', $html, $block );
+	$name = isset( $block['blockName'] ) && is_string( $block['blockName'] ) ? $block['blockName'] : '';
+	if ( '' !== $name ) {
+		$slug = str_replace( array( '/', '-' ), '_', $name );
+		/**
+		 * ブロック種別ごとの描画結果HTMLを変更する（動的フック名）。
+		 *
+		 * @param string $html  HTML。
+		 * @param array  $block ブロック情報。
+		 */
+		$html = apply_filters( 'kisaragi_block_render_' . $slug, $html, $block );
+	}
+	return $html;
+}
+
 function kisaragi_block_display_filter( $block_content, $block ) {
 	if ( '' === trim( (string) $block_content ) ) {
 		return $block_content;
@@ -2162,7 +2433,7 @@ function kisaragi_block_display_filter( $block_content, $block ) {
 	// block-renderer REST（エディタ内プレビュー）では適用しない。
 	// デバイス制限クラスが付くとプレビューが消えて見えるため。
 	if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
-		return $block_content;
+		return kisaragi_apply_block_render_filters( $block_content, $block );
 	}
 	$device = isset( $block['attrs']['ksgDevice'] ) ? $block['attrs']['ksgDevice'] : 'all';
 	$margin = isset( $block['attrs']['ksgMarginBottom'] ) ? (string) $block['attrs']['ksgMarginBottom'] : '';
@@ -2171,6 +2442,13 @@ function kisaragi_block_display_filter( $block_content, $block ) {
 		$default_margin = kisaragi_default_block_margin();
 		$block_name     = isset( $block['blockName'] ) ? (string) $block['blockName'] : '';
 		$margin_targets = array( 'core/paragraph', 'core/heading', 'core/list', 'core/quote', 'core/table', 'core/image', 'core/group', 'core/columns', 'core/buttons' );
+		/**
+		 * デフォルト下余白の対象になるコアブロック一覧を変更する。
+		 * KISARAGIブロックは常に対象（子ブロック除く）。
+		 *
+		 * @param array $margin_targets ブロック名一覧。
+		 */
+		$margin_targets = apply_filters( 'kisaragi_default_margin_targets', $margin_targets );
 		if ( '' !== $default_margin && ( 0 === strpos( $block_name, 'kisaragi/' ) || in_array( $block_name, $margin_targets, true ) )
 			&& ! in_array( $block_name, array( 'kisaragi/accordion-item', 'kisaragi/tab-item', 'kisaragi/ab-item', 'kisaragi/rich-column', 'kisaragi/feature-item', 'kisaragi/stat-item', 'kisaragi/pricing-item', 'kisaragi/timeline-item', 'kisaragi/menu-item' ), true ) ) {
 			$margin = $default_margin;
@@ -2193,17 +2471,23 @@ function kisaragi_block_display_filter( $block_content, $block ) {
 		$style = 'margin-bottom:' . $margin . 'em';
 	}
 	if ( '' === $class && '' === $style ) {
-		return $block_content;
+		return kisaragi_apply_block_render_filters( $block_content, $block );
 	}
 	// 再利用ブロックは中身が複数要素のため、全体をdivで包んで適用する。
 	if ( isset( $block['blockName'] ) && 'core/block' === $block['blockName'] ) {
-		return '<div class="' . esc_attr( $class ) . '"'
-			. ( $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . '>' . $block_content . '</div>';
+		return kisaragi_apply_block_render_filters(
+			'<div class="' . esc_attr( $class ) . '"'
+				. ( $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . '>' . $block_content . '</div>',
+			$block
+		);
 	}
 	// 先頭の開始タグに注入する。タグが無ければdivで包む。
 	if ( ! preg_match( '/^(\s*)<([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^<>]*?)?)(\/?)>/s', $block_content, $match ) ) {
-		return '<div class="' . esc_attr( $class ) . '"'
-			. ( $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . '>' . $block_content . '</div>';
+		return kisaragi_apply_block_render_filters(
+			'<div class="' . esc_attr( $class ) . '"'
+				. ( $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . '>' . $block_content . '</div>',
+			$block
+		);
 	}
 	$attrs = $match[3];
 	if ( '' !== $class ) {
@@ -2224,7 +2508,7 @@ function kisaragi_block_display_filter( $block_content, $block ) {
 		}
 	}
 	$rebuilt = $match[1] . '<' . $match[2] . $attrs . $match[4] . '>';
-	return $rebuilt . substr( $block_content, strlen( $match[0] ) );
+	return kisaragi_apply_block_render_filters( $rebuilt . substr( $block_content, strlen( $match[0] ) ), $block );
 }
 add_filter( 'render_block', 'kisaragi_block_display_filter', 20, 2 );
 
@@ -2232,15 +2516,28 @@ add_filter( 'render_block', 'kisaragi_block_display_filter', 20, 2 );
  * Block styles
  * ---------------------------------------------------------------------- */
 function kisaragi_block_styles() {
-	register_block_style( 'core/button', array( 'name' => 'ksg-shadow', 'label' => __( '影付き', 'kisaragi' ) ) );
-	register_block_style( 'core/button', array( 'name' => 'ksg-outline', 'label' => __( 'アウトライン', 'kisaragi' ) ) );
-	register_block_style( 'core/heading', array( 'name' => 'ksg-heading-underline', 'label' => __( '下線', 'kisaragi' ) ) );
-	register_block_style( 'core/heading', array( 'name' => 'ksg-heading-border', 'label' => __( '左ボーダー', 'kisaragi' ) ) );
-	register_block_style( 'core/quote', array( 'name' => 'ksg-quote', 'label' => __( 'グレー背景', 'kisaragi' ) ) );
-	register_block_style( 'core/table', array( 'name' => 'ksg-table-stripe', 'label' => __( 'ストライプ', 'kisaragi' ) ) );
-	register_block_style( 'core/table', array( 'name' => 'ksg-table-main', 'label' => __( 'メインカラー見出し', 'kisaragi' ) ) );
-	register_block_style( 'core/list', array( 'name' => 'ksg-list-check', 'label' => __( 'チェックリスト', 'kisaragi' ) ) );
-	register_block_style( 'core/image', array( 'name' => 'ksg-shadow', 'label' => __( '影付き', 'kisaragi' ) ) );
+	$styles = array(
+		array( 'core/button', 'ksg-shadow', __( '影付き', 'kisaragi' ) ),
+		array( 'core/button', 'ksg-outline', __( 'アウトライン', 'kisaragi' ) ),
+		array( 'core/heading', 'ksg-heading-underline', __( '下線', 'kisaragi' ) ),
+		array( 'core/heading', 'ksg-heading-border', __( '左ボーダー', 'kisaragi' ) ),
+		array( 'core/quote', 'ksg-quote', __( 'グレー背景', 'kisaragi' ) ),
+		array( 'core/table', 'ksg-table-stripe', __( 'ストライプ', 'kisaragi' ) ),
+		array( 'core/table', 'ksg-table-main', __( 'メインカラー見出し', 'kisaragi' ) ),
+		array( 'core/list', 'ksg-list-check', __( 'チェックリスト', 'kisaragi' ) ),
+		array( 'core/image', 'ksg-shadow', __( '影付き', 'kisaragi' ) ),
+	);
+	/**
+	 * ブロックスタイル一覧を変更する。各要素は [ブロック名, スタイル名, ラベル]。
+	 *
+	 * @param array $styles スタイル一覧。
+	 */
+	$styles = apply_filters( 'kisaragi_block_styles', $styles );
+	foreach ( $styles as $style ) {
+		if ( is_array( $style ) && isset( $style[0], $style[1], $style[2] ) ) {
+			register_block_style( $style[0], array( 'name' => $style[1], 'label' => $style[2] ) );
+		}
+	}
 	// 管理画面「エディター」で登録したボーダーボックス／アイコンボックス。
 	foreach ( array( 'border', 'icon' ) as $kind ) {
 		foreach ( kisaragi_editor_box_styles( $kind ) as $box ) {

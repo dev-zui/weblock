@@ -40,6 +40,14 @@ function kisaragi_sanitize_range( $value, $setting ) {
  *        page は固定ページ選択（dropdown-pages、未指定=0）
  */
 function kisaragi_add_setting( $wp_customize, $section, $key, $args ) {
+	/**
+	 * カスタマイザー設定項目の定義（ラベル・タイプ・選択肢等）を変更する。
+	 *
+	 * @param array  $args    設定定義。
+	 * @param string $key     設定キー（ksg_接頭辞なし）。
+	 * @param string $section セクションID。
+	 */
+	$args     = apply_filters( 'kisaragi_customizer_setting_args', $args, $key, $section );
 	$defaults = kisaragi_defaults();
 	$type     = isset( $args['type'] ) ? $args['type'] : 'text';
 	$sanitize = array(
@@ -126,7 +134,12 @@ function kisaragi_part_choices() {
 	foreach ( $parts as $part ) {
 		$choices[ $part->ID ] = $part->post_title ? $part->post_title : sprintf( '#%d', $part->ID );
 	}
-	return $choices;
+	/**
+	 * カスタマイザーのブロックパーツ選択肢一覧を変更する。
+	 *
+	 * @param array $choices ID => 名前。
+	 */
+	return apply_filters( 'kisaragi_part_choices', $choices );
 }
 
 function kisaragi_category_choices() {
@@ -134,15 +147,26 @@ function kisaragi_category_choices() {
 	foreach ( get_categories( array( 'hide_empty' => false ) ) as $term ) {
 		$choices[ $term->term_id ] = $term->name;
 	}
-	return $choices;
+	/**
+	 * カスタマイザーのカテゴリー選択肢一覧を変更する。
+	 *
+	 * @param array $choices カテゴリーID => 名前。
+	 */
+	return apply_filters( 'kisaragi_category_choices', $choices );
 }
 
 function kisaragi_customize_register( $wp_customize ) {
-	$wp_customize->add_panel( 'ksg_panel', array(
+	$panel_args = array(
 		'title'       => __( 'KISARAGI設定', 'kisaragi' ),
 		'description' => __( 'テーマカラー・フォント・ヘッダー・フッターなど、サイト全体の土台を設定します。ページの中身はブロックエディタで自由に作れます。', 'kisaragi' ),
 		'priority'    => 30,
-	) );
+	);
+	/**
+	 * カスタマイザーパネル「KISARAGI設定」の登録引数を変更する。
+	 *
+	 * @param array $panel_args add_panel引数。
+	 */
+	$wp_customize->add_panel( 'ksg_panel', apply_filters( 'kisaragi_customizer_panel_args', $panel_args ) );
 
 	$sections = array(
 		'ksg_design'  => __( '基本デザイン（カラー・フォント）', 'kisaragi' ),
@@ -158,6 +182,12 @@ function kisaragi_customize_register( $wp_customize ) {
 		'ksg_advanced' => __( '高度な設定', 'kisaragi' ),
 		'ksg_maintenance' => __( 'メンテナンス・404', 'kisaragi' ),
 	);
+	/**
+	 * カスタマイザーセクション一覧（ID => タイトル）を変更する。
+	 *
+	 * @param array $sections セクション一覧。
+	 */
+	$sections = apply_filters( 'kisaragi_customizer_sections', $sections );
 	$priority = 10;
 	foreach ( $sections as $id => $title ) {
 		$wp_customize->add_section( $id, array(
@@ -178,31 +208,51 @@ function kisaragi_customize_register( $wp_customize ) {
 		'mincho'      => __( 'システム明朝', 'kisaragi' ),
 		'google-custom' => __( 'Google Fonts（カスタムコード）', 'kisaragi' ),
 	);
+	/**
+	 * カスタマイザーのフォント選択肢一覧を変更する。
+	 *
+	 * @param array $font_choices フォントキー => ラベル。
+	 */
+	$font_choices = apply_filters( 'kisaragi_font_choices', $font_choices );
 
 	/* 基本デザイン */
+	$design_presets = array(
+		'standard'  => __( 'スタンダード（ブログ／アフィリエイト）', 'kisaragi' ),
+		'corporate' => __( 'コーポレート・オウンドメディア', 'kisaragi' ),
+		'minimal'   => __( 'ミニマル', 'kisaragi' ),
+		'magazine'  => __( 'マガジン', 'kisaragi' ),
+	);
+	/**
+	 * デザインプリセット選択肢一覧を変更する。
+	 *
+	 * @param array $design_presets プリセットキー => ラベル。
+	 */
+	$design_presets = apply_filters( 'kisaragi_design_presets', $design_presets );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'design_preset', array(
 		'label'       => __( 'デザインプリセット', 'kisaragi' ),
 		'type'        => 'select',
-		'choices'     => array(
-			'standard'  => __( 'スタンダード（ブログ／アフィリエイト）', 'kisaragi' ),
-			'corporate' => __( 'コーポレート・オウンドメディア', 'kisaragi' ),
-			'minimal'   => __( 'ミニマル', 'kisaragi' ),
-			'magazine'  => __( 'マガジン', 'kisaragi' ),
-		),
+		'choices'     => $design_presets,
 		'description' => __( '選ぶとカラー・フォント・ヘッダー・サイドバー・記事一覧などの推奨値が一括で切り替わります。その後、各設定で個別に微調整できます（個別設定が優先されます）。', 'kisaragi' ),
 	) );
+	$color_presets = array(
+		'red'    => __( 'レッド（KISARAGI）', 'kisaragi' ),
+		'black'  => __( 'ブラック', 'kisaragi' ),
+		'blue'   => __( 'ブルー', 'kisaragi' ),
+		'green'  => __( 'グリーン', 'kisaragi' ),
+		'orange' => __( 'オレンジ', 'kisaragi' ),
+		'pink'   => __( 'ピンク', 'kisaragi' ),
+		'custom' => __( 'カスタム（下のピッカーで個別指定）', 'kisaragi' ),
+	);
+	/**
+	 * テーマカラー・プリセット選択肢一覧を変更する。
+	 *
+	 * @param array $color_presets プリセットキー => ラベル。
+	 */
+	$color_presets = apply_filters( 'kisaragi_color_presets', $color_presets );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'color_preset', array(
 		'label'   => __( 'テーマカラー・プリセット', 'kisaragi' ),
 		'type'    => 'select',
-		'choices' => array(
-			'red'    => __( 'レッド（KISARAGI）', 'kisaragi' ),
-			'black'  => __( 'ブラック', 'kisaragi' ),
-			'blue'   => __( 'ブルー', 'kisaragi' ),
-			'green'  => __( 'グリーン', 'kisaragi' ),
-			'orange' => __( 'オレンジ', 'kisaragi' ),
-			'pink'   => __( 'ピンク', 'kisaragi' ),
-			'custom' => __( 'カスタム（下のピッカーで個別指定）', 'kisaragi' ),
-		),
+		'choices' => $color_presets,
 		'description' => __( '選ぶとメイン／サブ／リンク色に反映されます。その後ピッカーで微調整もできます。', 'kisaragi' ),
 	) );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'main_color', array( 'label' => __( 'メインカラー', 'kisaragi' ), 'type' => 'color' ) );
@@ -592,6 +642,13 @@ function kisaragi_customize_register( $wp_customize ) {
 		'type'        => 'page',
 		'description' => __( '指定すると404時にその固定ページの内容を表示します（ステータスは404のまま）。未指定の場合は標準の404ページが表示されます。', 'kisaragi' ),
 	) );
+	/**
+	 * KISARAGIのカスタマイザー登録完了後に実行する。
+	 * 独自セクション・設定の追加に使える。
+	 *
+	 * @param WP_Customize_Manager $wp_customize カスタマイザー。
+	 */
+	do_action( 'kisaragi_after_customize_register', $wp_customize );
 }
 add_action( 'customize_register', 'kisaragi_customize_register' );
 

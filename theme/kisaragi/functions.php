@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KISARAGI_VERSION', '1.10.26' );
+define( 'KISARAGI_VERSION', '1.10.27' );
 define( 'KISARAGI_DIR', get_template_directory() );
 define( 'KISARAGI_URI', get_template_directory_uri() );
 
@@ -109,7 +109,12 @@ function kisaragi_editor_palette() {
 	foreach ( kisaragi_editor_color_set() as $custom_color ) {
 		$palette[] = $custom_color;
 	}
-	return $palette;
+	/**
+	 * エディタのカラーパレット一覧を変更する。
+	 *
+	 * @param array $palette array( array( 'name'=>名前, 'slug'=>slug, 'color'=>色 ) )。
+	 */
+	return apply_filters( 'kisaragi_editor_palette', $palette );
 }
 
 /**
@@ -128,7 +133,12 @@ function kisaragi_editor_font_size_presets() {
 	foreach ( kisaragi_editor_font_sizes() as $custom_size ) {
 		$font_sizes[] = $custom_size;
 	}
-	return $font_sizes;
+	/**
+	 * エディタのフォントサイズプリセット一覧を変更する。
+	 *
+	 * @param array $font_sizes array( array( 'name'=>名前, 'slug'=>slug, 'size'=>px ) )。
+	 */
+	return apply_filters( 'kisaragi_editor_font_size_presets', $font_sizes );
 }
 
 /**
@@ -153,7 +163,7 @@ function kisaragi_theme_json_data( $theme_json ) {
 			'size' => (int) $font_size['size'] . 'px',
 		);
 	}
-	return $theme_json->update_with( array(
+	$data = array(
 		'version'  => 2,
 		'settings' => array(
 			'color'      => array(
@@ -192,7 +202,14 @@ function kisaragi_theme_json_data( $theme_json ) {
 				),
 			),
 		),
-	) );
+	);
+	/**
+	 * theme.jsonへ注入するデータ（パレット・フォントサイズ・グローバルスタイル）を変更する。
+	 *
+	 * @param array $data theme.json形式のデータ。
+	 */
+	$data = apply_filters( 'kisaragi_theme_json_data', $data );
+	return $theme_json->update_with( $data );
 }
 add_filter( 'wp_theme_json_data_theme', 'kisaragi_theme_json_data' );
 
@@ -221,16 +238,32 @@ function kisaragi_setup() {
 	add_theme_support( 'editor-color-palette', kisaragi_editor_palette() );
 	add_theme_support( 'editor-font-sizes', kisaragi_editor_font_size_presets() );
 
-	register_nav_menus( array(
+	$menus = array(
 		'header'       => __( 'ヘッダーメニュー', 'kisaragi' ),
 		'footer'       => __( 'フッターメニュー', 'kisaragi' ),
 		'drawer'       => __( 'ドロワーメニュー（モバイル）', 'kisaragi' ),
 		'topbar'       => __( 'トップバーメニュー', 'kisaragi' ),
 		'mobile-fixed' => __( 'スマホ固定フッターメニュー', 'kisaragi' ),
 		'pickup'       => __( 'ピックアップバナー（トップページ）', 'kisaragi' ),
-	) );
+	);
+	/**
+	 * 登録するナビゲーションメニュー位置一覧を変更する。
+	 *
+	 * @param array $menus 位置slug => ラベル。
+	 */
+	register_nav_menus( apply_filters( 'kisaragi_nav_menus', $menus ) );
 
-	add_image_size( 'kisaragi-card', 800, 450, true );
+	/**
+	 * カード用画像サイズ（幅・高さ・切り抜き）を変更する。
+	 *
+	 * @param array $size array( 幅, 高さ, 切り抜きbool )。
+	 */
+	$card_size = apply_filters( 'kisaragi_card_image_size', array( 800, 450, true ) );
+	add_image_size( 'kisaragi-card', $card_size[0], $card_size[1], $card_size[2] );
+	/**
+	 * テーマセットアップ（after_setup_theme）の最後に実行する。
+	 */
+	do_action( 'kisaragi_after_setup' );
 }
 add_action( 'after_setup_theme', 'kisaragi_setup' );
 
@@ -261,7 +294,15 @@ function kisaragi_google_font_url( $key ) {
 		'shippori'    => 'Shippori+Mincho:wght@500;700;800',
 		'noto-serif'  => 'Noto+Serif+JP:wght@400;600;700',
 	);
-	return isset( $fonts[ $key ] ) ? 'https://fonts.googleapis.com/css2?family=' . $fonts[ $key ] . '&display=swap' : '';
+	$url = isset( $fonts[ $key ] ) ? 'https://fonts.googleapis.com/css2?family=' . $fonts[ $key ] . '&display=swap' : '';
+	/**
+	 * Google Fontsプリセットの読み込みURLを変更する。
+	 *
+	 * @param string $url   URL（対象外キーは空文字）。
+	 * @param string $key   フォントキー。
+	 * @param array  $fonts プリセット一覧。
+	 */
+	return apply_filters( 'kisaragi_google_font_url', $url, $key, $fonts );
 }
 
 function kisaragi_assets() {
@@ -289,23 +330,38 @@ function kisaragi_assets() {
 		'in_footer' => true,
 		'strategy'  => 'defer',
 	) );
-	wp_localize_script( 'kisaragi-main', 'kisaragiConfig', array(
+	$config = array(
 		'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
 		'postListNonce' => wp_create_nonce( 'kisaragi_post_list_more' ),
 		'tracking' => kisaragi_tracking_enabled(),
 		'prefetch' => (bool) kisaragi_setting( 'speed_prefetch' ),
 		'pjax'     => (bool) kisaragi_setting( 'speed_pjax' ) && ! is_customize_preview(),
-	) );
+	);
+	/**
+	 * フロントJSへ渡す設定（kisaragiConfig）を変更する。
+	 *
+	 * @param array $config 設定一覧。
+	 */
+	wp_localize_script( 'kisaragi-main', 'kisaragiConfig', apply_filters( 'kisaragi_js_config', $config ) );
 	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
 		wp_enqueue_script( 'comment-reply' );
 	}
+	/**
+	 * テーマのCSS/JS読み込み後に追加アセットを読み込む（wp_enqueue_scripts内）。
+	 */
+	do_action( 'kisaragi_enqueue_assets' );
 }
 add_action( 'wp_enqueue_scripts', 'kisaragi_assets' );
 
 /** エディタキャンバスにもカスタマイザーのCSS変数を反映する。 */
 function kisaragi_editor_settings( $settings ) {
 	$settings['styles'][] = array( 'css' => kisaragi_css_vars() . kisaragi_editor_dynamic_css() . kisaragi_custom_format_css() . kisaragi_editor_box_css() );
-	return $settings;
+	/**
+	 * ブロックエディタ設定（block_editor_settings_all）を変更する。
+	 *
+	 * @param array $settings エディタ設定。
+	 */
+	return apply_filters( 'kisaragi_editor_settings', $settings );
 }
 
 /** ブロックエディタ内でも選択中のGoogle Fonts（プリセット／カスタムコード）を読み込む。 */
@@ -353,16 +409,31 @@ function kisaragi_body_classes( $classes ) {
 			$classes[] = 'ksg-hide-footer';
 		}
 	}
-	return $classes;
+	/**
+	 * KISARAGIが追加するbodyクラス一覧を変更する。
+	 *
+	 * @param array $classes bodyクラス一覧。
+	 */
+	return apply_filters( 'kisaragi_body_classes', $classes );
 }
 add_filter( 'body_class', 'kisaragi_body_classes' );
 
 /** 抜粋の長さ・末尾。 */
 function kisaragi_excerpt_length() {
-	return 60;
+	/**
+	 * 抜粋の長さ（文字数）を変更する。
+	 *
+	 * @param int $length 長さ。
+	 */
+	return (int) apply_filters( 'kisaragi_excerpt_length', 60 );
 }
 add_filter( 'excerpt_length', 'kisaragi_excerpt_length' );
 function kisaragi_excerpt_more() {
-	return '…';
+	/**
+	 * 抜粋末尾の続き文字を変更する。
+	 *
+	 * @param string $more 続き文字。
+	 */
+	return apply_filters( 'kisaragi_excerpt_more', '…' );
 }
 add_filter( 'excerpt_more', 'kisaragi_excerpt_more' );

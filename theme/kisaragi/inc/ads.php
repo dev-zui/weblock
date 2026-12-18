@@ -21,7 +21,7 @@ function kisaragi_register_ad_type() {
 	if ( kisaragi_setting( 'stop_ad_cpt' ) ) {
 		return;
 	}
-	register_post_type( 'ksg_ad', array(
+	$args = array(
 		'labels'          => array(
 			'name'          => __( '広告タグ', 'kisaragi' ),
 			'singular_name' => __( '広告タグ', 'kisaragi' ),
@@ -39,21 +39,40 @@ function kisaragi_register_ad_type() {
 		'menu_icon'       => 'dashicons-megaphone',
 		'supports'        => array( 'title' ),
 		'capability_type' => 'post',
-	) );
+	);
+	/**
+	 * 広告タグ投稿タイプの登録引数を変更する。
+	 *
+	 * @param array $args register_post_type引数。
+	 */
+	register_post_type( 'ksg_ad', apply_filters( 'kisaragi_ad_post_type_args', $args ) );
 }
 add_action( 'init', 'kisaragi_register_ad_type' );
 
 function kisaragi_ad_types() {
-	return array(
+	$types = array(
 		'text'   => __( 'テキストリンク（ボタン）', 'kisaragi' ),
 		'banner' => __( 'バナー画像', 'kisaragi' ),
 		'html'   => __( 'アフィリエイトHTMLコード', 'kisaragi' ),
 	);
+	/**
+	 * 広告タグのタイプ一覧（キー => ラベル）を変更する。
+	 *
+	 * @param array $types タイプ一覧。
+	 */
+	return apply_filters( 'kisaragi_ad_types', $types );
 }
 
 function kisaragi_ad_type( $post_id ) {
 	$type = get_post_meta( $post_id, '_ksg_ad_type', true );
-	return isset( kisaragi_ad_types()[ $type ] ) ? $type : 'text';
+	$type = isset( kisaragi_ad_types()[ $type ] ) ? $type : 'text';
+	/**
+	 * 広告タグのタイプを変更する。
+	 *
+	 * @param string $type    タイプ名。
+	 * @param int    $post_id 広告タグID。
+	 */
+	return apply_filters( 'kisaragi_ad_type', $type, $post_id );
 }
 
 /* --- メタボックス --- */
@@ -171,10 +190,15 @@ add_action( 'save_post_ksg_ad', 'kisaragi_ad_save_metabox' );
 
 /* --- 一覧カラム --- */
 function kisaragi_ctr_text( $views, $clicks ) {
-	if ( ! $views ) {
-		return '—';
-	}
-	return number_format_i18n( $clicks / $views * 100, 2 ) . '%';
+	$text = $views ? number_format_i18n( $clicks / $views * 100, 2 ) . '%' : '—';
+	/**
+	 * CTRの表示文言を変更する。
+	 *
+	 * @param string $text   文言。
+	 * @param int    $views  表示回数。
+	 * @param int    $clicks クリック数。
+	 */
+	return apply_filters( 'kisaragi_ctr_text', $text, $views, $clicks );
 }
 
 function kisaragi_ad_columns( $columns ) {
@@ -267,15 +291,28 @@ add_action( 'admin_post_kisaragi_ad_reset', 'kisaragi_ad_reset_handler' );
  * ---------------------------------------------------------------------- */
 function kisaragi_tracking_enabled() {
 	// 機能停止タブの stop_tracking と同期するが、不整合時も停止を優先する。
-	return (bool) kisaragi_setting( 'tracking_enabled' ) && ! kisaragi_setting( 'stop_tracking' );
+	$enabled = (bool) kisaragi_setting( 'tracking_enabled' ) && ! kisaragi_setting( 'stop_tracking' );
+	/**
+	 * 広告・CTA・ABテスト計測が有効か変更する。
+	 *
+	 * @param bool $enabled 有効な場合はtrue。
+	 */
+	return (bool) apply_filters( 'kisaragi_tracking_enabled', $enabled );
 }
 
 /** 計測対象要素に付けるdata属性文字列。計測OFF時は空。 */
 function kisaragi_track_attrs( $type, $id ) {
-	if ( ! kisaragi_tracking_enabled() ) {
-		return '';
-	}
-	return ' data-ksg-track-type="' . esc_attr( $type ) . '" data-ksg-track-id="' . esc_attr( $id ) . '"';
+	$attrs = kisaragi_tracking_enabled()
+		? ' data-ksg-track-type="' . esc_attr( $type ) . '" data-ksg-track-id="' . esc_attr( $id ) . '"'
+		: '';
+	/**
+	 * 計測用data属性文字列を変更する。
+	 *
+	 * @param string $attrs 属性文字列（計測OFF時は空文字）。
+	 * @param string $type  計測種別（ad / cta / ab）。
+	 * @param mixed  $id    計測ID。
+	 */
+	return apply_filters( 'kisaragi_track_attrs', $attrs, $type, $id );
 }
 
 function kisaragi_render_ad( $ad_id ) {
@@ -318,7 +355,14 @@ function kisaragi_render_ad( $ad_id ) {
 			. esc_html( $btn_text ) . '</a>';
 	}
 	$html .= '</div>';
-	return $html;
+	/**
+	 * 広告タグの出力HTMLを変更する。
+	 *
+	 * @param string $html  HTML。
+	 * @param int    $ad_id 広告タグID。
+	 * @param string $type  タイプ名。
+	 */
+	return apply_filters( 'kisaragi_ad_html', $html, $ad_id, $type );
 }
 
 function kisaragi_ad_shortcode( $atts ) {
@@ -340,7 +384,12 @@ function kisaragi_ad_options() {
 	foreach ( $ads as $ad ) {
 		$options[] = array( 'label' => $ad->post_title ? $ad->post_title : '#' . $ad->ID, 'value' => $ad->ID );
 	}
-	return $options;
+	/**
+	 * エディタの広告タグ選択肢一覧を変更する。
+	 *
+	 * @param array $options array( array( 'label','value' ) )。
+	 */
+	return apply_filters( 'kisaragi_ad_options', $options );
 }
 
 /* -------------------------------------------------------------------------
@@ -351,10 +400,20 @@ function kisaragi_ad_options() {
  * ---------------------------------------------------------------------- */
 function kisaragi_track_is_bot() {
 	$ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
-	if ( '' === $ua ) {
-		return true;
-	}
-	return (bool) preg_match( '/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|headless|lighthouse|pingdom|uptimerobot|semrush|ahrefs/i', $ua );
+	/**
+	 * 計測除外するボットUA判定パターンを変更する。
+	 *
+	 * @param string $pattern 正規表現パターン。
+	 */
+	$pattern = apply_filters( 'kisaragi_track_bot_pattern', '/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|headless|lighthouse|pingdom|uptimerobot|semrush|ahrefs/i' );
+	$is_bot  = '' === $ua || (bool) preg_match( $pattern, $ua );
+	/**
+	 * 計測リクエストをボットとして除外するか変更する。
+	 *
+	 * @param bool   $is_bot ボットの場合はtrue。
+	 * @param string $ua     User-Agent。
+	 */
+	return (bool) apply_filters( 'kisaragi_track_is_bot', $is_bot, $ua );
 }
 
 function kisaragi_track_handler() {
@@ -376,6 +435,16 @@ function kisaragi_track_handler() {
 	}
 	// 管理者の自己アクセスとボットは数えない。
 	if ( current_user_can( 'manage_options' ) || kisaragi_track_is_bot() ) {
+		$done();
+	}
+	/**
+	 * 計測イベントを記録するか変更する。falseで記録しない。
+	 *
+	 * @param bool   $should_count 記録する場合はtrue。
+	 * @param string $type         計測種別（ad / cta / ab）。
+	 * @param string $event        イベント（view / click）。
+	 */
+	if ( ! apply_filters( 'kisaragi_track_should_count', true, $type, $event ) ) {
 		$done();
 	}
 	// Refererがある場合は自サイトからの送信のみ受け付ける。
@@ -441,6 +510,13 @@ function kisaragi_track_handler() {
 		$stats[ $cta_id ][ $key ] = isset( $stats[ $cta_id ][ $key ] ) ? (int) $stats[ $cta_id ][ $key ] + 1 : 1;
 		update_option( 'ksg_cta_stats', $stats, false );
 	}
+	/**
+	 * 計測イベント記録後に実行する。
+	 *
+	 * @param string $type  計測種別（ad / cta / ab）。
+	 * @param string $event イベント（view / click）。
+	 */
+	do_action( 'kisaragi_after_track', $type, $event );
 	$done();
 }
 add_action( 'wp_ajax_kisaragi_track', 'kisaragi_track_handler' );

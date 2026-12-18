@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** カテゴリー設定フィールド定義: キー => array(label, type, choices)。 */
 function kisaragi_term_fields() {
-	return array(
+	$fields = array(
 		'_ksg_term_color'         => array( __( 'KISARAGI: カテゴリーカラー', 'kisaragi' ), 'color', array() ),
 		'_ksg_term_image'         => array( __( 'KISARAGI: アイキャッチ画像URL', 'kisaragi' ), 'image', array() ),
 		'_ksg_term_desc_position' => array( __( 'KISARAGI: 説明文の表示位置', 'kisaragi' ), 'select', array(
@@ -40,6 +40,12 @@ function kisaragi_term_fields() {
 			'none'  => __( 'なし', 'kisaragi' ),
 		) ),
 	);
+	/**
+	 * カテゴリー／タグ個別設定フィールド定義一覧を変更する。
+	 *
+	 * @param array $fields メタキー => array( ラベル, タイプ, 選択肢 )。
+	 */
+	return apply_filters( 'kisaragi_term_fields', $fields );
 }
 
 function kisaragi_term_field_input( $key, $field, $value ) {

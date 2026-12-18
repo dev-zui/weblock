@@ -33,29 +33,52 @@ function kisaragi_widgets_init() {
 		'ksg-footer-top'     => __( 'フッター直上', 'kisaragi' ),
 		'ksg-page-under'     => __( '固定ページ下部', 'kisaragi' ),
 	);
+	/**
+	 * ウィジェットエリア一覧（ID => 名前）を変更する。
+	 *
+	 * @param array $areas エリア一覧。
+	 */
+	$areas = apply_filters( 'kisaragi_widget_areas', $areas );
 	foreach ( $areas as $id => $name ) {
-		register_sidebar( array(
+		$area_args = array(
 			'name'          => $name,
 			'id'            => $id,
 			'before_widget' => '<section id="%1$s" class="ksg-widget %2$s">',
 			'after_widget'  => '</section>',
 			'before_title'  => '<h2 class="ksg-widget__title">',
 			'after_title'   => '</h2>',
-		) );
+		);
+		/**
+		 * ウィジェットエリアの登録引数を変更する。
+		 *
+		 * @param array  $area_args register_sidebar引数。
+		 * @param string $id        エリアID。
+		 */
+		register_sidebar( apply_filters( 'kisaragi_widget_area_args', $area_args, $id ) );
 	}
 
-	register_widget( 'Kisaragi_Popular_Widget' );
-	register_widget( 'Kisaragi_Recent_Widget' );
-	register_widget( 'Kisaragi_Ranking_Widget' );
-	register_widget( 'Kisaragi_Profile_Widget' );
-	register_widget( 'Kisaragi_Category_Widget' );
-	register_widget( 'Kisaragi_CTA_Widget' );
-	register_widget( 'Kisaragi_Ad_Widget' );
-	register_widget( 'Kisaragi_SNS_Widget' );
-	register_widget( 'Kisaragi_TOC_Widget' );
-	register_widget( 'Kisaragi_Slider_Widget' );
-	register_widget( 'Kisaragi_Ad_Tag_Widget' );
-	register_widget( 'Kisaragi_Part_Widget' );
+	$widget_classes = array(
+		'Kisaragi_Popular_Widget',
+		'Kisaragi_Recent_Widget',
+		'Kisaragi_Ranking_Widget',
+		'Kisaragi_Profile_Widget',
+		'Kisaragi_Category_Widget',
+		'Kisaragi_CTA_Widget',
+		'Kisaragi_Ad_Widget',
+		'Kisaragi_SNS_Widget',
+		'Kisaragi_TOC_Widget',
+		'Kisaragi_Slider_Widget',
+		'Kisaragi_Ad_Tag_Widget',
+		'Kisaragi_Part_Widget',
+	);
+	/**
+	 * 登録するKISARAGIウィジェットのクラス一覧を変更する。
+	 *
+	 * @param array $widget_classes クラス名一覧。
+	 */
+	foreach ( apply_filters( 'kisaragi_widget_classes', $widget_classes ) as $widget_class ) {
+		register_widget( $widget_class );
+	}
 }
 add_action( 'widgets_init', 'kisaragi_widgets_init' );
 
@@ -97,7 +120,12 @@ abstract class Kisaragi_Widget_Base extends WP_Widget {
 	}
 	/** ランキングデザイン選択肢（記事リストブロックと共通）。 */
 	protected function field_rank_design( $instance ) {
-		$this->field_select( $instance, 'design', __( 'ランキングデザイン', 'kisaragi' ), array(
+		/**
+		 * ウィジェットのランキングデザイン選択肢を変更する。
+		 *
+		 * @param array $options 値 => ラベル。
+		 */
+		$options = apply_filters( 'kisaragi_rank_designs', array(
 			'standard' => __( '標準（丸バッジ）', 'kisaragi' ),
 			'podium'   => __( '表彰台（1位フィーチャー＋メダル）', 'kisaragi' ),
 			'medal'    => __( 'メダル（金・銀・銅）', 'kisaragi' ),
@@ -105,7 +133,8 @@ abstract class Kisaragi_Widget_Base extends WP_Widget {
 			'bar'      => __( 'バー（閲覧数バー付き）', 'kisaragi' ),
 			'dark'     => __( 'ダーク（黒背景＋金）', 'kisaragi' ),
 			'editorial' => __( 'エディトリアル（特大アウトライン数字＋リスト行）', 'kisaragi' ),
-		), 'standard' );
+		) );
+		$this->field_select( $instance, 'design', __( 'ランキングデザイン', 'kisaragi' ), $options, 'standard' );
 	}
 	protected function field_select_posts( $instance, $key, $label, $post_type ) {
 		$value = isset( $instance[ $key ] ) ? (int) $instance[ $key ] : 0;
@@ -123,6 +152,15 @@ abstract class Kisaragi_Widget_Base extends WP_Widget {
 	}
 	protected function widget_title( $args, $instance, $default ) {
 		$title = ! empty( $instance['title'] ) ? $instance['title'] : $default;
+		/**
+		 * KISARAGIウィジェットのタイトル文言を変更する。空文字で非表示。
+		 *
+		 * @param string $title    文言。
+		 * @param array  $instance ウィジェット設定。
+		 * @param string $default  初期値。
+		 * @param string $id_base  ウィジェットID。
+		 */
+		$title = apply_filters( 'kisaragi_widget_title', $title, $instance, $default, $this->id_base );
 		if ( $title ) {
 			echo $args['before_title'] . esc_html( $title ) . $args['after_title']; // phpcs:ignore -- theme-registered wrappers.
 		}
@@ -144,7 +182,15 @@ abstract class Kisaragi_Widget_Base extends WP_Widget {
 				$instance[ $key ] = sanitize_text_field( $value );
 			}
 		}
-		return $instance;
+		/**
+		 * KISARAGIウィジェットの保存設定を変更する。
+		 *
+		 * @param array  $instance     保存する設定。
+		 * @param array  $new_instance 入力設定。
+		 * @param array  $old_instance 旧設定。
+		 * @param string $id_base      ウィジェットID。
+		 */
+		return apply_filters( 'kisaragi_widget_instance', $instance, $new_instance, $old_instance, $this->id_base );
 	}
 }
 
@@ -189,13 +235,20 @@ class Kisaragi_Recent_Widget extends Kisaragi_Widget_Base {
 		parent::__construct( 'ksg_recent', __( 'KISARAGI 新着記事', 'kisaragi' ), array( 'description' => __( '新着記事をサムネイル付きで表示します。', 'kisaragi' ) ) );
 	}
 	public function widget( $args, $instance ) {
-		$query = new WP_Query( array(
+		$query_args = array(
 			'post_type'           => 'post',
 			'posts_per_page'      => isset( $instance['count'] ) ? (int) $instance['count'] : 5,
 			'cat'                 => isset( $instance['cat'] ) ? (int) $instance['cat'] : 0,
 			'ignore_sticky_posts' => true,
 			'no_found_rows'       => true,
-		) );
+		);
+		/**
+		 * 新着記事ウィジェットのクエリ引数を変更する。
+		 *
+		 * @param array $query_args WP_Query引数。
+		 * @param array $instance   ウィジェット設定。
+		 */
+		$query = new WP_Query( apply_filters( 'kisaragi_recent_widget_query_args', $query_args, $instance ) );
 		echo $args['before_widget']; // phpcs:ignore
 		$this->widget_title( $args, $instance, __( '新着記事', 'kisaragi' ) );
 		if ( $query->have_posts() ) {
@@ -253,7 +306,14 @@ class Kisaragi_Category_Widget extends Kisaragi_Widget_Base {
 		parent::__construct( 'ksg_category', __( 'KISARAGI カテゴリー', 'kisaragi' ), array( 'description' => __( '記事数付きカテゴリー一覧を表示します。', 'kisaragi' ) ) );
 	}
 	public function widget( $args, $instance ) {
-		$terms = get_categories( array( 'hide_empty' => true ) );
+		$category_args = array( 'hide_empty' => true );
+		/**
+		 * カテゴリーウィジェットの取得引数を変更する。
+		 *
+		 * @param array $category_args get_categories引数。
+		 * @param array $instance      ウィジェット設定。
+		 */
+		$terms = get_categories( apply_filters( 'kisaragi_category_widget_args', $category_args, $instance ) );
 		if ( ! $terms ) {
 			return; // 投稿のあるカテゴリーが無ければウィジェット自体を表示しない。
 		}
@@ -364,7 +424,13 @@ class Kisaragi_TOC_Widget extends Kisaragi_Widget_Base {
 			}
 		};
 		$walk( $blocks );
-		if ( $index < 2 ) {
+		/**
+		 * 目次ウィジェットを表示する最小見出し数を変更する。
+		 *
+		 * @param int   $min_headings 最小見出し数。
+		 * @param array $instance     ウィジェット設定。
+		 */
+		if ( $index < max( 1, (int) apply_filters( 'kisaragi_toc_widget_min_headings', 2, $instance ) ) ) {
 			return;
 		}
 		echo $args['before_widget']; // phpcs:ignore

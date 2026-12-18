@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** 互換対象の一覧（管理画面表示と登録で共用）。 */
 function kisaragi_compat_shortcodes() {
-	return array(
+	$shortcodes = array(
 		'swell'   => array(
 			'label' => __( 'SWELL系', 'kisaragi' ),
 			'codes' => array(
@@ -61,6 +61,12 @@ function kisaragi_compat_shortcodes() {
 			),
 		),
 	);
+	/**
+	 * 乗り換え互換ショートコード一覧を変更する。
+	 *
+	 * @param array $shortcodes グループ => array( 'label','codes' )。
+	 */
+	return apply_filters( 'kisaragi_compat_shortcodes', $shortcodes );
 }
 
 function kisaragi_register_compat_shortcodes() {
@@ -91,6 +97,12 @@ function kisaragi_register_compat_shortcodes() {
 		'alert'           => 'kisaragi_compat_box',
 		'success'         => 'kisaragi_compat_box',
 	);
+	/**
+	 * 乗り換え互換ショートコードのコールバック一覧を変更する。
+	 *
+	 * @param array $callbacks タグ名 => コールバック。
+	 */
+	$callbacks = apply_filters( 'kisaragi_compat_callbacks', $callbacks );
 	foreach ( kisaragi_compat_shortcodes() as $group => $data ) {
 		if ( ! kisaragi_setting( 'compat_' . $group ) ) {
 			continue;
