@@ -277,17 +277,18 @@ function weblock_contact_settings_page() {
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'WeBlock Contact 設定', 'weblock-contact' ); ?></h1>
+		<?php if ( ! weblock_contact_from_configured() ) : ?><div class="notice notice-error"><p><strong><?php esc_html_e( '送信元名と送信元メールアドレスが未設定です。設定するまでフォームは送信できません。', 'weblock-contact' ); ?></strong></p></div><?php endif; ?>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'weblock_contact' ); ?>
 			<table class="form-table" role="presentation">
 				<tr><th colspan="2"><h2><?php esc_html_e( 'メール送信元', 'weblock-contact' ); ?></h2></th></tr>
 				<tr>
 					<th><?php esc_html_e( '送信元名', 'weblock-contact' ); ?></th>
-					<td><input type="text" class="regular-text" name="weblock_contact_settings[from_name]" value="<?php echo esc_attr( $s['from_name'] ); ?>"></td>
+					<td><input type="text" class="regular-text" name="weblock_contact_settings[from_name]" required value="<?php echo esc_attr( $s['from_name'] ); ?>"></td>
 				</tr>
 				<tr>
 					<th><?php esc_html_e( '送信元メールアドレス', 'weblock-contact' ); ?></th>
-					<td><input type="email" class="regular-text" name="weblock_contact_settings[from_email]" value="<?php echo esc_attr( $s['from_email'] ); ?>"></td>
+					<td><input type="email" class="regular-text" name="weblock_contact_settings[from_email]" required value="<?php echo esc_attr( $s['from_email'] ); ?>"></td>
 				</tr>
 				<tr><th colspan="2"><h2>Cloudflare Turnstile</h2></th></tr>
 				<tr>
@@ -328,3 +329,11 @@ function weblock_contact_settings_page() {
 	</div>
 	<?php
 }
+
+
+function weblock_contact_from_notice() {
+	if ( current_user_can( 'manage_options' ) && ! weblock_contact_from_configured() ) {
+		echo '<div class="notice notice-warning"><p>' . esc_html__( 'WeBlock Contact: 送信元名と送信元メールアドレスを設定してください。設定するまでフォームは送信できません。', 'weblock-contact' ) . ' <a href="' . esc_url( admin_url( 'edit.php?post_type=wbc_form&page=weblock-contact-settings' ) ) . '">' . esc_html__( '設定する', 'weblock-contact' ) . '</a></p></div>';
+	}
+}
+add_action( 'admin_notices', 'weblock_contact_from_notice' );
