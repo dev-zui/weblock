@@ -9,7 +9,7 @@
 .editor-styles-wrapper h1,.editor-styles-wrapper h2,.editor-styles-wrapper h3,
 .editor-styles-wrapper h4,.editor-styles-wrapper h5,.editor-styles-wrapper h6{
   font-family:var(--ssr-font-heading,inherit);font-weight:700;color:var(--ssr-color-sub,#111);line-height:1.45;
-  word-break:keep-all;overflow-wrap:break-word;text-wrap:balance;
+  word-break:normal;overflow-wrap:break-word;text-wrap:balance;
 }
 .editor-styles-wrapper a{color:var(--ssr-color-link,#c80100)}
 .editor-styles-wrapper .wp-block-button__link{
