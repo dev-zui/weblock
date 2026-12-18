@@ -283,13 +283,7 @@ function weblock_cf_import_page() {
 	$acf_groups = weblock_cf_acf_db_groups();
 	?>
 	<div class="wrap wbcf-admin wb-ui">
-		<div class="wb-ui-header">
-			<div class="wb-ui-header__main">
-				<div class="wb-ui-brand"><img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CF_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock"><span class="wb-ui-brand__sep"></span><span class="wb-ui-brand__name">Custom Field</span><span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CF_VERSION ); ?></span></div>
-				<h1><?php esc_html_e( 'インポート / ACFからの移行', 'weblock-custom-fields' ); ?></h1>
-				<p class="wb-ui-header__desc"><?php esc_html_e( 'ACFで作ったフィールドグループをそのまま移行できます。', 'weblock-custom-fields' ); ?></p>
-			</div>
-		</div>
+		<?php weblock_cf_admin_header( 'import', __( 'インポート / ACFからの移行', 'weblock-custom-fields' ), __( 'ACFで作ったフィールドグループをそのまま移行できます。', 'weblock-custom-fields' ) ); ?>
 		<?php weblock_cf_notice(); ?>
 
 		<div class="wb-ui-card">

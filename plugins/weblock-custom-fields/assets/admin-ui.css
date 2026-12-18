@@ -19,17 +19,36 @@
 	--wb-ui-radius: 14px;
 	--wb-ui-radius-sm: 10px;
 	--wb-ui-shadow: 0 1px 2px rgba(16, 18, 22, .04), 0 8px 24px rgba(16, 18, 22, .05);
-	max-width: 1120px;
+	max-width: none;
+	width: auto;
 	color: var(--wb-ui-ink);
 	font-size: 14px;
 	line-height: 1.6;
 }
 .wb-ui *, .wb-ui *::before, .wb-ui *::after { box-sizing: border-box; }
 
+/* Full-width admin layout: use the whole content area, keep a
+   moderate right gutter (WordPress .wrap already adds its own). */
+.wb-ui.wrap { margin-right: 20px; }
+
 /* ---------- Header ---------- */
-.wb-ui-header {
+.wb-ui-header { margin: 10px 0 22px; }
+.wb-ui-topbar {
+	display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
+	background: #101216; border-radius: var(--wb-ui-radius);
+	padding: 14px 22px; margin: 0 0 24px; box-shadow: var(--wb-ui-shadow);
+}
+.wb-ui-nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.wb-ui-nav__link {
+	padding: 9px 18px; border-radius: 999px; color: rgba(255, 255, 255, .78);
+	font-weight: 700; font-size: 14px; line-height: 1.3; text-decoration: none;
+	white-space: nowrap; transition: background .15s, color .15s;
+}
+.wb-ui-nav__link:hover, .wb-ui-nav__link:focus { background: rgba(255, 255, 255, .12); color: #fff; }
+.wb-ui-nav__link.is-active { background: var(--wb-ui-accent); color: #fff; }
+.wb-ui-header__row {
 	display: flex; align-items: flex-start; justify-content: space-between;
-	gap: 20px; flex-wrap: wrap; margin: 10px 0 22px;
+	gap: 20px; flex-wrap: wrap;
 }
 .wb-ui-header__main { min-width: 260px; }
 .wb-ui-eyebrow {
@@ -46,7 +65,7 @@
 	margin: 0; padding: 0; font-size: 28px; line-height: 1.25;
 	font-weight: 800; letter-spacing: -.01em; color: var(--wb-ui-ink);
 }
-.wb-ui-header__desc, .wb-ui-desc { margin: 8px 0 0; color: var(--wb-ui-muted); max-width: 640px; }
+.wb-ui-header__desc, .wb-ui-desc { margin: 8px 0 0; color: var(--wb-ui-muted); max-width: 860px; }
 .wb-ui-header__actions { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 6px; }
 
 /* ---------- Cards ---------- */
@@ -165,6 +184,9 @@
 	.wb-ui-field-row { grid-template-columns: 1fr; }
 	.wb-ui-card { padding: 20px 18px; }
 	.wb-ui-header h1, .wb-ui-title { font-size: 24px; }
+	.wb-ui-topbar { gap: 14px; padding: 14px 16px; }
+	.wb-ui-nav__link { padding: 8px 14px; }
+	.wb-ui.wrap { margin-right: 10px; }
 }
 
 /* ---------- Toggle switch ---------- */
@@ -257,10 +279,13 @@
 .wb-ui-inline-form input[type="text"] { flex: 1 1 200px; }
 
 /* ---------- Brand bar (logo + plugin name) ---------- */
-.wb-ui-brand { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; }
-.wb-ui-brand__logo { height: 30px; width: auto; display: block; }
-.wb-ui-brand__sep { width: 1px; height: 26px; background: var(--wb-ui-border); }
-.wb-ui-brand__name { font-size: 15px; font-weight: 800; letter-spacing: .01em; color: var(--wb-ui-ink); }
+.wb-ui-brand { display: flex; align-items: center; gap: 14px; }
+.wb-ui-brand__logo {
+	height: 30px; width: auto; display: block;
+	background: #fff; border-radius: 8px; padding: 4px 10px;
+}
+.wb-ui-brand__sep { width: 1px; height: 26px; background: rgba(255, 255, 255, .28); }
+.wb-ui-brand__name { font-size: 15px; font-weight: 800; letter-spacing: .01em; color: #fff; white-space: nowrap; }
 .wb-ui-brand__version {
 	padding: 1px 10px; border-radius: 999px; background: var(--wb-ui-accent-soft);
 	color: var(--wb-ui-accent); font-size: 12px; font-weight: 700;

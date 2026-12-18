@@ -76,13 +76,7 @@ function weblock_cf_post_types_page() {
 	$supports_all = array( 'title' => 'タイトル', 'editor' => 'エディター', 'thumbnail' => 'アイキャッチ画像', 'excerpt' => '抜粋', 'author' => '作成者', 'comments' => 'コメント', 'revisions' => 'リビジョン', 'page-attributes' => 'ページ属性（順序）', 'custom-fields' => 'カスタムフィールド' );
 	?>
 	<div class="wrap wbcf-wrap wb-ui">
-		<div class="wb-ui-header">
-			<div class="wb-ui-header__main">
-				<div class="wb-ui-brand"><img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CF_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock"><span class="wb-ui-brand__sep"></span><span class="wb-ui-brand__name">Custom Field</span><span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CF_VERSION ); ?></span></div>
-				<h1>カスタム投稿タイプ</h1>
-				<p class="wb-ui-header__desc">お知らせやマニュアルなど、用途に合わせた投稿の種類を作成できます。</p>
-			</div>
-		</div>
+		<?php weblock_cf_admin_header( 'post-types', 'カスタム投稿タイプ', 'お知らせやマニュアルなど、用途に合わせた投稿の種類を作成できます。' ); ?>
 		<?php weblock_cf_notice(); ?>
 		<div class="wb-ui-card">
 		<table class="wb-ui-table">
@@ -175,13 +169,7 @@ function weblock_cf_taxonomies_page() {
 	$objects = get_post_types( array( 'show_ui' => true ), 'objects' );
 	?>
 	<div class="wrap wbcf-wrap wb-ui">
-		<div class="wb-ui-header">
-			<div class="wb-ui-header__main">
-				<div class="wb-ui-brand"><img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CF_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock"><span class="wb-ui-brand__sep"></span><span class="wb-ui-brand__name">Custom Field</span><span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CF_VERSION ); ?></span></div>
-				<h1>タクソノミー</h1>
-				<p class="wb-ui-header__desc">カテゴリやタグのような分類を作成できます。</p>
-			</div>
-		</div>
+		<?php weblock_cf_admin_header( 'taxonomies', 'タクソノミー', 'カテゴリやタグのような分類を作成できます。' ); ?>
 		<?php weblock_cf_notice(); ?>
 		<div class="wb-ui-card">
 		<table class="wb-ui-table">
