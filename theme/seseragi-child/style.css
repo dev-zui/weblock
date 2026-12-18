@@ -5,7 +5,7 @@ Author: WeBlock
 Author URI: https://weblock.works/
 Description: SESERAGIの子テーマ。カスタマイズはこの子テーマに書くことで、親テーマ（SESERAGI）のアップデートで消えません。
 Template: seseragi
-Version: 0.1.0
+Version: 0.2.0
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -32,3 +32,260 @@ Text Domain: seseragi-child
 .p-postList__title{font-size:1.15rem}
 .l-header__inner{min-height:84px}
 */
+
+/* ============================================================
+   公式サイト用カスタマイズ例（SESERAGI公式サイトの実例）
+   ------------------------------------------------------------
+   ここから下は、公式サイト https://weblock.works/seseragi/
+   自体を「子テーマでここまで作れる」ショーケースにするための
+   カスタマイズです。親テーマは素のまま、見た目の作り込みは
+   すべて子テーマ側（このCSS＋functions.phpのフック＋小さなJS）
+   で行っています。自分のサイトでは不要な部分を消して使ってください。
+   トップページ固有の装飾は body.home にスコープしてあります。
+   ============================================================ */
+
+/* --- 全体トーン: 変数上書きで角丸と影をやわらかく --- */
+:root{
+  --ssr-radius:14px;
+  --ssr-radius-s:8px;
+  --ssr-btn-radius:999px;
+  --ssr-shadow:0 16px 40px rgba(17,17,17,.10);
+  --ssr-shadow-s:0 4px 16px rgba(17,17,17,.07);
+  --ssr-official-red:#c80100;
+  --ssr-official-ink:#111111;
+}
+
+/* --- ヘッダー: 半透明＋ぼかし、メニュー下線アニメーション --- */
+.l-header{
+  background:rgba(255,255,255,.88);
+  -webkit-backdrop-filter:saturate(1.4) blur(10px);
+  backdrop-filter:saturate(1.4) blur(10px);
+  box-shadow:0 1px 0 rgba(17,17,17,.06),0 8px 24px rgba(17,17,17,.04);
+}
+.l-header__logoLink{transition:opacity .25s ease}
+.l-header__logoLink:hover{opacity:.75}
+.p-gnav__list a{position:relative}
+.p-gnav__list a::after{
+  content:"";position:absolute;left:14px;right:14px;bottom:4px;height:2px;
+  background:var(--ssr-official-red);border-radius:2px;
+  transform:scaleX(0);transform-origin:left;transition:transform .3s ease;
+}
+.p-gnav__list a:hover::after,.p-gnav__list a:focus-visible::after{transform:scaleX(1)}
+.p-drawerNav__list a{transition:color .25s ease,padding-left .25s ease}
+.p-drawerNav__list a:hover{color:var(--ssr-official-red);padding-left:8px}
+
+/* --- フッター: 黒のグラデーション＋流れの波 --- */
+.l-footer{
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 120' preserveAspectRatio='none'%3E%3Cpath d='M0,64 C240,110 480,18 720,58 C960,98 1200,30 1440,70' fill='none' stroke='%23c80100' stroke-opacity='.35' stroke-width='2'/%3E%3Cpath d='M0,84 C240,124 480,40 720,78 C960,116 1200,52 1440,90' fill='none' stroke='%23ffffff' stroke-opacity='.14' stroke-width='2'/%3E%3C/svg%3E") top center/100% 72px no-repeat,
+    linear-gradient(180deg,#161616,#0b0b0b);
+}
+.l-footer__inner{padding-top:84px}
+.p-footerNav__list a{transition:color .25s ease}
+.p-footerNav__list a:hover{color:#ff6b66;opacity:1}
+/* functions.php のフックで出す一文 */
+.ssr-official-note{
+  margin:0;font-size:var(--ssr-fz-s);color:rgba(255,255,255,.62);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.ssr-official-note::before{
+  content:"";width:7px;height:7px;border-radius:50%;
+  background:var(--ssr-official-red);flex:none;
+}
+.ssr-official-note a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+
+/* ============================================================
+   トップページ（body.home）
+   ============================================================ */
+
+/* --- ヒーロー: 流れを感じる背景（グラデーション＋波のライン） --- */
+body.home .p-pattern-hero{
+  position:relative;overflow:hidden;isolation:isolate;
+  padding-block:104px 120px;
+  background:
+    radial-gradient(560px 320px at 88% -10%,rgba(200,1,0,.10),transparent 65%),
+    radial-gradient(720px 420px at 6% 110%,rgba(200,1,0,.07),transparent 65%),
+    linear-gradient(180deg,#fdfbfb 0%,#f7f4f4 58%,#ffffff 100%);
+}
+body.home .p-pattern-hero::before,
+body.home .p-pattern-hero::after{
+  content:"";position:absolute;left:0;right:0;pointer-events:none;z-index:-1;
+  background-repeat:no-repeat;background-size:100% 100%;
+}
+body.home .p-pattern-hero::before{
+  bottom:-6px;height:150px;opacity:.9;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 160' preserveAspectRatio='none'%3E%3Cpath d='M0,96 C220,150 460,44 720,88 C980,132 1220,52 1440,100' fill='none' stroke='%23c80100' stroke-opacity='.30' stroke-width='2'/%3E%3Cpath d='M0,118 C220,166 460,68 720,110 C980,152 1220,76 1440,122' fill='none' stroke='%23111111' stroke-opacity='.14' stroke-width='2'/%3E%3Cpath d='M0,74 C220,126 460,22 720,66 C980,110 1220,30 1440,78' fill='none' stroke='%23c80100' stroke-opacity='.14' stroke-width='2'/%3E%3C/svg%3E");
+}
+body.home .p-pattern-hero::after{
+  top:-40px;height:180px;opacity:.55;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 180' preserveAspectRatio='none'%3E%3Cpath d='M0,60 C260,10 520,110 780,64 C1040,18 1240,92 1440,48' fill='none' stroke='%23111111' stroke-opacity='.10' stroke-width='2'/%3E%3Cpath d='M0,88 C260,40 520,136 780,92 C1040,48 1240,118 1440,76' fill='none' stroke='%23c80100' stroke-opacity='.12' stroke-width='2'/%3E%3C/svg%3E");
+}
+/* バッジ行をピル型に */
+body.home .p-pattern-hero>p:first-child{
+  width:fit-content;max-width:100%;margin-inline:auto;
+  background:rgba(255,255,255,.85);border:1px solid rgba(17,17,17,.10);
+  border-radius:999px;padding:8px 20px;box-shadow:var(--ssr-shadow-s);
+  font-size:.92rem;letter-spacing:.04em;
+}
+body.home .p-pattern-hero h1{
+  font-size:clamp(2rem,5.2vw,3.4rem);line-height:1.35;letter-spacing:.01em;
+  margin:.55em 0 .45em;
+}
+body.home .p-pattern-hero .u-fz-l{color:#3d3d3d;line-height:2}
+/* ボタン: ピル＋影＋ホバーで浮く */
+body.home .wp-block-buttons{gap:14px}
+body.home .wp-block-button__link{
+  padding:15px 36px;box-shadow:0 10px 24px rgba(200,1,0,.28);
+  transition:transform .25s ease,box-shadow .25s ease,opacity .25s ease,background .25s ease,color .25s ease;
+}
+body.home .wp-block-button__link:hover{
+  opacity:1;transform:translateY(-2px);
+  box-shadow:0 14px 30px rgba(200,1,0,.34);
+}
+body.home .is-style-outline .wp-block-button__link{
+  background:rgba(255,255,255,.9);box-shadow:var(--ssr-shadow-s);
+  border-color:rgba(17,17,17,.22);color:var(--ssr-official-ink);
+}
+body.home .is-style-outline .wp-block-button__link:hover{
+  border-color:var(--ssr-official-red);color:var(--ssr-official-red);
+  box-shadow:0 12px 26px rgba(17,17,17,.12);
+}
+
+/* --- 数値スタッツ: カード化＋数字強調 --- */
+body.home .p-pattern-stats{gap:20px}
+body.home .p-pattern-stats>.wp-block-column{
+  background:#fff;border:1px solid rgba(17,17,17,.08);border-radius:var(--ssr-radius);
+  padding:30px 16px 24px;box-shadow:var(--ssr-shadow-s);
+  transition:transform .3s ease,box-shadow .3s ease;
+}
+body.home .p-pattern-stats>.wp-block-column:hover{
+  transform:translateY(-4px);box-shadow:var(--ssr-shadow);
+}
+body.home .p-pattern-stats .u-fz-xxl{
+  font-size:clamp(2.1rem,4.6vw,3rem);line-height:1.15;color:var(--ssr-official-ink);
+  letter-spacing:.01em;
+}
+body.home .p-pattern-stats .u-fz-xxl .u-fz-m{
+  color:var(--ssr-official-red);font-size:.95rem;margin-left:3px;
+}
+body.home .p-pattern-stats .u-fz-xxl::after{
+  content:"";display:block;width:28px;height:3px;border-radius:3px;
+  background:var(--ssr-official-red);margin:12px auto 10px;opacity:.85;
+}
+
+/* --- セクション見出し: eyebrowに両側ライン、見出しを大きく --- */
+body.home .p-pattern-eyebrow{
+  display:flex;align-items:center;justify-content:center;gap:16px;
+}
+body.home .p-pattern-eyebrow::before,
+body.home .p-pattern-eyebrow::after{
+  content:"";flex:0 1 52px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(200,1,0,.55));
+}
+body.home .p-pattern-eyebrow::after{
+  background:linear-gradient(90deg,rgba(200,1,0,.55),transparent);
+}
+body.home .p-pattern-heading h2{
+  font-size:clamp(1.55rem,3.6vw,2.3rem);line-height:1.45;margin:.35em 0 .5em;
+}
+body.home .u-bg-gray{background:linear-gradient(180deg,#faf7f7,#f4f1f1)}
+
+/* --- 特徴カード: 白地＋影、ホバーで浮く、見出しに赤い点 --- */
+body.home .p-pattern-card{
+  background:#fff;border-color:rgba(17,17,17,.08);
+  box-shadow:0 2px 10px rgba(17,17,17,.04);
+  transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease;
+}
+body.home .p-pattern-card:hover{
+  transform:translateY(-5px);box-shadow:var(--ssr-shadow);
+  border-color:rgba(200,1,0,.28);
+}
+body.home .p-pattern-card h3{margin-top:0;display:flex;align-items:baseline;gap:10px}
+body.home .p-pattern-card h3::before{
+  content:"";width:9px;height:9px;border-radius:50%;flex:none;
+  background:var(--ssr-official-red);transform:translateY(-1px);
+}
+body.home .p-pattern-card p{color:#444;margin-bottom:0}
+
+/* --- FAQ: detailsの質感（開閉マーカーを＋／−に） --- */
+body.home .p-pattern-faq details{
+  background:#fff;border-color:rgba(17,17,17,.10);border-radius:var(--ssr-radius);
+  padding:0;margin-bottom:14px;box-shadow:0 2px 10px rgba(17,17,17,.04);
+  transition:border-color .25s ease,box-shadow .25s ease;
+}
+body.home .p-pattern-faq details[open]{
+  border-color:rgba(200,1,0,.32);box-shadow:var(--ssr-shadow-s);
+}
+body.home .p-pattern-faq summary{
+  list-style:none;position:relative;padding:18px 56px 18px 22px;line-height:1.6;
+}
+body.home .p-pattern-faq summary::-webkit-details-marker{display:none}
+body.home .p-pattern-faq summary::after{
+  content:"+";position:absolute;right:18px;top:50%;transform:translateY(-50%);
+  width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:#f6f1f1;color:var(--ssr-official-red);font-weight:700;line-height:1;
+  transition:transform .3s ease,background .25s ease,color .25s ease;
+}
+body.home .p-pattern-faq details[open] summary::after{
+  content:"−";background:var(--ssr-official-red);color:#fff;transform:translateY(-50%) rotate(180deg);
+}
+body.home .p-pattern-faq details p{padding:0 22px 20px;margin:0;color:#444}
+
+/* --- CTA: 黒背景に流れモチーフ、ボタンは白地 --- */
+body.home .p-pattern-cta{
+  position:relative;overflow:hidden;isolation:isolate;
+  padding-block:96px 104px;
+  background:
+    radial-gradient(640px 340px at 50% -20%,rgba(200,1,0,.32),transparent 65%),
+    linear-gradient(180deg,#171717,#0b0b0b);
+}
+body.home .p-pattern-cta::before{
+  content:"";position:absolute;left:0;right:0;bottom:-8px;height:150px;z-index:-1;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 160' preserveAspectRatio='none'%3E%3Cpath d='M0,96 C220,150 460,44 720,88 C980,132 1220,52 1440,100' fill='none' stroke='%23c80100' stroke-opacity='.55' stroke-width='2'/%3E%3Cpath d='M0,120 C220,168 460,70 720,112 C980,154 1220,78 1440,124' fill='none' stroke='%23ffffff' stroke-opacity='.22' stroke-width='2'/%3E%3Cpath d='M0,72 C220,124 460,20 720,64 C980,108 1220,28 1440,76' fill='none' stroke='%23ffffff' stroke-opacity='.12' stroke-width='2'/%3E%3C/svg%3E") bottom center/100% 100% no-repeat;
+}
+body.home .p-pattern-cta h2{font-size:clamp(1.7rem,4vw,2.5rem)}
+body.home .p-pattern-cta .wp-block-button__link{
+  background:#fff;color:var(--ssr-official-red);border-color:#fff;
+  box-shadow:0 12px 28px rgba(0,0,0,.35);
+}
+body.home .p-pattern-cta .wp-block-button__link:hover{box-shadow:0 16px 34px rgba(0,0,0,.42)}
+body.home .p-pattern-cta .is-style-outline .wp-block-button__link{
+  background:transparent;color:#fff;border-color:rgba(255,255,255,.55);box-shadow:none;
+}
+body.home .p-pattern-cta .is-style-outline .wp-block-button__link:hover{
+  border-color:#fff;color:#fff;background:rgba(255,255,255,.08);
+}
+
+/* --- スクロールでふわっと表示（JSが付けたクラスにだけ効く） --- */
+.ssr-reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.ssr-reveal.is-inview{opacity:1;transform:none}
+
+/* --- スマホ（320pxでも成立させる） --- */
+@media (max-width:599px){
+  body.home .p-pattern-hero{padding-block:56px 84px}
+  body.home .p-pattern-hero::before{height:96px}
+  body.home .p-pattern-hero>p:first-child{padding:7px 14px}
+  body.home .p-pattern-hero h1{font-size:clamp(1.72rem,8.4vw,2.1rem)}
+  body.home .wp-block-button__link{padding:14px 30px}
+  body.home .p-pattern-stats{gap:14px}
+  body.home .p-pattern-stats>.wp-block-column{padding:22px 10px 18px}
+  body.home .p-pattern-heading h2{font-size:clamp(1.32rem,6.2vw,1.6rem)}
+  body.home .p-pattern-faq summary{padding:16px 50px 16px 18px}
+  body.home .p-pattern-faq details p{padding:0 18px 18px}
+  body.home .p-pattern-cta{padding-block:64px 84px}
+  body.home .p-pattern-cta::before{height:96px}
+  .l-footer__inner{padding-top:72px}
+}
+
+/* --- 動きを減らす設定ではアニメーションを止める --- */
+@media (prefers-reduced-motion:reduce){
+  .ssr-reveal{opacity:1;transform:none;transition:none}
+  body.home .wp-block-button__link,
+  body.home .p-pattern-card,
+  body.home .p-pattern-stats>.wp-block-column,
+  .p-gnav__list a::after,
+  .p-drawerNav__list a{transition:none}
+  body.home .wp-block-button__link:hover,
+  body.home .p-pattern-card:hover,
+  body.home .p-pattern-stats>.wp-block-column:hover{transform:none}
+}

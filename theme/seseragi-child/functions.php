@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SESERAGI_CHILD_VERSION', '0.1.0' );
+define( 'SESERAGI_CHILD_VERSION', '0.2.0' );
 
 /** Load parent style first, then child style. */
 function seseragi_child_enqueue_styles() {
@@ -76,3 +76,31 @@ add_action( 'wp', function () {
  * - seseragi_part__{部品}           出力HTMLを書き換え
  * - seseragi_did_get_part__{部品}   部品の直後に出力
  * ============================================================ */
+
+/* ============================================================
+ * 公式サイト用カスタマイズ例（SESERAGI公式サイトの実例）
+ * ------------------------------------------------------------
+ * 公式サイト自体を子テーマで作り込むためのフック活用例です。
+ * 自分のサイトでは不要な部分を消して使ってください。
+ * ============================================================ */
+
+/** 公式サイト用JS（スクロール表示アニメーション）を読み込む */
+function seseragi_child_enqueue_official_js() {
+	wp_enqueue_script(
+		'seseragi-child-official',
+		get_stylesheet_directory_uri() . '/assets/js/official.js',
+		array(),
+		SESERAGI_CHILD_VERSION,
+		true
+	);
+}
+add_action( 'wp_enqueue_scripts', 'seseragi_child_enqueue_official_js' );
+
+/**
+ * フッターのコピーライト直前に一文を差し込む（フック活用例）。
+ * ファイルをコピーせず、seseragi_before_copyright フックで追加しています。
+ */
+function seseragi_child_official_note() {
+	echo '<p class="ssr-official-note">このサイトは、SESERAGIの子テーマ「SESERAGI Child」でカスタマイズしています。親テーマは素のままです。</p>';
+}
+add_action( 'seseragi_before_copyright', 'seseragi_child_official_note' );

@@ -3,7 +3,7 @@ Contributors: weblock
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.5
+Stable tag: 0.1.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,17 @@ SESERAGIは、Web制作者が子テーマで作り込むことを前提にした
 * JavaScriptは設定またはフィルターでOFFにできます
 
 == Changelog ==
+
+= 0.1.7 =
+* スマホ狭幅（320px）の表示改善: ヒーローバッジ行が語の途中で折り返さず区切り位置で改行するよう調整
+* 数値スタッツ用クラス p-pattern-stats を追加（カラムブロックに付けるとスマホで2列グリッド表示）
+* 見出しに word-break:keep-all と text-wrap:balance を適用し、スマホのh2サイズを適正化して孤立折り返しを防止
+
+= 0.1.6 =
+* スマホ表示の改善: フロントページ／フルワイドでヘッダー下・フッター上の白い余白帯を解消（空のトップエリアも出力しない）
+* 見出しサイズをclampでレスポンシブ化し、ヒーローの余白・バッジ行・本文サイズをスマホで適正化
+* スマホでは全幅セクションの上下余白（88px/64px指定）を縮小
+* 著者アバターを正円・object-fit:coverで固定（スマホでは72px）
 
 = 0.1.5 =
 * 管理画面に「SESERAGI」設定ページを追加（WeBlock共通UI：黒ヘッダーバー＋白カード＋ピルタブ＋トグル）。カスタマイザーの全69項目を編集でき、保存先はカスタマイザーと同じ seseragi_settings オプションで完全同期

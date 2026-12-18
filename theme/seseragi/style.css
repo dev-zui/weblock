@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: Web制作者向け・カスタマイズ前提のベーステーマ。親テーマはアップデートし続け、子テーマ（SESERAGI Child）でカスタマイズします。豊富なフック、テンプレート部品、CSS変数、ユーティリティクラスを備えた完全無料テーマです。
-Version: 0.1.5
+Version: 0.1.7
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -79,8 +79,8 @@ body{margin:0;overflow-x:clip;color:var(--ssr-color-text);background:var(--ssr-c
 img{max-width:100%;height:auto;vertical-align:bottom}
 a{color:var(--ssr-color-link);text-decoration:none;transition:opacity var(--ssr-transition)}
 a:hover{opacity:.75}
-h1,h2,h3,h4,h5,h6{font-family:var(--ssr-font-heading);font-weight:700;color:var(--ssr-color-sub);line-height:1.45;margin:1.6em 0 .7em}
-h1{font-size:2em}h2{font-size:1.55em}h3{font-size:1.28em}h4{font-size:1.12em}h5{font-size:1em}h6{font-size:.92em}
+h1,h2,h3,h4,h5,h6{font-family:var(--ssr-font-heading);font-weight:700;color:var(--ssr-color-sub);line-height:1.45;margin:1.6em 0 .7em;word-break:keep-all;overflow-wrap:break-word;text-wrap:balance}
+h1{font-size:clamp(1.6rem,6vw,2em)}h2{font-size:clamp(1.35rem,5vw,1.55em)}h3{font-size:clamp(1.15rem,4vw,1.28em)}h4{font-size:1.12em}h5{font-size:1em}h6{font-size:.92em}
 p{margin:0 0 1.2em}
 ul,ol{margin:0 0 1.2em;padding-left:1.5em}
 table{width:100%;border-collapse:collapse;margin:0 0 1.5em;font-size:.95em}
@@ -122,6 +122,11 @@ body.is-js-disabled .c-pagetop{display:none}
 .l-container--slim{max-width:calc(var(--ssr-slim-width) + var(--ssr-pad-container) * 2)}
 .l-container--full{max-width:none;padding-inline:0}
 .l-layout{padding-block:var(--ssr-gap-l)}
+/* LP-style pages start/end with full-width sections: no white band
+   between header/footer and the first/last section. */
+.l-layout--fullwidth{padding-block:0}
+body.home.page .l-layout{padding-block:0}
+body.home.page .l-footer{margin-top:0}
 .l-layout--sidebar{display:grid;grid-template-columns:minmax(0,1fr) var(--ssr-sidebar-width);gap:48px;align-items:start}
 body.sidebar-left .l-layout--sidebar{grid-template-columns:var(--ssr-sidebar-width) minmax(0,1fr)}
 body.sidebar-left .l-main{order:2}
@@ -264,7 +269,7 @@ body.admin-bar .l-searchModal__panel{margin-top:calc(12vh + 32px)}
 .p-authorBox__name{font-weight:700;font-size:1.05rem;margin:2px 0 6px}
 .p-authorBox__name a{color:var(--ssr-color-sub)}
 .p-authorBox__desc{margin:0;font-size:var(--ssr-fz-s);color:var(--ssr-color-muted)}
-.p-authorBox__avatar{flex:0 0 auto}.p-authorBox__avatar img{width:96px;height:96px;object-fit:cover}
+.p-authorBox__avatar{flex:0 0 auto}.p-authorBox__avatar img{display:block;width:96px;height:96px;aspect-ratio:1;object-fit:cover;border-radius:50%}
 .p-authorBox__job{margin:0 0 6px;font-size:var(--ssr-fz-s);color:var(--ssr-color-muted);font-weight:600}
 .p-authorBox__links{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:12px 0 0;padding:0}
 .p-authorBox__links a{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--ssr-color-border);border-radius:999px;padding:5px 14px;background:#fff;color:var(--ssr-color-text);font-size:var(--ssr-fz-s);font-weight:600}
@@ -313,6 +318,9 @@ body.admin-bar .l-searchModal__panel{margin-top:calc(12vh + 32px)}
 .p-404__code{font-size:5rem;font-weight:700;color:var(--ssr-color-main);margin:0;line-height:1}
 .p-404 .c-searchForm{max-width:480px;margin:28px auto}
 .p-pattern-hero{padding:96px 24px;background:var(--ssr-color-gray)}
+.p-pattern-hero h1{margin:.35em 0 .5em;line-height:1.4}
+.p-pattern-hero p{margin-bottom:1em}
+.p-pattern-cta h2{margin:.2em 0 .5em}
 .p-pattern-hero--left{background:#fff}
 .p-pattern-eyebrow{letter-spacing:.24em;font-size:var(--ssr-fz-s);font-weight:700;color:var(--ssr-color-main)}
 .p-pattern-heading{margin-bottom:40px;max-width:100%;overflow-wrap:break-word}
@@ -327,6 +335,7 @@ body.admin-bar .l-searchModal__panel{margin-top:calc(12vh + 32px)}
 /* Pattern tables match the content column instead of stretching full width */
 .p-pattern-price,.p-pattern-company{max-width:var(--ssr-slim-width);margin-inline:auto}
 .p-pattern-message .wp-block-media-text__media img{width:100%;height:100%;object-fit:cover}
+/* Stats columns: add p-pattern-stats to a columns block; SP shows 2 columns instead of stacking */
 .p-pattern-two .wp-block-image img{width:100%;border-radius:var(--ssr-radius)}
 .p-frontLatest{margin-top:64px}
 
@@ -362,7 +371,24 @@ body.admin-bar .l-searchModal__panel{margin-top:calc(12vh + 32px)}
   .l-footer__widgets--3,.l-footer__widgets--4{grid-template-columns:repeat(2,1fr)}
 }
 @media (max-width:599px){
-  :root{--ssr-pad-container:16px;--ssr-header-height:60px}
+  :root{--ssr-pad-container:16px;--ssr-header-height:60px;--ssr-fz-l:1rem;--ssr-fz-xl:1.2rem;--ssr-fz-xxl:1.55rem;--ssr-gap-l:36px}
+  .l-layout{padding-block:36px}
+  .l-layout--fullwidth,body.home.page .l-layout{padding-block:0}
+  .p-topArea{padding-block:20px 0}
+  /* Hero badge line (first paragraph) must not wrap awkwardly on SP */
+  .p-pattern-hero>p:first-child{font-size:.78rem;letter-spacing:.01em;line-height:1.6;word-break:keep-all;overflow-wrap:normal}
+  .p-pattern-hero{line-height:1.75}
+  .p-pattern-cta{padding:48px 16px}
+  .p-pattern-heading{margin-bottom:28px}
+  .p-pattern-card{padding:20px}
+  /* Cap editor-set section padding (88px/64px) on SP only.
+     Inline styles need !important to be capped; other values untouched. */
+  .p-entry__content>.wp-block-group.alignfull[style*="padding-top:88px"]{padding-top:52px!important}
+  .p-entry__content>.wp-block-group.alignfull[style*="padding-bottom:88px"]{padding-bottom:52px!important}
+  .p-entry__content>.wp-block-group.alignfull[style*="padding-top:64px"]{padding-top:40px!important}
+  .p-entry__content>.wp-block-group.alignfull[style*="padding-bottom:64px"]{padding-bottom:40px!important}
+  .p-authorBox{gap:14px;padding:18px}
+  .p-authorBox__avatar img{width:72px;height:72px}
   .l-header__inner{gap:12px}
   .l-header__logoImg{width:var(--ssr-logo-width-sp)}
   .l-header__logoText{font-size:1.15rem}
@@ -374,8 +400,19 @@ body.admin-bar .l-searchModal__panel{margin-top:calc(12vh + 32px)}
   .u-only-pc{display:none}.u-only-sp{display:block}
   .u-hide-sp{display:none}
   .p-entry__title,.p-page__title{font-size:1.55rem}
-  .p-pattern-hero{padding:64px 16px}
+  .p-pattern-hero{padding:48px 16px}
+  /* h2 must fit a 14-char Japanese line at 320px (content 288px) without orphan wrap */
+  h2{font-size:clamp(1.22rem,5.4vw,1.55em)}
+  /* Stats: 2-column grid on SP instead of 1-column stacking */
+  .p-entry__content .wp-block-columns.p-pattern-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 16px}
+  .p-entry__content .p-pattern-stats>.wp-block-column{margin:0;min-width:0}
+  .p-pattern-stats p{word-break:keep-all;overflow-wrap:break-word}
   body.admin-bar.is-header-sticky .l-header{top:46px}
+}
+@media (max-width:359px){
+  /* Badge line cannot fit one line at 320px; cap width (~line1 length) so the
+     break lands after the second separator instead of inside a word */
+  .p-pattern-hero>p:first-child{max-width:20.5em;margin-inline:auto}
 }
 @media (min-width:600px){
   .u-hide-pc{display:none}
