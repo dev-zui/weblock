@@ -204,11 +204,11 @@
 		html += '<span class="wbcf-builder-field__type">' + esc(data.types[field.type] || field.type) + '</span>';
 		html += '<span class="wbcf-builder-field__name"><code>' + esc(field.name) + '</code></span>';
 		html += '<span class="wbcf-builder-field__actions">';
-		html += '<button type="button" class="button-link" data-act="toggle">編集</button>';
-		html += '<button type="button" class="button-link" data-act="up">↑</button>';
-		html += '<button type="button" class="button-link" data-act="down">↓</button>';
-		html += '<button type="button" class="button-link" data-act="duplicate">複製</button>';
-		html += '<button type="button" class="button-link wbcf-danger" data-act="delete">削除</button>';
+		html += '<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--sm" data-act="toggle">編集</button>';
+		html += '<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--sm" data-act="up">↑</button>';
+		html += '<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--sm" data-act="down">↓</button>';
+		html += '<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--sm" data-act="duplicate">複製</button>';
+		html += '<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--danger wb-ui-btn--sm" data-act="delete">削除</button>';
 		html += '</span></div>';
 
 		html += '<div class="wbcf-builder-field__body" hidden>';
@@ -251,7 +251,7 @@
 			html += '<div class="wbcf-builder-sub">';
 			html += '<p class="wbcf-builder-sub__title">サブフィールド</p>';
 			html += fieldsHtml(field.sub_fields || [], path.concat(['sub_fields']));
-			html += '<button type="button" class="button" data-act="add-sub">＋ サブフィールドを追加</button>';
+			html += '<button type="button" class="wb-ui-btn wb-ui-btn--sm" data-act="add-sub">＋ サブフィールドを追加</button>';
 			html += '</div>';
 		}
 		if (field.type === 'flexible_content') {
@@ -263,13 +263,13 @@
 				html += '<div class="wbcf-builder-grid">';
 				html += '<label>レイアウト名（半角英数字と _）<input type="text" data-layout-prop="name" value="' + esc(layout.name) + '"></label>';
 				html += '<label>レイアウト ラベル<input type="text" data-layout-prop="label" value="' + esc(layout.label) + '"></label>';
-				html += '<span><button type="button" class="button-link wbcf-danger" data-act="delete-layout">レイアウトを削除</button></span>';
+				html += '<span><button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--danger wb-ui-btn--sm" data-act="delete-layout">レイアウトを削除</button></span>';
 				html += '</div>';
 				html += fieldsHtml(layout.sub_fields || [], lp.concat(['sub_fields']));
-				html += '<button type="button" class="button" data-act="add-sub">＋ サブフィールドを追加</button>';
+				html += '<button type="button" class="wb-ui-btn wb-ui-btn--sm" data-act="add-sub">＋ サブフィールドを追加</button>';
 				html += '</div>';
 			});
-			html += '<button type="button" class="button" data-act="add-layout">＋ レイアウトを追加</button>';
+			html += '<button type="button" class="wb-ui-btn wb-ui-btn--sm" data-act="add-layout">＋ レイアウトを追加</button>';
 			html += '</div>';
 		}
 		html += '</div></div>';
@@ -298,7 +298,7 @@
 
 	function renderBuilder() {
 		builderEl.innerHTML = fieldsHtml(state.fields, ['fields']) ||
-			'<p class="description">フィールドがまだありません。</p>';
+			'<div class="wb-ui-empty">フィールドがまだありません。「＋ フィールドを追加」から作成してください。</div>';
 	}
 	renderBuilder();
 
@@ -428,10 +428,10 @@
 					'<option value="=="' + (rule.operator === '==' ? ' selected' : '') + '>等しい</option>' +
 					'<option value="!="' + (rule.operator === '!=' ? ' selected' : '') + '>等しくない</option></select>';
 				html += '<select data-loc="value">' + valueOptions(rule.param, rule.value) + '</select>';
-				html += '<button type="button" class="button-link wbcf-danger" data-loc-act="delete-rule">削除</button>';
+				html += '<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--danger wb-ui-btn--sm" data-loc-act="delete-rule">削除</button>';
 				html += '</div>';
 			});
-			html += '<button type="button" class="button-link wbcf-danger" data-loc-act="delete-group">このグループを削除</button>';
+			html += '<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--danger wb-ui-btn--sm" data-loc-act="delete-group">このグループを削除</button>';
 			html += '</div>';
 			return html;
 		}).join('');
