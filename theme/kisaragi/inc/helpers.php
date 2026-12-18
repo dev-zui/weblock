@@ -215,6 +215,19 @@ function kisaragi_mod( $key ) {
 	return get_theme_mod( 'ksg_' . $key, $default );
 }
 
+/**
+ * リンク色の実効値。リンク色が初期値（#c80100）のままでメインカラーが
+ * 変更されている場合は、メインカラーに追従する。
+ */
+function kisaragi_link_color() {
+	$link = kisaragi_mod( 'link_color' );
+	$main = kisaragi_mod( 'main_color' );
+	if ( '#c80100' === strtolower( (string) $link ) && '#c80100' !== strtolower( (string) $main ) ) {
+		return $main;
+	}
+	return $link;
+}
+
 /** 見出しデザイン一覧（slug => ラベル）。カスタマイザー初期値と見出しブロック個別設定で共通。 */
 function kisaragi_heading_styles() {
 	return array(
@@ -718,7 +731,7 @@ function kisaragi_css_vars() {
 		'--ksg-sub'           => kisaragi_mod( 'sub_color' ),
 		'--ksg-text'          => kisaragi_mod( 'text_color' ),
 		'--ksg-bg'            => kisaragi_mod( 'bg_color' ),
-		'--ksg-link'          => kisaragi_mod( 'link_color' ),
+		'--ksg-link'          => kisaragi_link_color(),
 		'--ksg-radius'        => (int) kisaragi_mod( 'radius' ) . 'px',
 		'--ksg-content-width' => (int) kisaragi_mod( 'content_width' ) . 'px',
 		'--ksg-font-size'     => (int) kisaragi_mod( 'font_size' ) . 'px',
