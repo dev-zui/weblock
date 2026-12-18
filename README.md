@@ -1,11 +1,29 @@
 # WeBlock
 
-WeBlock products source code (private). Beta 0.0.1 baseline, 2026-12-18.
+WordPressプラグイン・テーマ「KISARAGI」・Webアプリを、すべて無料で配布する
+[WeBlock](https://weblock.works/) のソースコードです。
 
-- `plugins/` WordPress plugins
-- `theme/weblock/` weblock.works theme
-- `theme/kisaragi/` KISARAGI theme
-- `cms/` WeBlock CMS
-- `update-server/` self-hosted update server
+現在は**ベータ版**として公開しています。配布ファイル（zip）のダウンロードと
+自動更新は、公式サイトの各プロダクトページから行えます。
 
-Binary assets (images/zips) are not included in snapshot pushes.
+- 公式サイト: https://weblock.works/
+- プロダクト一覧: https://weblock.works/products/
+- KISARAGI公式サイト: https://weblock.works/kisaragi/
+- フォーラム（不具合報告・質問）: https://weblock.works/forum/
+
+## 構成
+
+- `plugins/` — WordPressプラグイン（Blocks / Forum / Membership /
+  Custom Field / Contact / SEO / TOC / XML Sitemap / Search /
+  SMTP Mail / Cookie Setting / Popup Banner / Recruiting / Rich Table）
+- `theme/kisaragi/` — WordPressテーマ「KISARAGI」
+- `theme/kisaragi-child/` — KISARAGI子テーマ
+- `theme/weblock/` — weblock.works のテーマ
+- `cms/` — WeBlock CMS（サーバーにアップロードして使うCMS）
+- `update-server/` — 自動更新用アップデートサーバー
+
+画像・zipなどのバイナリは含みません。
+
+## 開発者
+
+ずい（WeBlock開発者） — https://weblock.works/about/
