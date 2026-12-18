@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック32種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.14
+Version: 1.10.15
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -105,7 +105,8 @@ body.admin-bar .ksg-header.is-sticky{top:32px}
 .ksg-header--nav-below .ksg-nav{order:3;width:100%;border-top:1px solid var(--ksg-line);padding-top:10px}
 .ksg-logo{display:inline-flex;align-items:center;flex-shrink:0;color:var(--ksg-header-text);font-family:var(--ksg-font-heading);font-weight:800;font-size:1.5em;letter-spacing:.04em;line-height:1.2}
 .ksg-logo:hover{text-decoration:none}
-.ksg-logo img,.ksg-logo .custom-logo{width:210px;max-width:60vw;height:auto;display:block}
+.ksg-header__brand{min-width:0}
+.ksg-logo img,.ksg-logo .custom-logo{width:210px;max-width:min(60vw,100%);height:auto;display:block}
 .ksg-tagline{font-size:.8em;color:var(--ksg-muted);margin:2px 0 0}
 .ksg-nav{display:flex;align-items:center;gap:26px}
 .ksg-nav__list{display:flex;gap:26px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
@@ -635,7 +636,8 @@ mark{background:linear-gradient(transparent 62%,var(--ksg-marker,#ffe66d) 62%)}
   .ksg-footer__widgets.is-cols-1{grid-template-columns:1fr}
 }
 @media(max-width:860px){
-  .ksg-nav__list,.ksg-header__cta,.ksg-header .ksg-sns{display:none}
+  .ksg-nav,.ksg-nav__list,.ksg-header__cta,.ksg-header .ksg-sns{display:none}
+  .ksg-header__inner{gap:12px}
   .ksg-hamburger{display:inline-flex}
   .ksg-header--center .ksg-header__inner{flex-direction:row;justify-content:space-between;text-align:left;padding-block:10px}
 }
@@ -654,7 +656,7 @@ mark{background:linear-gradient(transparent 62%,var(--ksg-marker,#ffe66d) 62%)}
   .ksg-hero.is-height-medium{min-height:440px}
   .ksg-section{padding:52px 0}
   .ksg-entry__title{font-size:1.55em}
-  .ksg-logo img,.ksg-logo .custom-logo{width:168px}
+  .ksg-logo img,.ksg-logo .custom-logo{width:min(168px,55vw)}
 }
 .ksg-profile-block .ksg-sns a{width:auto;height:auto;border-radius:999px;padding:7px 18px;font-size:.85em;font-weight:600}
 
