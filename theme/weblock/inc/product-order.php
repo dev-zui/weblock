@@ -274,3 +274,15 @@ function weblock_product_order_seed() {
 	update_option( 'wb_product_order_seed_20261218', 1 );
 }
 add_action( 'admin_init', 'weblock_product_order_seed' );
+
+/* ベータ版バッジのプロダクトに価格ラベル「無料」が無ければ補う（カード表記統一） */
+add_action( 'admin_init', function () {
+	if ( get_option( 'wb_beta_price_label_20261218' ) || ! current_user_can( 'publish_posts' ) ) { return; }
+	$posts = get_posts( array( 'post_type' => 'wb_plugin', 'posts_per_page' => -1, 'post_status' => 'any' ) );
+	foreach ( $posts as $post ) {
+		if ( 'ベータ版' === get_post_meta( $post->ID, '_wb_badge', true ) && ! get_post_meta( $post->ID, '_wb_price_label', true ) ) {
+			update_post_meta( $post->ID, '_wb_price_label', '無料' );
+		}
+	}
+	update_option( 'wb_beta_price_label_20261218', 1 );
+} );
