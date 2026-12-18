@@ -1,0 +1,34 @@
+/*
+Theme Name: SESERAGI Child
+Theme URI: https://weblock.works/
+Author: WeBlock
+Author URI: https://weblock.works/
+Description: SESERAGIの子テーマ。カスタマイズはこの子テーマに書くことで、親テーマ（SESERAGI）のアップデートで消えません。
+Template: seseragi
+Version: 0.1.0
+Requires at least: 6.3
+Requires PHP: 7.4
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: seseragi-child
+*/
+
+/* ============================================================
+   カスタマイズ例1: CSS変数の上書き
+   親テーマの色・幅・余白はCSS変数で管理されています。
+   ここで上書きするだけでサイト全体に反映されます。
+   ============================================================ */
+/*
+:root{
+  --ssr-color-main:#0f766e;
+  --ssr-color-link:#0f766e;
+  --ssr-container-width:1100px;
+  --ssr-radius:12px;
+}
+*/
+
+/* カスタマイズ例2: 部品の見た目をCSSで調整 */
+/*
+.p-postList__title{font-size:1.15rem}
+.l-header__inner{min-height:84px}
+*/

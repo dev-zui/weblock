@@ -27,7 +27,7 @@ while ( have_posts() ) :
 	if ( ! $wb_download ) {
 		$wb_us = get_option( 'weblock_update_server_products', array() );
 		$wb_slug = get_post_field( 'post_name', get_the_ID() );
-		$wb_us_slug = ( 'kisaragi' === $wb_slug ) ? 'kisaragi-theme' : $wb_slug;
+		$wb_us_slug = in_array( $wb_slug, array( 'kisaragi', 'seseragi' ), true ) ? $wb_slug . '-theme' : $wb_slug;
 		if ( isset( $wb_us[ $wb_us_slug ]['download_url'] ) ) {
 			$wb_download = set_url_scheme( $wb_us[ $wb_us_slug ]['download_url'], 'https' );
 		}
@@ -39,8 +39,8 @@ while ( have_posts() ) :
 				$wb_history = array( array( 'version' => $wb_version, 'date' => $wb_updated, 'changelog' => $wb_us[ $wb_us_slug ]['changelog'] ?? '' ) );
 			}
 		}
-		if ( isset( $wb_us['kisaragi-child']['download_url'] ) ) {
-			$wb_child_download = set_url_scheme( $wb_us['kisaragi-child']['download_url'], 'https' );
+		if ( isset( $wb_us[ $wb_slug . '-child' ]['download_url'] ) ) {
+			$wb_child_download = set_url_scheme( $wb_us[ $wb_slug . '-child' ]['download_url'], 'https' );
 		}
 	}
 	?>
@@ -65,8 +65,8 @@ while ( have_posts() ) :
 				<?php if ( 'HTMLテンプレート' === $wb_category ) : ?>
 					<a class="wb-btn wb-btn--ghost wb-btn--lg" href="<?php echo esc_url( get_template_directory_uri() . '/assets/downloads/weblock-template-' . str_replace( 'demo-', '', $wb_slug ) . '.zip' ); ?>" download>zipでダウンロード</a>
 				<?php endif; ?>
-				<?php if ( 'kisaragi' === $wb_slug ) : ?>
-					<a class="wb-btn wb-btn--ghost wb-btn--lg" href="<?php echo esc_url( home_url( '/kisaragi/' ) ); ?>" target="_blank" rel="noopener">公式サイトへ</a>
+				<?php if ( in_array( $wb_slug, array( 'kisaragi', 'seseragi' ), true ) ) : ?>
+					<a class="wb-btn wb-btn--ghost wb-btn--lg" href="<?php echo esc_url( home_url( '/' . $wb_slug . '/' ) ); ?>" target="_blank" rel="noopener">公式サイトへ</a>
 				<?php endif; ?>
 				<?php if ( $wb_is_theme && $wb_child_download ) : ?>
 					<a class="wb-btn wb-btn--ghost wb-btn--lg" href="<?php echo esc_url( $wb_child_download ); ?>">子テーマをダウンロード</a>
