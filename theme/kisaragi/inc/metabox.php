@@ -165,39 +165,68 @@ add_action( 'save_post', 'kisaragi_save_metabox' );
 function kisaragi_post_show_override( $post_id, $mode_key, $theme_key, $legacy_key = '' ) {
 	$mode = get_post_meta( $post_id, $mode_key, true );
 	if ( 'show' === $mode ) {
-		return true;
+		$show = true;
+	} elseif ( 'hide' === $mode ) {
+		$show = false;
+	} elseif ( $legacy_key && '_ksg_show_pr' === $legacy_key && get_post_meta( $post_id, $legacy_key, true ) ) {
+		$show = true;
+	} else {
+		$show = (bool) kisaragi_mod( $theme_key );
 	}
-	if ( 'hide' === $mode ) {
-		return false;
-	}
-	if ( $legacy_key && '_ksg_show_pr' === $legacy_key && get_post_meta( $post_id, $legacy_key, true ) ) {
-		return true;
-	}
-	return (bool) kisaragi_mod( $theme_key );
+	/**
+	 * 投稿単位の表示可否（PR・シェア・関連記事等）を変更する。
+	 *
+	 * @param bool   $show       表示する場合はtrue。
+	 * @param int    $post_id    投稿ID。
+	 * @param string $mode_key   投稿メタキー。
+	 * @param string $theme_key  テーマ設定キー。
+	 * @param string $legacy_key 旧メタキー。
+	 */
+	return (bool) apply_filters( 'kisaragi_post_show_override', $show, $post_id, $mode_key, $theme_key, $legacy_key );
 }
 
 function kisaragi_post_pr_text( $post_id ) {
 	$override = get_post_meta( $post_id, '_ksg_pr_text', true );
-	return '' !== trim( (string) $override ) ? $override : kisaragi_mod( 'pr_text' );
+	$text     = '' !== trim( (string) $override ) ? $override : kisaragi_mod( 'pr_text' );
+	/**
+	 * PR表記の文言を変更する。空文字で非表示にはならない（表示可否は kisaragi_post_show_override）。
+	 *
+	 * @param string $text    文言。
+	 * @param int    $post_id 投稿ID。
+	 */
+	return apply_filters( 'kisaragi_pr_label', $text, $post_id );
 }
 
 function kisaragi_post_title_hidden( $post_id ) {
-	return 'hide' === get_post_meta( $post_id, '_ksg_title_position', true )
+	$hidden = 'hide' === get_post_meta( $post_id, '_ksg_title_position', true )
 		|| (bool) get_post_meta( $post_id, '_ksg_hide_title', true );
+	/**
+	 * 記事タイトルを非表示にするか変更する。
+	 *
+	 * @param bool $hidden  非表示の場合はtrue。
+	 * @param int  $post_id 投稿ID。
+	 */
+	return (bool) apply_filters( 'kisaragi_post_title_hidden', $hidden, $post_id );
 }
 
 function kisaragi_post_thumb_hidden( $post_id ) {
 	$mode = get_post_meta( $post_id, '_ksg_thumb_mode', true );
 	if ( 'hide' === $mode ) {
-		return true;
+		$hidden = true;
+	} elseif ( 'show' === $mode ) {
+		$hidden = false;
+	} elseif ( get_post_meta( $post_id, '_ksg_hide_thumb', true ) ) {
+		$hidden = true;
+	} else {
+		$hidden = ! kisaragi_mod( 'entry_thumb_show' );
 	}
-	if ( 'show' === $mode ) {
-		return false;
-	}
-	if ( get_post_meta( $post_id, '_ksg_hide_thumb', true ) ) {
-		return true;
-	}
-	return ! kisaragi_mod( 'entry_thumb_show' );
+	/**
+	 * 記事アイキャッチ（YouTube埋め込み含む）を非表示にするか変更する。
+	 *
+	 * @param bool $hidden  非表示の場合はtrue。
+	 * @param int  $post_id 投稿ID。
+	 */
+	return (bool) apply_filters( 'kisaragi_post_thumb_hidden', $hidden, $post_id );
 }
 
 /**
@@ -208,12 +237,19 @@ function kisaragi_post_thumb_hidden( $post_id ) {
 function kisaragi_post_thumb_above_title( $post_id ) {
 	$position = get_post_meta( $post_id, '_ksg_title_position', true );
 	if ( 'after_thumb' === $position ) {
-		return true;
+		$above = true;
+	} elseif ( 'before_thumb' === $position ) {
+		$above = false;
+	} else {
+		$above = 'above_title' === kisaragi_mod( 'entry_thumb_position' );
 	}
-	if ( 'before_thumb' === $position ) {
-		return false;
-	}
-	return 'above_title' === kisaragi_mod( 'entry_thumb_position' );
+	/**
+	 * アイキャッチをタイトルの上に表示するか変更する。
+	 *
+	 * @param bool $above   タイトルの上に表示する場合はtrue。
+	 * @param int  $post_id 投稿ID。
+	 */
+	return (bool) apply_filters( 'kisaragi_post_thumb_above_title', $above, $post_id );
 }
 
 /** 投稿単位リダイレクト（プレビュー・管理画面では転送しない）。 */
@@ -223,6 +259,13 @@ function kisaragi_post_redirect() {
 	}
 	$post_id = get_queried_object_id();
 	$url     = $post_id ? esc_url( get_post_meta( $post_id, '_ksg_redirect_url', true ) ) : '';
+	/**
+	 * 投稿単位リダイレクト先URLを変更する。空文字でリダイレクト無効。
+	 *
+	 * @param string $url     URL。
+	 * @param int    $post_id 投稿ID。
+	 */
+	$url = apply_filters( 'kisaragi_post_redirect_url', $url, $post_id );
 	if ( '' === $url || $url === get_permalink( $post_id ) ) {
 		return;
 	}
@@ -237,6 +280,13 @@ function kisaragi_post_custom_css() {
 		return;
 	}
 	$css = get_post_meta( get_queried_object_id(), '_ksg_custom_css', true );
+	/**
+	 * 投稿単位カスタムCSSを変更する。
+	 *
+	 * @param string $css     CSS。
+	 * @param int    $post_id 投稿ID。
+	 */
+	$css = apply_filters( 'kisaragi_post_custom_css', $css, get_queried_object_id() );
 	if ( '' !== trim( (string) $css ) ) {
 		// 保存時に unfiltered_html 権限を確認済み。
 		echo '<style id="ksg-post-custom-css">' . $css . '</style>' . "\n"; // phpcs:ignore

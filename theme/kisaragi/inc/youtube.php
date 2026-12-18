@@ -49,7 +49,14 @@ function kisaragi_youtube_extract_id( $url ) {
 			$id = $m[1];
 		}
 	}
-	return preg_match( '/^[A-Za-z0-9_-]{11}$/', (string) $id ) ? $id : '';
+	$id = preg_match( '/^[A-Za-z0-9_-]{11}$/', (string) $id ) ? $id : '';
+	/**
+	 * URLから抽出したYouTube動画IDを変更する。
+	 *
+	 * @param string $id  動画ID（抽出できなければ空文字）。
+	 * @param string $url 入力URL。
+	 */
+	return apply_filters( 'kisaragi_youtube_extract_id', $id, $url );
 }
 
 /** 投稿に設定されたYouTube動画ID（無ければ空文字）。 */
@@ -59,11 +66,17 @@ function kisaragi_youtube_id( $post = null ) {
 		return '';
 	}
 	$id = (string) get_post_meta( $post_id, '_ksg_youtube_id', true );
-	if ( preg_match( '/^[A-Za-z0-9_-]{11}$/', $id ) ) {
-		return $id;
+	if ( ! preg_match( '/^[A-Za-z0-9_-]{11}$/', $id ) ) {
+		// ID未保存でもURLが残っていればそこから復元する。
+		$id = kisaragi_youtube_extract_id( get_post_meta( $post_id, '_ksg_youtube_url', true ) );
 	}
-	// ID未保存でもURLが残っていればそこから復元する。
-	return kisaragi_youtube_extract_id( get_post_meta( $post_id, '_ksg_youtube_url', true ) );
+	/**
+	 * 投稿に設定されたYouTube動画IDを変更する。空文字でYouTubeサムネイル／埋め込みを無効化できる。
+	 *
+	 * @param string $id      動画ID。
+	 * @param int    $post_id 投稿ID。
+	 */
+	return apply_filters( 'kisaragi_youtube_id', $id, $post_id );
 }
 
 /** YouTubeサムネイル画像URL。 */
@@ -73,7 +86,15 @@ function kisaragi_youtube_thumb_url( $post = null, $quality = 'hqdefault' ) {
 		return '';
 	}
 	$quality = in_array( $quality, array( 'maxresdefault', 'hqdefault', 'mqdefault', 'sddefault' ), true ) ? $quality : 'hqdefault';
-	return 'https://i.ytimg.com/vi/' . $id . '/' . $quality . '.jpg';
+	$url     = 'https://i.ytimg.com/vi/' . $id . '/' . $quality . '.jpg';
+	/**
+	 * YouTubeサムネイル画像URLを変更する。
+	 *
+	 * @param string $url     URL。
+	 * @param string $id      動画ID。
+	 * @param string $quality 画質名。
+	 */
+	return apply_filters( 'kisaragi_youtube_thumb_url', $url, $id, $quality );
 }
 
 /**
@@ -81,13 +102,22 @@ function kisaragi_youtube_thumb_url( $post = null, $quality = 'hqdefault' ) {
  * 背景・OGPなどURLだけ必要な箇所用。$youtube_quality はYouTube時の画質。
  */
 function kisaragi_post_thumb_url( $post = null, $size = 'kisaragi-card', $youtube_quality = 'hqdefault' ) {
+	$post_id = $post ? ( is_object( $post ) ? $post->ID : (int) $post ) : get_the_ID();
 	$youtube = kisaragi_youtube_thumb_url( $post, $youtube_quality );
 	if ( '' !== $youtube ) {
-		return $youtube;
+		$url = $youtube;
+	} else {
+		$url = $post_id ? get_the_post_thumbnail_url( $post_id, $size ) : '';
+		$url = $url ? $url : '';
 	}
-	$post_id = $post ? ( is_object( $post ) ? $post->ID : (int) $post ) : get_the_ID();
-	$url     = $post_id ? get_the_post_thumbnail_url( $post_id, $size ) : '';
-	return $url ? $url : '';
+	/**
+	 * 投稿サムネイル画像URL（YouTube優先）を変更する。
+	 *
+	 * @param string $url     URL（無ければ空文字）。
+	 * @param int    $post_id 投稿ID。
+	 * @param string $size    画像サイズ名。
+	 */
+	return apply_filters( 'kisaragi_post_thumb_url', $url, $post_id, $size );
 }
 
 /** 一覧系サムネイル用HTML（YouTubeサムネイル＋再生バッジ）。 */
@@ -99,16 +129,30 @@ function kisaragi_youtube_thumb_html( $post = null ) {
 	$maxres = 'https://i.ytimg.com/vi/' . $id . '/maxresdefault.jpg';
 	$hq     = 'https://i.ytimg.com/vi/' . $id . '/hqdefault.jpg';
 	// maxresdefault が無い動画は404になるため、onerrorでhqdefaultへ落とす。
-	return '<span class="ksg-yt-thumb">'
+	$html = '<span class="ksg-yt-thumb">'
 		. '<img src="' . esc_url( $maxres ) . '" alt="" loading="lazy" decoding="async"'
 		. ' onerror="if(!this.dataset.ksgYtFallback){this.dataset.ksgYtFallback=1;this.src=\'' . esc_url( $hq ) . '\';}">'
 		. '<span class="ksg-yt-thumb__play" aria-hidden="true"></span>'
 		. '</span>';
+	/**
+	 * 一覧系YouTubeサムネイルHTML（再生バッジ付き）を変更する。
+	 *
+	 * @param string $html HTML。
+	 * @param string $id   動画ID。
+	 */
+	return apply_filters( 'kisaragi_youtube_thumb_html', $html, $id );
 }
 
 /** 記事詳細のアイキャッチ位置に出すものがあるか（YouTube埋め込み or アイキャッチ）。 */
 function kisaragi_has_entry_thumb( $post = null ) {
-	return '' !== kisaragi_youtube_id( $post ) || has_post_thumbnail( $post );
+	$has = '' !== kisaragi_youtube_id( $post ) || has_post_thumbnail( $post );
+	/**
+	 * 記事詳細のアイキャッチ位置に出すものがあるか変更する。
+	 *
+	 * @param bool $has  ある場合はtrue。
+	 * @param mixed $post 投稿（ID／WP_Post／null）。
+	 */
+	return (bool) apply_filters( 'kisaragi_has_entry_thumb', $has, $post );
 }
 
 /** PiP追従が有効か（投稿側チェック＋全体スイッチ）。 */
@@ -118,7 +162,14 @@ function kisaragi_youtube_pip_enabled( $post = null ) {
 		return false;
 	}
 	// 機能停止タブの stop_youtube_pip と同期するが、不整合時も停止を優先する。
-	return (bool) kisaragi_setting( 'youtube_pip_enabled' ) && ! kisaragi_setting( 'stop_youtube_pip' );
+	$enabled = (bool) kisaragi_setting( 'youtube_pip_enabled' ) && ! kisaragi_setting( 'stop_youtube_pip' );
+	/**
+	 * YouTube PiP追従が有効か変更する。
+	 *
+	 * @param bool $enabled 有効な場合はtrue。
+	 * @param int  $post_id 投稿ID。
+	 */
+	return (bool) apply_filters( 'kisaragi_youtube_pip_enabled', $enabled, $post_id );
 }
 
 /**
@@ -144,10 +195,25 @@ function kisaragi_entry_thumb_html( $post = null ) {
 				. ' aria-label="' . esc_attr__( '追従プレイヤーを閉じる', 'kisaragi' ) . '">&times;</button>';
 		}
 		$html .= '</div></figure>';
-		return $html;
+		/**
+		 * YouTube埋め込みプレイヤーHTMLを変更する。
+		 *
+		 * @param string $html    HTML。
+		 * @param string $id      動画ID。
+		 * @param int    $post_id 投稿ID。
+		 * @param bool   $pip     PiP追従が有効か。
+		 */
+		$html = apply_filters( 'kisaragi_youtube_embed_html', $html, $id, $post_id, $pip );
+	} elseif ( has_post_thumbnail( $post_id ) ) {
+		$html = '<figure class="ksg-entry__thumb">' . get_the_post_thumbnail( $post_id, 'large' ) . '</figure>';
+	} else {
+		$html = '';
 	}
-	if ( has_post_thumbnail( $post_id ) ) {
-		return '<figure class="ksg-entry__thumb">' . get_the_post_thumbnail( $post_id, 'large' ) . '</figure>';
-	}
-	return '';
+	/**
+	 * 記事詳細のアイキャッチ位置HTML（YouTube埋め込み or アイキャッチ）を変更する。
+	 *
+	 * @param string $html    HTML。
+	 * @param int    $post_id 投稿ID。
+	 */
+	return apply_filters( 'kisaragi_entry_thumb_html', $html, $post_id );
 }

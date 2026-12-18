@@ -21,7 +21,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** メンテナンスモードが有効か。 */
 function kisaragi_maintenance_enabled() {
-	return (bool) kisaragi_mod( 'maintenance_enabled' );
+	/**
+	 * メンテナンスモードが有効か変更する。
+	 *
+	 * @param bool $enabled 有効な場合はtrue。
+	 */
+	return (bool) apply_filters( 'kisaragi_maintenance_enabled', (bool) kisaragi_mod( 'maintenance_enabled' ) );
 }
 
 /**
@@ -38,9 +43,15 @@ function kisaragi_designated_page( $key ) {
 	}
 	$page = get_post( $page_id );
 	if ( ! $page || 'page' !== $page->post_type || 'publish' !== $page->post_status ) {
-		return null;
+		$page = null;
 	}
-	return $page;
+	/**
+	 * 指定固定ページ（メンテナンス／404）を変更する。
+	 *
+	 * @param WP_Post|null $page 固定ページ（未指定・非公開はnull）。
+	 * @param string       $key  設定キー（maintenance_page / notfound_page）。
+	 */
+	return apply_filters( 'kisaragi_designated_page', $page, $key );
 }
 
 /**
@@ -71,6 +82,12 @@ function kisaragi_maintenance_render() {
 	if ( ! in_array( $retry_after, array( 3600, 10800, 21600, 43200, 86400 ), true ) ) {
 		$retry_after = 3600;
 	}
+	/**
+	 * メンテナンス画面のRetry-After秒数を変更する。
+	 *
+	 * @param int $retry_after 秒数。
+	 */
+	$retry_after = max( 0, (int) apply_filters( 'kisaragi_maintenance_retry_after', $retry_after ) );
 	status_header( 503 );
 	header( 'Retry-After: ' . $retry_after );
 	nocache_headers();
@@ -79,6 +96,12 @@ function kisaragi_maintenance_render() {
 	if ( '' === $title ) {
 		$title = __( 'メンテナンス中です', 'kisaragi' );
 	}
+	/**
+	 * メンテナンス画面のタイトル文言を変更する。
+	 *
+	 * @param string $title 文言。
+	 */
+	$title = apply_filters( 'kisaragi_maintenance_title', $title );
 	// <title> はリクエスト先ページではなくメンテナンス画面のものにする。
 	add_filter( 'pre_get_document_title', function () use ( $title ) {
 		return $title . ' | ' . get_bloginfo( 'name' );
@@ -97,6 +120,14 @@ function kisaragi_maintenance_render() {
 </head>
 <body <?php body_class( 'ksg-maintenance' ); ?>>
 <?php wp_body_open(); ?>
+<?php
+/**
+ * メンテナンス画面本文の直前に出力する。
+ *
+ * @param WP_Post|null $page 指定固定ページ（標準画面はnull）。
+ */
+do_action( 'kisaragi_before_maintenance', $page );
+?>
 	<?php if ( $page ) : ?>
 <main id="ksg-main" class="ksg-main ksg-maintenance__page ksg-entry__content">
 		<?php
@@ -112,6 +143,12 @@ function kisaragi_maintenance_render() {
 		<h1 class="ksg-maintenance__title"><?php echo esc_html( $title ); ?></h1>
 		<?php
 		$message = trim( (string) kisaragi_mod( 'maintenance_message' ) );
+		/**
+		 * メンテナンス画面のメッセージ文言を変更する。空文字で非表示。
+		 *
+		 * @param string $message 文言。
+		 */
+		$message = apply_filters( 'kisaragi_maintenance_message', $message );
 		if ( '' !== $message ) :
 			?>
 		<p class="ksg-maintenance__message"><?php echo nl2br( esc_html( $message ) ); ?></p>
@@ -125,6 +162,14 @@ function kisaragi_maintenance_render() {
 	</div>
 </main>
 	<?php endif; ?>
+<?php
+/**
+ * メンテナンス画面本文の直後に出力する。
+ *
+ * @param WP_Post|null $page 指定固定ページ（標準画面はnull）。
+ */
+do_action( 'kisaragi_after_maintenance', $page );
+?>
 <?php wp_footer(); ?>
 </body>
 </html>

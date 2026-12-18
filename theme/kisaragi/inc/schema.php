@@ -72,12 +72,18 @@ function kisaragi_schema_operator() {
 			);
 		}
 	}
-	return kisaragi_schema_clean( $operator );
+	$operator = kisaragi_schema_clean( $operator );
+	/**
+	 * 構造化データの運営者（Organization / Person）を変更する。
+	 *
+	 * @param array $operator エンティティ。
+	 */
+	return apply_filters( 'kisaragi_schema_operator', $operator );
 }
 
 /** WebSiteエンティティ。 */
 function kisaragi_schema_website() {
-	return kisaragi_schema_clean( array(
+	$website = kisaragi_schema_clean( array(
 		'@type'       => 'WebSite',
 		'@id'         => home_url( '/' ) . '#website',
 		'name'        => get_bloginfo( 'name' ),
@@ -86,6 +92,12 @@ function kisaragi_schema_website() {
 		'inLanguage'  => kisaragi_schema_language(),
 		'publisher'   => array( '@id' => kisaragi_schema_operator_id() ),
 	) );
+	/**
+	 * 構造化データのWebSiteエンティティを変更する。
+	 *
+	 * @param array $website エンティティ。
+	 */
+	return apply_filters( 'kisaragi_schema_website', $website );
 }
 
 /** 運営者エンティティの @id。 */
@@ -96,8 +108,14 @@ function kisaragi_schema_operator_id() {
 
 /** inLanguage 用の言語タグ。 */
 function kisaragi_schema_language() {
-	$locale = function_exists( 'get_locale' ) ? (string) get_locale() : 'ja';
-	return str_replace( '_', '-', $locale ? $locale : 'ja' );
+	$locale   = function_exists( 'get_locale' ) ? (string) get_locale() : 'ja';
+	$language = str_replace( '_', '-', $locale ? $locale : 'ja' );
+	/**
+	 * 構造化データのinLanguageを変更する。
+	 *
+	 * @param string $language 言語タグ。
+	 */
+	return apply_filters( 'kisaragi_schema_language', $language );
 }
 
 /** 著者Person（ユーザー設定の著者情報から生成）。 */
@@ -120,7 +138,7 @@ function kisaragi_schema_author_person( $user_id ) {
 			}
 		}
 	}
-	return kisaragi_schema_clean( array(
+	$person = kisaragi_schema_clean( array(
 		'@type'       => 'Person',
 		'name'        => kisaragi_author_name( $user_id ),
 		'url'         => get_author_posts_url( $user_id ),
@@ -129,14 +147,29 @@ function kisaragi_schema_author_person( $user_id ) {
 		'description' => trim( (string) get_the_author_meta( 'description', $user_id ) ),
 		'sameAs'      => $same_as,
 	) );
+	/**
+	 * 構造化データの著者Personを変更する。
+	 *
+	 * @param array $person  エンティティ。
+	 * @param int   $user_id ユーザーID。
+	 */
+	return apply_filters( 'kisaragi_schema_author', $person, $user_id );
 }
 
 /** 投稿の説明文（抜粋、なければ本文冒頭）。 */
 function kisaragi_schema_post_description( $post ) {
 	if ( has_excerpt( $post ) ) {
-		return trim( wp_strip_all_tags( get_the_excerpt( $post ) ) );
+		$description = trim( wp_strip_all_tags( get_the_excerpt( $post ) ) );
+	} else {
+		$description = trim( wp_trim_words( wp_strip_all_tags( strip_shortcodes( $post->post_content ) ), 60, '…' ) );
 	}
-	return trim( wp_trim_words( wp_strip_all_tags( strip_shortcodes( $post->post_content ) ), 60, '…' ) );
+	/**
+	 * 構造化データの投稿説明文を変更する。
+	 *
+	 * @param string  $description 説明文。
+	 * @param WP_Post $post        投稿。
+	 */
+	return apply_filters( 'kisaragi_schema_description', $description, $post );
 }
 
 /** Article系エンティティ。 */
@@ -158,7 +191,7 @@ function kisaragi_schema_article( $post ) {
 			$keywords[] = $tag->name;
 		}
 	}
-	return kisaragi_schema_clean( array(
+	$article = kisaragi_schema_clean( array(
 		'@type'            => $type,
 		'@id'              => get_permalink( $post ) . '#article',
 		'headline'         => get_the_title( $post ),
@@ -174,12 +207,19 @@ function kisaragi_schema_article( $post ) {
 		'publisher'        => kisaragi_schema_operator(),
 		'isPartOf'         => array( '@id' => home_url( '/' ) . '#website' ),
 	) );
+	/**
+	 * 構造化データのArticle系エンティティを変更する。
+	 *
+	 * @param array   $article エンティティ。
+	 * @param WP_Post $post    投稿。
+	 */
+	return apply_filters( 'kisaragi_schema_article', $article, $post );
 }
 
 /** WebPageエンティティ（固定ページ）。 */
 function kisaragi_schema_webpage( $post ) {
-	$image = kisaragi_post_thumb_url( $post, 'large' );
-	return kisaragi_schema_clean( array(
+	$image   = kisaragi_post_thumb_url( $post, 'large' );
+	$webpage = kisaragi_schema_clean( array(
 		'@type'            => 'WebPage',
 		'@id'              => get_permalink( $post ) . '#webpage',
 		'name'             => get_the_title( $post ),
@@ -192,13 +232,26 @@ function kisaragi_schema_webpage( $post ) {
 		'isPartOf'         => array( '@id' => home_url( '/' ) . '#website' ),
 		'about'            => array( '@id' => kisaragi_schema_operator_id() ),
 	) );
+	/**
+	 * 構造化データのWebPageエンティティを変更する。
+	 *
+	 * @param array   $webpage エンティティ。
+	 * @param WP_Post $post    投稿。
+	 */
+	return apply_filters( 'kisaragi_schema_webpage', $webpage, $post );
 }
 
 /** BreadcrumbListエンティティ。階層が2件未満なら空配列。 */
 function kisaragi_schema_breadcrumb_list() {
 	$items = kisaragi_breadcrumb_items();
 	if ( count( $items ) < 2 ) {
-		return array();
+		/**
+		 * 構造化データのBreadcrumbListを変更する（階層不足時は空配列）。
+		 *
+		 * @param array $breadcrumb エンティティ。
+		 * @param array $items      パンくず項目一覧。
+		 */
+		return apply_filters( 'kisaragi_schema_breadcrumb', array(), $items );
 	}
 	$elements = array();
 	foreach ( $items as $index => $item ) {
@@ -212,10 +265,12 @@ function kisaragi_schema_breadcrumb_list() {
 		}
 		$elements[] = $element;
 	}
-	return array(
+	$breadcrumb = array(
 		'@type'           => 'BreadcrumbList',
 		'itemListElement' => $elements,
 	);
+	/** This filter is documented in inc/schema.php */
+	return apply_filters( 'kisaragi_schema_breadcrumb', $breadcrumb, $items );
 }
 
 /**
@@ -230,7 +285,12 @@ function kisaragi_schema_graph() {
 			$graph[] = kisaragi_schema_website();
 			$graph[] = kisaragi_schema_operator();
 		}
-		return $graph;
+		/**
+		 * 構造化データの@graph全体を変更する。空配列で出力停止。
+		 *
+		 * @param array $graph エンティティ一覧。
+		 */
+		return apply_filters( 'kisaragi_schema_graph', $graph );
 	}
 	if ( is_single() ) {
 		if ( kisaragi_mod( 'schema_show' ) ) {
@@ -249,7 +309,8 @@ function kisaragi_schema_graph() {
 			$graph[] = $breadcrumb;
 		}
 	}
-	return $graph;
+	/** This filter is documented in inc/schema.php */
+	return apply_filters( 'kisaragi_schema_graph', $graph );
 }
 
 /** wp_head へ JSON-LD を出力する（stop_seo 時は呼び出し側で止める）。 */
@@ -262,7 +323,14 @@ function kisaragi_schema_jsonld_output() {
 		'@context' => 'https://schema.org',
 		'@graph'   => $graph,
 	);
-	echo '<script type="application/ld+json">' . wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script>' . "\n";
+	$html = '<script type="application/ld+json">' . wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script>' . "\n";
+	/**
+	 * 構造化データJSON-LDの出力HTMLを変更する。
+	 *
+	 * @param string $html   scriptタグHTML。
+	 * @param array  $schema スキーマ全体。
+	 */
+	echo apply_filters( 'kisaragi_schema_jsonld_html', $html, $schema ); // phpcs:ignore -- JSON encoded above.
 }
 
 /** ブロックの innerHTML を再帰的に集める（FAQ回答テキスト抽出用）。 */
@@ -321,6 +389,13 @@ function kisaragi_schema_faq_jsonld( $block ) {
 			),
 		);
 	}
+	/**
+	 * FAQ構造化データのQuestion一覧を変更する。
+	 *
+	 * @param array       $entities Questionエンティティ一覧。
+	 * @param object|null $block    WP_Blockインスタンス。
+	 */
+	$entities = apply_filters( 'kisaragi_schema_faq_entities', $entities, $block );
 	if ( ! $entities ) {
 		return '';
 	}
@@ -329,5 +404,13 @@ function kisaragi_schema_faq_jsonld( $block ) {
 		'@type'      => 'FAQPage',
 		'mainEntity' => $entities,
 	);
-	return '<script type="application/ld+json">' . wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script>';
+	$html = '<script type="application/ld+json">' . wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script>';
+	/**
+	 * FAQ構造化データJSON-LDの出力HTMLを変更する。
+	 *
+	 * @param string      $html   scriptタグHTML。
+	 * @param array       $schema スキーマ全体。
+	 * @param object|null $block  WP_Blockインスタンス。
+	 */
+	return apply_filters( 'kisaragi_schema_faq_html', $html, $schema, $block );
 }

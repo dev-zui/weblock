@@ -15,18 +15,31 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** SNS項目の定義（キー => ラベル / アイコン名 / usermetaキー）。 */
 function kisaragi_author_sns_definitions() {
-	return array(
+	$definitions = array(
 		'x'         => array( 'label' => 'X', 'icon' => 'x', 'meta' => 'ksg_sns_x' ),
 		'instagram' => array( 'label' => 'Instagram', 'icon' => 'instagram', 'meta' => 'ksg_sns_instagram' ),
 		'youtube'   => array( 'label' => 'YouTube', 'icon' => 'youtube', 'meta' => 'ksg_sns_youtube' ),
 		'note'      => array( 'label' => 'note', 'icon' => 'note', 'meta' => 'ksg_sns_note' ),
 		'github'    => array( 'label' => 'GitHub', 'icon' => 'github', 'meta' => 'ksg_sns_github' ),
 	);
+	/**
+	 * 著者SNS項目の定義一覧を変更する。
+	 *
+	 * @param array $definitions キー => array( 'label','icon','meta' )。
+	 */
+	return apply_filters( 'kisaragi_author_sns_definitions', $definitions );
 }
 
 /** 著者の役職・肩書き。未設定なら空文字。 */
 function kisaragi_author_job_title( $user_id ) {
-	return trim( (string) get_user_meta( (int) $user_id, 'ksg_job_title', true ) );
+	$title = trim( (string) get_user_meta( (int) $user_id, 'ksg_job_title', true ) );
+	/**
+	 * 著者の役職・肩書きを変更する。
+	 *
+	 * @param string $title   役職・肩書き。
+	 * @param int    $user_id ユーザーID。
+	 */
+	return apply_filters( 'kisaragi_author_job_title', $title, (int) $user_id );
 }
 
 /**
@@ -55,20 +68,33 @@ function kisaragi_author_sns_links( $user_id ) {
 			'icon'  => 'link',
 		);
 	}
-	return $links;
+	/**
+	 * 著者のSNSリンク一覧（設定済みのみ）を変更する。
+	 *
+	 * @param array $links   array( array( 'label','url','icon' ) )。
+	 * @param int   $user_id ユーザーID。
+	 */
+	return apply_filters( 'kisaragi_author_sns_links', $links, (int) $user_id );
 }
 
 /** 著者SNSアイコンリンク列のHTML。未設定なら空文字。 */
 function kisaragi_author_sns_html( $user_id ) {
 	$links = kisaragi_author_sns_links( $user_id );
-	if ( ! $links ) {
-		return '';
+	$html  = '';
+	if ( $links ) {
+		foreach ( $links as $link ) {
+			$html .= '<a href="' . esc_url( $link['url'] ) . '" target="_blank" rel="noopener" aria-label="' . esc_attr( $link['label'] ) . '">' . kisaragi_sns_icon( $link['icon'] ) . '</a>';
+		}
+		$html = '<div class="ksg-sns ksg-author__sns">' . $html . '</div>';
 	}
-	$html = '';
-	foreach ( $links as $link ) {
-		$html .= '<a href="' . esc_url( $link['url'] ) . '" target="_blank" rel="noopener" aria-label="' . esc_attr( $link['label'] ) . '">' . kisaragi_sns_icon( $link['icon'] ) . '</a>';
-	}
-	return '<div class="ksg-sns ksg-author__sns">' . $html . '</div>';
+	/**
+	 * 著者SNSアイコンリンク列のHTMLを変更する。
+	 *
+	 * @param string $html    HTML（未設定は空文字）。
+	 * @param int    $user_id ユーザーID。
+	 * @param array  $links   リンク一覧。
+	 */
+	return apply_filters( 'kisaragi_author_sns_html', $html, (int) $user_id, $links );
 }
 
 /* -------------------------------------------------------------------------
@@ -421,6 +447,12 @@ function kisaragi_author_archive_post_types( $query ) {
 		// 著者サポート未宣言の公開カスタム投稿タイプ（マニュアル等）も拾う。
 		$types[] = $type;
 	}
-	$query->set( 'post_type', $types );
+	/**
+	 * 著者アーカイブの対象投稿タイプ一覧を変更する。
+	 *
+	 * @param array    $types 投稿タイプ名一覧。
+	 * @param WP_Query $query クエリ。
+	 */
+	$query->set( 'post_type', apply_filters( 'kisaragi_author_archive_post_types', $types, $query ) );
 }
 add_action( 'pre_get_posts', 'kisaragi_author_archive_post_types' );
