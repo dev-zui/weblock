@@ -2,8 +2,8 @@
  * KISARAGI admin settings（エディタータブGUI等）。
  * 入力は16px以上（スマホ自動ズーム防止）。
  */
-.ksg-settings .ksg-ed-intro{max-width:960px;color:#3c434a}
-.ksg-ed-card{background:#fff;border:1px solid #dcdcde;border-radius:10px;padding:20px 22px;margin:0 0 20px;max-width:960px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.ksg-settings .ksg-ed-intro{color:var(--wb-ui-muted,#646970);line-height:1.7}
+.ksg-ed-card{background:#fff;border:1px solid #dcdcde;border-radius:10px;padding:20px 22px;margin:0 0 20px}
 .ksg-ed-card__head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
 .ksg-ed-card__head h3{margin:0;font-size:16px}
 .ksg-ed-count{font-size:12px;color:#646970;background:#f0f0f1;border-radius:999px;padding:2px 10px}
@@ -32,8 +32,8 @@
 .ksg-ed-add .button{font-size:14px;padding:4px 16px}
 /* カラーフィールド（ピッカー＋コード） */
 .ksg-color-field{display:inline-flex;align-items:center;gap:6px}
-.ksg-color-field input[type="color"]{width:44px;height:38px;padding:2px;border:1px solid #c3c4c7;border-radius:8px;background:#fff;cursor:pointer}
-.ksg-color-field input[type="text"]{width:104px;font-size:16px;min-height:38px;font-family:ui-monospace,Menlo,Consolas,monospace;text-transform:lowercase}
+.ksg-color-field input[type="color"]{width:44px;height:44px;padding:2px;border:1px solid #c3c4c7;border-radius:8px;background:#fff;cursor:pointer}
+.ksg-color-field input[type="text"]{width:104px;font-size:16px;min-height:44px;font-family:ui-monospace,Menlo,Consolas,monospace;text-transform:lowercase}
 /* プレビュー共通 */
 .ksg-ed-preview{border:1px solid #eceef0;border-radius:8px;background:#fff;padding:14px 16px}
 .ksg-ed-preview__label{font-size:11px;font-weight:700;letter-spacing:.06em;color:#8c8f94;margin-bottom:8px}
@@ -70,56 +70,53 @@
 .ksg-margin-preview__box{background:#eef2f7;border:1px solid #d7e0ec;border-radius:6px;padding:10px 14px;font-size:14px;color:#3c434a}
 .ksg-margin-preview__gap{display:flex;align-items:center;justify-content:center;color:#8c8f94;font-size:12px;border-left:1px dashed #c3c4c7;border-right:1px dashed #c3c4c7;margin:0 14px;min-height:0;transition:height .15s}
 .ksg-ed-inline{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end}
-.ksg-ed-savebar{position:sticky;bottom:0;background:rgba(240,240,241,.92);backdrop-filter:blur(4px);padding:12px 0;max-width:960px}
+.ksg-ed-savebar{position:sticky;bottom:12px;z-index:5}
 @media (max-width:782px){
 .ksg-ed-card{padding:16px 14px}
 .ksg-ed-field .ksg-w-name,.ksg-ed-field .ksg-w-css,.ksg-ed-field .ksg-w-url{width:100%}
 .ksg-ed-field{flex:1 1 140px}
 }
 
-/* KISARAGI設定画面（SWELL設定の分かりやすさを参考。左太線は使わない） */
-.ksg-settings{max-width:1100px}
-.ksg-settings>h1{font-size:23px;font-weight:400}
-.ksg-settings-intro{max-width:960px;color:#3c434a;line-height:1.7}
-/* 上部横タブ */
-.ksg-settings .ksg-settings-tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid #1a1a1a;padding:0 0 10px;margin:20px 0 8px}
-.ksg-settings .ksg-settings-tabs .nav-tab{float:none;margin:0;padding:7px 16px;background:#fff;border:1px solid #c3c4c7;border-radius:6px;color:#1d2327;font-size:14px;font-weight:600;line-height:1.5}
-.ksg-settings .ksg-settings-tabs .nav-tab:hover{background:#f6f7f7;color:#1d2327}
-.ksg-settings .ksg-settings-tabs .nav-tab:focus{box-shadow:0 0 0 2px #2271b1;outline:2px solid transparent}
-.ksg-settings .ksg-settings-tabs .nav-tab-active,.ksg-settings .ksg-settings-tabs .nav-tab-active:hover{background:#1a1a1a;border-color:#1a1a1a;color:#fff}
-/* セクション見出し（カードの外） */
-.ksg-settings h2{font-size:18px;font-weight:700;margin:34px 0 12px;padding:0;color:#1d2327}
+/* =========================================================================
+ * KISARAGI固有の上書き（共通UI wb-ui-* は assets/css/admin-ui.css が原本。
+ * ここにはテーマ設定画面だけの調整を置き、共通CSSには手を入れない）
+ * ====================================================================== */
+/* 横幅いっぱい（共通UIの .wb-ui.wrap が右余白を持つ） */
+.ksg-settings{max-width:none}
+.ksg-settings-intro{color:var(--wb-ui-muted);line-height:1.7;margin:0 0 16px}
+/* セクション見出し（白カードの外） */
+.ksg-settings h2{font-size:18px;font-weight:800;margin:30px 0 12px;padding:0;color:var(--wb-ui-ink)}
+.ksg-settings .wb-ui-header + h2,.ksg-settings .wb-ui-header + p + h2{margin-top:6px}
 .ksg-settings h3{font-size:15px;margin:26px 0 10px}
 .ksg-settings h4{font-size:13px;margin:18px 0 8px}
-/* 白カード */
-.ksg-settings .ksg-card{background:#fff;border:1px solid #dcdcde;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.04);padding:28px 48px;margin:0 0 8px}
+/* 白カード内の調整（見た目は wb-ui-card） */
+.ksg-settings .ksg-card{padding:26px 30px}
 .ksg-settings .ksg-card>p:first-child{margin-top:0}
 .ksg-settings .ksg-card .submit{margin:22px 0 0;padding:0}
 .ksg-settings .ksg-card .widefat{margin:0 0 16px}
 .ksg-settings .ksg-card .widefat:last-child{margin-bottom:0}
 .ksg-settings .ksg-stats-table{max-width:100%;margin-bottom:16px}
-/* 項目は1カラム（form-tableを縦積みに） */
+/* 項目は1カラム（form-tableを縦積みに。共通UIの2カラム表組みを上書き） */
 .ksg-settings .form-table{display:block;margin:0}
 .ksg-settings .form-table tbody,.ksg-settings .form-table tr,.ksg-settings .form-table th,.ksg-settings .form-table td{display:block;width:auto}
 .ksg-settings .form-table tr{padding:13px 0}
 .ksg-settings .form-table tr:first-child{padding-top:2px}
 .ksg-settings .form-table tr:last-child{padding-bottom:2px}
-.ksg-settings .form-table th{padding:0 0 6px;font-size:14px;font-weight:600;color:#1d2327}
+.ksg-settings .form-table tr + tr th,.ksg-settings .form-table tr + tr td{border-top:0}
+.ksg-settings .form-table th{padding:0 0 6px;font-size:14px;font-weight:700;color:var(--wb-ui-ink)}
 .ksg-settings .form-table td{padding:0}
-.ksg-settings .form-table .description{color:#646970;font-size:12px;line-height:1.7;margin:6px 0 0}
-.ksg-settings .ksg-check-row label{font-size:14px;line-height:1.6}
-.ksg-settings .ksg-check-row input[type="checkbox"]{margin:0 6px 0 0;vertical-align:-2px}
-.ksg-settings .ksg-check-row .description{margin-left:26px}
-.ksg-settings .form-table input[type="text"],.ksg-settings .form-table input[type="url"],.ksg-settings .form-table select{font-size:16px;min-height:38px}
+.ksg-settings .form-table .description{color:var(--wb-ui-muted);font-size:12px;line-height:1.7;margin:6px 0 0}
+/* トグル行（wb-ui-toggle）の説明文はトグル幅ぶん字下げ */
+.ksg-settings .ksg-check-row .description{margin-left:56px}
+.ksg-settings .form-table input[type="text"],.ksg-settings .form-table input[type="url"],.ksg-settings .form-table select{font-size:16px}
 .ksg-settings .form-table textarea{font-size:16px;width:100%;max-width:760px}
 .ksg-settings .form-table .regular-text{width:min(440px,100%)}
 /* 条件分岐で無効化された欄 */
 .ksg-settings input:disabled,.ksg-settings select:disabled,.ksg-settings textarea:disabled{background:#f6f7f7;color:#a7aaad}
 .ksg-settings .ksg-is-disabled{opacity:.55}
+.ksg-settings .ksg-ed-intro{margin:0 0 16px}
 @media (max-width:782px){
-.ksg-settings .ksg-card{padding:20px 16px}
-.ksg-settings .ksg-settings-tabs .nav-tab{padding:6px 12px;font-size:13px}
-.ksg-settings h2{margin-top:26px}
+.ksg-settings .ksg-card{padding:20px 18px}
+.ksg-settings h2{margin-top:24px}
+.ksg-settings .ksg-check-row .description{margin-left:0}
 }
-.ksg-settings .ksg-settings-tabs+h2{margin-top:20px}
-.ksg-settings .ksg-ed-intro{margin:20px 0 16px}
