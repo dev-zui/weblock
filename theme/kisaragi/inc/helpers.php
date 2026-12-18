@@ -925,9 +925,13 @@ function kisaragi_breadcrumb() {
 		$items[] = '<a href="' . esc_url( get_post_type_archive_link( kisaragi_news_post_type() ) ) . '">' . esc_html__( 'お知らせ', 'kisaragi' ) . '</a>';
 		$items[] = '<span aria-current="page">' . esc_html( single_term_title( '', false ) ) . '</span>';
 	} elseif ( is_single() ) {
-		$cats = get_the_category();
-		if ( $cats ) {
-			$items[] = '<a href="' . esc_url( get_category_link( $cats[0]->term_id ) ) . '">' . esc_html( $cats[0]->name ) . '</a>';
+		$pt_obj = get_post_type_object( get_post_type() );
+		if ( $pt_obj && 'post' !== $pt_obj->name && ! empty( $pt_obj->has_archive ) ) {
+			$items[] = '<a href="' . esc_url( get_post_type_archive_link( $pt_obj->name ) ) . '">' . esc_html( $pt_obj->labels->name ) . '</a>';
+		}
+		$terms = kisaragi_post_display_terms();
+		if ( $terms ) {
+			$items[] = '<a href="' . esc_url( get_term_link( $terms[0] ) ) . '">' . esc_html( $terms[0]->name ) . '</a>';
 		}
 		$items[] = '<span aria-current="page">' . esc_html( get_the_title() ) . '</span>';
 	} elseif ( is_page() ) {
@@ -943,6 +947,8 @@ function kisaragi_breadcrumb() {
 		$items[] = '<span aria-current="page">' . esc_html( sprintf( __( '「%s」の検索結果', 'kisaragi' ), get_search_query() ) ) . '</span>';
 	} elseif ( is_author() ) {
 		$items[] = '<span aria-current="page">' . esc_html( kisaragi_author_name( get_queried_object_id() ) ) . '</span>';
+	} elseif ( is_post_type_archive() ) {
+		$items[] = '<span aria-current="page">' . esc_html( post_type_archive_title( '', false ) ) . '</span>';
 	} elseif ( is_archive() ) {
 		$items[] = '<span aria-current="page">' . esc_html( wp_strip_all_tags( get_the_archive_title() ) ) . '</span>';
 	} elseif ( is_404() ) {
@@ -950,6 +956,11 @@ function kisaragi_breadcrumb() {
 	}
 	echo '<nav class="ksg-breadcrumb" aria-label="' . esc_attr__( 'パンくずリスト', 'kisaragi' ) . '">' . implode( '<span aria-hidden="true">›</span>', $items ) . '</nav>'; // phpcs:ignore -- items escaped above.
 }
+
+// カスタム投稿タイプのアーカイブタイトルから「アーカイブ: 」接頭辞を外す。
+add_filter( 'get_the_archive_title_prefix', function ( $prefix ) {
+	return is_post_type_archive() ? '' : $prefix;
+} );
 
 /* -------------------------------------------------------------------------
  * Reading time / views / ranking

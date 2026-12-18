@@ -66,6 +66,18 @@ function kisaragi_post_display_terms( $post = null ) {
 		$terms = get_the_terms( $post_id, kisaragi_news_taxonomy() );
 		return ( $terms && ! is_wp_error( $terms ) ) ? $terms : array();
 	}
+	// カスタム投稿タイプは専用タクソノミー（階層あり・公開）のタームを優先表示する。
+	if ( $post_type && 'post' !== $post_type ) {
+		foreach ( get_object_taxonomies( $post_type, 'objects' ) as $tax ) {
+			if ( empty( $tax->public ) || empty( $tax->hierarchical ) ) {
+				continue;
+			}
+			$terms = get_the_terms( $post_id, $tax->name );
+			if ( $terms && ! is_wp_error( $terms ) ) {
+				return $terms;
+			}
+		}
+	}
 	$cats = $post_id ? get_the_category( $post_id ) : array();
 	return $cats ? $cats : array();
 }
