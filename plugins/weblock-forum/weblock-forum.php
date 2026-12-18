@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       シンプルで軽いフォーラムプラグイン。不具合報告・質問・要望などのコミュニティを、インストールだけでサイトに追加できます。
  * Update URI:        https://weblock.works
- * Version:           0.0.3
+ * Version:           0.0.4
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_FORUM_VERSION', '0.0.3' );
+define( 'WEBLOCK_FORUM_VERSION', '0.0.4' );
 define( 'WEBLOCK_FORUM_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_FORUM_URL', plugin_dir_url( __FILE__ ) );
 define( 'WEBLOCK_FORUM_OPTION', 'weblock_forum_settings' );
@@ -40,6 +40,8 @@ function weblock_forum_defaults() {
 		'topic_fields'  => array(),
 		'login_url'     => '/login/',
 		'register_url'  => '/register/',
+		'discord_webhook_url' => '',
+		'discord_notify_target' => 'both',
 	);
 }
 
@@ -58,6 +60,7 @@ function weblock_forum_setting( $key ) {
 
 require_once plugin_dir_path( __FILE__ ) . 'includes/custom-fields.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/reactions.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/discord.php';
 
 /* -------------------------------------------------------------------------
  * Post types
@@ -425,6 +428,7 @@ function weblock_forum_handle_actions() {
 			update_post_meta( $topic_id, '_wbf_guest_name', $guest_name );
 			weblock_forum_redirect( weblock_forum_forum_url( $forum ), 'pending' );
 		}
+		weblock_forum_discord_topic( $topic_id );
 		weblock_forum_redirect( weblock_forum_topic_url( $topic_id ), 'created' );
 	}
 
@@ -467,6 +471,7 @@ function weblock_forum_handle_actions() {
 		}
 		weblock_forum_touch_topic( $topic_id );
 		weblock_forum_notify_reply( $topic, $comment_id );
+		if ( $logged_in ) { weblock_forum_discord_reply( $topic, $comment_id ); }
 		weblock_forum_redirect( $topic_url . '#wbf-reply-' . $comment_id, $logged_in ? 'replied' : 'pending' );
 	}
 
@@ -949,6 +954,8 @@ function weblock_forum_sanitize_settings( $input ) {
 		'accent_color'  => $accent ? $accent : $defaults['accent_color'],
 		'topic_fields'  => weblock_forum_sanitize_topic_fields( $input['topic_fields'] ?? array() ),
 		'login_url'     => isset( $input['login_url'] ) && '' !== trim( (string) $input['login_url'] ) ? esc_url_raw( trim( (string) $input['login_url'] ) ) : $defaults['login_url'],
+		'discord_webhook_url' => isset( $input['discord_webhook_url'] ) ? esc_url_raw( trim( (string) $input['discord_webhook_url'] ) ) : '',
+		'discord_notify_target' => isset( $input['discord_notify_target'] ) && 'topics' === $input['discord_notify_target'] ? 'topics' : 'both',
 		'register_url'  => isset( $input['register_url'] ) && '' !== trim( (string) $input['register_url'] ) ? esc_url_raw( trim( (string) $input['register_url'] ) ) : $defaults['register_url'],
 	);
 }
@@ -1017,6 +1024,14 @@ function weblock_forum_settings_page() {
 					<tr>
 						<th scope="row"><label for="wbf-register-url"><?php esc_html_e( '会員登録ボタンの遷移先', 'weblock-forum' ); ?></label></th>
 						<td><input type="text" id="wbf-register-url" name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[register_url]" value="<?php echo esc_attr( $settings['register_url'] ); ?>" placeholder="/register/"><p class="description"><?php esc_html_e( 'パーマリンク（例: /register/）またはURLを指定できます。空欄の場合は /register/ になります。', 'weblock-forum' ); ?></p></td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="wbf-discord-webhook"><?php esc_html_e( 'Discord Webhook URL', 'weblock-forum' ); ?></label><p class="wb-ui-desc-text"><?php esc_html_e( '新規トピック・返信をDiscordチャンネルへ通知します。空欄なら通知しません。', 'weblock-forum' ); ?></p></th>
+						<td><input type="url" id="wbf-discord-webhook" name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[discord_webhook_url]" value="<?php echo esc_attr( $settings['discord_webhook_url'] ); ?>" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" style="width:min(560px,100%)"></td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="wbf-discord-target"><?php esc_html_e( 'Discord通知対象', 'weblock-forum' ); ?></label></th>
+						<td><select id="wbf-discord-target" name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[discord_notify_target]"><option value="both" <?php selected( $settings['discord_notify_target'], 'both' ); ?>><?php esc_html_e( 'トピック＋返信', 'weblock-forum' ); ?></option><option value="topics" <?php selected( $settings['discord_notify_target'], 'topics' ); ?>><?php esc_html_e( 'トピックのみ', 'weblock-forum' ); ?></option></select></td>
 					</tr>
 				</table>
 			</div>
@@ -1120,4 +1135,4 @@ add_action( 'save_post', 'weblock_forum_save_topic_meta', 10, 2 );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'forum', __FILE__, '0.0.3', 'WeBlock Forum' );
+weblock_update_checker_init( 'forum', __FILE__, '0.0.4', 'WeBlock Forum' );
