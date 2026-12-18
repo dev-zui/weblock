@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KISARAGI_VERSION', '1.10.16' );
+define( 'KISARAGI_VERSION', '1.10.17' );
 define( 'KISARAGI_DIR', get_template_directory() );
 define( 'KISARAGI_URI', get_template_directory_uri() );
 
@@ -159,6 +159,35 @@ function kisaragi_theme_json_data( $theme_json ) {
 			),
 			'typography' => array(
 				'fontSizes' => $font_sizes,
+			),
+		),
+		// カスタマイザーのカラー設定をグローバルスタイルにも反映する
+		// （コアボタンの背景・リンク色・引用ボーダーが赤固定にならないように）。
+		'styles'   => array(
+			'color'    => array(
+				'background' => kisaragi_mod( 'bg_color' ),
+				'text'       => kisaragi_mod( 'text_color' ),
+			),
+			'elements' => array(
+				'link'   => array(
+					'color' => array( 'text' => kisaragi_link_color() ),
+				),
+				'button' => array(
+					'color' => array(
+						'background' => kisaragi_mod( 'main_color' ),
+						'text'       => '#ffffff',
+					),
+				),
+			),
+			'blocks'   => array(
+				'core/quote' => array(
+					'border' => array(
+						'left' => array(
+							'color' => kisaragi_mod( 'main_color' ),
+							'width' => '3px',
+						),
+					),
+				),
 			),
 		),
 	) );
