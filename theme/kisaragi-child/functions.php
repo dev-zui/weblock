@@ -17,7 +17,7 @@ function kisaragi_child_enqueue_styles() {
 	wp_enqueue_style(
 		'kisaragi-child',
 		get_stylesheet_uri(),
-		array(),
+		array( 'kisaragi-style' ),
 		wp_get_theme()->get( 'Version' )
 	);
 }
