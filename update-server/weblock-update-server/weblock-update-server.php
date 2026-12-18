@@ -3,7 +3,7 @@
  * Plugin Name:       WeBlock Update Server
  * Plugin URI:        https://weblock.works/
  * Description:       WeBlockプロダクト（プラグイン・テーマ）の自前自動更新サーバー。内部用プラグインです。
- * Version:           1.0.11
+ * Version:           1.0.12
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -51,7 +51,9 @@ function weblock_us_products() {
 		'kisaragi-child' => 'KISARAGI Child（子テーマ）',
 		'seseragi-theme' => 'SESERAGI（テーマ）',
 		'seseragi-child' => 'SESERAGI Child（子テーマ）',
-		'contents-sort' => 'WeBlock Contents Sort',
+		'contents-sort' => 'WeBlock Content Sort',
+		'activity-log' => 'WeBlock Activity Log',
+		'backup-migration' => 'WeBlock Backup & Migration',
 	);
 }
 

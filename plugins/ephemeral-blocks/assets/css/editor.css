@@ -1,4 +1,4 @@
-/* WeBlock Blocks - editor-only styles (inline editing UI) */
+/* WeBlock Block Library - editor-only styles (inline editing UI) */
 
 /* Inline-editable fields */
 .eb-block [data-rich-text-placeholder]{min-width:2.5em}

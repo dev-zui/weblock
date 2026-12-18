@@ -9,7 +9,7 @@ function weblock_search_realtime_enabled() {
 }
 
 add_action( 'admin_menu', function () {
-	add_options_page( 'WeBlock Search', 'WeBlock Search', 'manage_options', 'weblock-search', 'weblock_search_settings_page' );
+	add_options_page( 'WeBlock Site Search', 'WeBlock Site Search', 'manage_options', 'weblock-search', 'weblock_search_settings_page' );
 } );
 add_action( 'admin_init', function () {
 	register_setting( 'weblock_search', 'weblock_search_realtime_count', array( 'type' => 'boolean', 'sanitize_callback' => 'rest_sanitize_boolean', 'default' => true ) );
@@ -46,10 +46,10 @@ function weblock_search_admin_header( $title, $description = '' ) {
 			<div class="wb-ui-brand">
 				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_SEARCH_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
 				<span class="wb-ui-brand__sep"></span>
-				<span class="wb-ui-brand__name">WeBlock Search</span>
+				<span class="wb-ui-brand__name">WeBlock Site Search</span>
 				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_SEARCH_VERSION ); ?></span>
 			</div>
-			<nav class="wb-ui-nav" aria-label="WeBlock Search">
+			<nav class="wb-ui-nav" aria-label="WeBlock Site Search">
 				<a class="wb-ui-nav__link is-active" href="<?php echo esc_url( admin_url( 'options-general.php?page=weblock-search' ) ); ?>" aria-current="page">設定</a>
 			</nav>
 		</div>

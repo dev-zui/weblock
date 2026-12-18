@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name:       WeBlock Cookie Setting
+ * Plugin Name:       WeBlock Cookie Consent
  * Description:       電気通信事業法の外部送信規律・GDPR/ePrivacy・CCPA/CPRA（GPC対応）に配慮したCookie同意バナー。同意前スクリプト遮断、カテゴリ別同意、同意ログ、Google Consent Mode対応。完全無料。
- * Version:           0.0.2
+ * Version:           0.0.3
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/cookie-setting/
@@ -14,10 +14,10 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WEBLOCK_COOKIE_VERSION', '0.0.2' );
+define( 'WEBLOCK_COOKIE_VERSION', '0.0.3' );
 define( 'WEBLOCK_COOKIE_URL', plugin_dir_url( __FILE__ ) );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_cookie_update_checker_init( 'cookie-setting', __FILE__, WEBLOCK_COOKIE_VERSION, 'WeBlock Cookie Setting' );
+weblock_cookie_update_checker_init( 'cookie-setting', __FILE__, WEBLOCK_COOKIE_VERSION, 'WeBlock Cookie Consent' );
 
 function wbcookie_settings() {
 	return wp_parse_args( (array) get_option( 'wbcookie_settings', array() ), array(
@@ -265,7 +265,7 @@ add_shortcode( 'wbcookie_settings', function () {
 
 /* Admin */
 add_action( 'admin_menu', function () {
-	add_menu_page( 'WeBlock Cookie Setting', 'Cookie設定', 'manage_options', 'wbcookie', 'wbcookie_admin_page', 'dashicons-privacy', 59 );
+	add_menu_page( 'WeBlock Cookie Consent', 'Cookie設定', 'manage_options', 'wbcookie', 'wbcookie_admin_page', 'dashicons-privacy', 59 );
 	add_submenu_page( 'wbcookie', '設定', '設定', 'manage_options', 'wbcookie', 'wbcookie_admin_page' );
 	add_submenu_page( 'wbcookie', '同意ログ', '同意ログ', 'manage_options', 'wbcookie-log', 'wbcookie_log_page' );
 } );
@@ -335,10 +335,10 @@ function wbcookie_admin_header( $active, $title, $description = '' ) {
 			<div class="wb-ui-brand">
 				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_COOKIE_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
 				<span class="wb-ui-brand__sep"></span>
-				<span class="wb-ui-brand__name">WeBlock Cookie Setting</span>
+				<span class="wb-ui-brand__name">WeBlock Cookie Consent</span>
 				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_COOKIE_VERSION ); ?></span>
 			</div>
-			<nav class="wb-ui-nav" aria-label="WeBlock Cookie Setting">
+			<nav class="wb-ui-nav" aria-label="WeBlock Cookie Consent">
 				<?php foreach ( $nav as $key => $item ) : ?>
 					<a class="wb-ui-nav__link<?php echo $key === $active ? ' is-active' : ''; ?>" href="<?php echo esc_url( admin_url( 'admin.php?page=' . $item[1] ) ); ?>"<?php echo $key === $active ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $item[0] ); ?></a>
 				<?php endforeach; ?>

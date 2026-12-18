@@ -1,4 +1,4 @@
-/* WeBlock Contents Sort: drag & drop ordering (HTML5, no libraries). */
+/* WeBlock Content Sort: drag & drop ordering (HTML5, no libraries). */
 (function () {
 	'use strict';
 

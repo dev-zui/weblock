@@ -1,0 +1,138 @@
+/*
+ * WeBlock Activity Log — admin screen styles.
+ * Shared foundation lives in assets/admin-ui.css (wb-ui-*).
+ * No thick coloured line on a single edge; emphasis via full
+ * borders, background, badges and typography only.
+ */
+
+/* Environment badges under the page title */
+.wbal-admin .wbal-env {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 12px 0 0;
+}
+
+/* Filters */
+.wbal-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px 16px;
+	align-items: flex-end;
+}
+.wbal-filter {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	font-weight: 600;
+}
+.wbal-filter > span {
+	font-size: 13px;
+	color: var(--wb-ui-muted);
+}
+.wbal-filter select,
+.wbal-filter input[type="date"],
+.wbal-filter input[type="search"] {
+	font-size: 16px;
+	min-height: 44px;
+}
+.wbal-filter--keyword {
+	flex: 1 1 220px;
+}
+.wbal-filter--keyword input[type="search"] {
+	width: 100%;
+}
+.wbal-filter-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+/* Log table */
+.wbal-table-card {
+	padding: 18px;
+}
+.wbal-table-wrap {
+	overflow-x: auto;
+}
+.wbal-table {
+	min-width: 920px;
+}
+.wbal-table td {
+	vertical-align: top;
+}
+.wbal-nowrap {
+	white-space: nowrap;
+}
+.wbal-sub {
+	margin-top: 2px;
+	font-size: 12px;
+	color: var(--wb-ui-muted);
+}
+
+/* Expandable detail row */
+.wbal-detail-row > td {
+	background: var(--wb-ui-bg-soft);
+}
+.wbal-detail {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 16px;
+}
+.wbal-detail h3 {
+	margin: 0 0 8px;
+	font-size: 13px;
+	font-weight: 800;
+	letter-spacing: .04em;
+	color: var(--wb-ui-muted);
+}
+.wbal-detail pre {
+	margin: 0;
+	padding: 12px 14px;
+	background: #fff;
+	border: 1px solid var(--wb-ui-border-soft);
+	border-radius: var(--wb-ui-radius-sm);
+	font-size: 12.5px;
+	line-height: 1.6;
+	white-space: pre-wrap;
+	word-break: break-word;
+	max-height: 320px;
+	overflow: auto;
+}
+
+/* Pagination */
+.wbal-pagination {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 18px;
+}
+.wbal-pagination .page-numbers {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 38px;
+	min-height: 38px;
+	padding: 4px 12px;
+	border: 1px solid var(--wb-ui-border);
+	border-radius: 999px;
+	background: #fff;
+	color: var(--wb-ui-ink);
+	font-weight: 700;
+	font-size: 13px;
+	text-decoration: none;
+}
+.wbal-pagination .page-numbers:hover {
+	background: var(--wb-ui-bg-soft);
+}
+.wbal-pagination .page-numbers.current {
+	background: var(--wb-ui-ink);
+	border-color: var(--wb-ui-ink);
+	color: #fff;
+}
+.wbal-pagination .page-numbers.dots {
+	border-color: transparent;
+	background: transparent;
+	color: var(--wb-ui-muted);
+}

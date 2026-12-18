@@ -1,4 +1,4 @@
-# WeBlock Custom Field
+# WeBlock Custom Fields
 
 ACFのようなカスタムフィールドを簡単に作れるWordPressプラグイン。ACF Proで有料の機能（リピーター、フレキシブルコンテンツ、ギャラリー、オプションページ、クローン、関係フィールド）も全て無料。
 

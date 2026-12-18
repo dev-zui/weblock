@@ -1,5 +1,5 @@
 /**
- * WeBlock Blocks - editor registration (no build step).
+ * WeBlock Block Library - editor registration (no build step).
  *
  * Uses only WordPress core packages, so it works with any theme.
  * Every block is static: the rendered HTML is saved into post content.

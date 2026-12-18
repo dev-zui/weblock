@@ -1,5 +1,5 @@
 /*
- * WeBlock SMTP Mail — plugin-specific admin tweaks.
+ * WeBlock Mail SMTP — plugin-specific admin tweaks.
  * Loaded after the shared assets/admin-ui.css (wb-ui-*), which is
  * kept verbatim. Only the small pieces the shared sheet does not
  * cover live here.

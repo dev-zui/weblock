@@ -1,0 +1,112 @@
+/* WeBlock Backup & Migration — plugin-specific styles (on top of admin-ui.css) */
+
+.wbm-input,
+.wb-ui input[type="file"] {
+	font-size: 16px;
+}
+
+.wbm-input {
+	width: 100%;
+	max-width: 420px;
+	padding: 10px 14px;
+	border: 1px solid var(--wb-ui-border);
+	border-radius: var(--wb-ui-radius-sm);
+	background: #fff;
+	color: var(--wb-ui-ink);
+}
+
+textarea.wbm-input {
+	max-width: 560px;
+	line-height: 1.6;
+}
+
+.wbm-muted {
+	color: var(--wb-ui-muted);
+	font-size: 12px;
+	word-break: break-all;
+}
+
+.wbm-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.wbm-row-actions {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.wbm-progress__bar {
+	height: 14px;
+	border-radius: 999px;
+	background: var(--wb-ui-bg-soft);
+	border: 1px solid var(--wb-ui-border-soft);
+	overflow: hidden;
+}
+
+.wbm-progress__fill {
+	height: 100%;
+	width: 0;
+	background: var(--wb-ui-accent);
+	border-radius: 999px;
+	transition: width .3s ease;
+}
+
+.wbm-progress__percent {
+	font-weight: 800;
+	font-size: 18px;
+	margin: 10px 0 0;
+}
+
+.wbm-manifest {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 14px;
+	margin: 0 0 20px;
+}
+
+.wbm-manifest > div {
+	background: var(--wb-ui-bg-soft);
+	border: 1px solid var(--wb-ui-border-soft);
+	border-radius: var(--wb-ui-radius-sm);
+	padding: 14px 16px;
+}
+
+.wbm-manifest dt {
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--wb-ui-muted);
+	margin: 0 0 4px;
+}
+
+.wbm-manifest dd {
+	margin: 0;
+	font-weight: 700;
+	word-break: break-all;
+}
+
+.wbm-confirm__check {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-weight: 700;
+	margin: 0 0 20px;
+	cursor: pointer;
+}
+
+.wbm-confirm__check input[type="checkbox"] {
+	width: 20px;
+	height: 20px;
+	margin: 0;
+}
+
+.wbm-file-label {
+	display: block;
+	font-weight: 700;
+	margin: 0 0 8px;
+}
+
+#wbm-upload-form .wb-ui-actions {
+	margin-top: 16px;
+}

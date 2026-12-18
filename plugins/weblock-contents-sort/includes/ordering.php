@@ -1,6 +1,6 @@
 <?php
 /**
- * WeBlock Contents Sort — 並び順の保存先とフロントへの自動適用。
+ * WeBlock Content Sort — 並び順の保存先とフロントへの自動適用。
  *
  * 投稿: menu_order（page-attributes 非対応の投稿タイプでも使える）
  * タクソノミー: termmeta `_wb_sort_order`

@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 function weblock_toc_admin_menu() {
 	add_menu_page(
-		__( 'WeBlock TOC', 'weblock-toc' ),
+		__( 'WeBlock Table of Contents', 'weblock-toc' ),
 		__( '目次（TOC）', 'weblock-toc' ),
 		'manage_options',
 		'weblock-toc',
@@ -75,10 +75,10 @@ function weblock_toc_admin_header( $title, $description = '' ) {
 			<div class="wb-ui-brand">
 				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_TOC_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
 				<span class="wb-ui-brand__sep"></span>
-				<span class="wb-ui-brand__name">WeBlock TOC</span>
+				<span class="wb-ui-brand__name">WeBlock Table of Contents</span>
 				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_TOC_VERSION ); ?></span>
 			</div>
-			<nav class="wb-ui-nav" aria-label="<?php esc_attr_e( 'WeBlock TOC', 'weblock-toc' ); ?>">
+			<nav class="wb-ui-nav" aria-label="<?php esc_attr_e( 'WeBlock Table of Contents', 'weblock-toc' ); ?>">
 				<a class="wb-ui-nav__link is-active" href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-toc' ) ); ?>" aria-current="page"><?php esc_html_e( '設定', 'weblock-toc' ); ?></a>
 			</nav>
 		</div>
@@ -103,15 +103,15 @@ function weblock_toc_settings_screen() {
 	<div class="wrap wbtoc-settings wb-ui">
 		<?php
 		weblock_toc_admin_header(
-			__( 'WeBlock TOC 設定', 'weblock-toc' ),
-			__( '見出しから目次を自動生成します。ショートコード [weblock_toc] とブロック「目次（WeBlock TOC）」でも任意の位置に表示できます。', 'weblock-toc' )
+			__( 'WeBlock Table of Contents 設定', 'weblock-toc' ),
+			__( '見出しから目次を自動生成します。ショートコード [weblock_toc] とブロック「目次（WeBlock Table of Contents）」でも任意の位置に表示できます。', 'weblock-toc' )
 		);
 		settings_errors();
 		?>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'wbtoc_settings_group' ); ?>
 
-			<nav class="wb-ui-tabs" aria-label="<?php esc_attr_e( 'WeBlock TOC 設定', 'weblock-toc' ); ?>">
+			<nav class="wb-ui-tabs" aria-label="<?php esc_attr_e( 'WeBlock Table of Contents 設定', 'weblock-toc' ); ?>">
 				<a href="#wbtoc-sec-display"><?php esc_html_e( '表示', 'weblock-toc' ); ?></a>
 				<a href="#wbtoc-sec-design"><?php esc_html_e( 'デザイン', 'weblock-toc' ); ?></a>
 				<a href="#wbtoc-sec-scroll"><?php esc_html_e( 'スクロール', 'weblock-toc' ); ?></a>
@@ -307,7 +307,7 @@ function weblock_toc_add_meta_box() {
 	foreach ( array_keys( weblock_toc_available_post_types() ) as $type ) {
 		add_meta_box(
 			'wbtoc-mode',
-			__( '目次（WeBlock TOC）', 'weblock-toc' ),
+			__( '目次（WeBlock Table of Contents）', 'weblock-toc' ),
 			'weblock_toc_meta_box_html',
 			$type,
 			'side',
