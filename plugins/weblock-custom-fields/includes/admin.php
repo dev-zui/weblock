@@ -1,0 +1,504 @@
+<?php
+/**
+ * Admin: menus, field group list/builder, options pages.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Register admin menus (incl. dynamic options pages).
+ */
+function weblock_cf_admin_menu() {
+	add_menu_page(
+		__( 'カスタムフィールド', 'weblock-custom-fields' ),
+		__( 'カスタムフィールド', 'weblock-custom-fields' ),
+		'manage_options',
+		'weblock-cf',
+		'weblock_cf_groups_page',
+		'dashicons-list-view',
+		81
+	);
+	add_submenu_page(
+		'weblock-cf',
+		__( 'フィールドグループ', 'weblock-custom-fields' ),
+		__( 'フィールドグループ', 'weblock-custom-fields' ),
+		'manage_options',
+		'weblock-cf',
+		'weblock_cf_groups_page'
+	);
+	add_submenu_page(
+		'weblock-cf',
+		__( '新規追加', 'weblock-custom-fields' ),
+		__( '新規追加', 'weblock-custom-fields' ),
+		'manage_options',
+		'weblock-cf-edit',
+		'weblock_cf_edit_page'
+	);
+	add_submenu_page(
+		'weblock-cf',
+		__( 'インポート / 移行', 'weblock-custom-fields' ),
+		__( 'インポート / 移行', 'weblock-custom-fields' ),
+		'manage_options',
+		'weblock-cf-import',
+		'weblock_cf_import_page'
+	);
+	foreach ( weblock_cf_options_pages() as $page ) {
+		$capability = ! empty( $page['capability'] ) ? $page['capability'] : 'manage_options';
+		add_menu_page(
+			$page['title'],
+			! empty( $page['menu_title'] ) ? $page['menu_title'] : $page['title'],
+			$capability,
+			'wbcf-' . $page['slug'],
+			'weblock_cf_options_page_render',
+			'dashicons-admin-settings',
+			82
+		);
+	}
+}
+add_action( 'admin_menu', 'weblock_cf_admin_menu' );
+
+/**
+ * Admin notice from query args.
+ */
+function weblock_cf_notice() {
+	if ( isset( $_GET['wbcf_notice'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$messages = array(
+			'saved'    => __( '保存しました。', 'weblock-custom-fields' ),
+			'deleted'  => __( '削除しました。', 'weblock-custom-fields' ),
+			'imported' => __( 'インポートしました。', 'weblock-custom-fields' ),
+		);
+		$key = sanitize_key( wp_unslash( $_GET['wbcf_notice'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $messages[ $key ] ) ) {
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $messages[ $key ] ) . '</p></div>';
+		}
+	}
+	if ( isset( $_GET['wbcf_error'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		echo '<div class="notice notice-error is-dismissible"><p>' . esc_html( sanitize_text_field( wp_unslash( $_GET['wbcf_error'] ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	}
+}
+
+/**
+ * Field group list + options page management.
+ */
+function weblock_cf_groups_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$groups = weblock_cf_get_groups( false );
+	?>
+	<div class="wrap wbcf-admin">
+		<h1 class="wp-heading-inline"><?php esc_html_e( 'フィールドグループ', 'weblock-custom-fields' ); ?></h1>
+		<a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-edit' ) ); ?>" class="page-title-action"><?php esc_html_e( '新規追加', 'weblock-custom-fields' ); ?></a>
+		<?php weblock_cf_notice(); ?>
+		<table class="wp-list-table widefat fixed striped">
+			<thead>
+				<tr>
+					<th><?php esc_html_e( 'タイトル', 'weblock-custom-fields' ); ?></th>
+					<th><?php esc_html_e( 'フィールド数', 'weblock-custom-fields' ); ?></th>
+					<th><?php esc_html_e( '表示条件', 'weblock-custom-fields' ); ?></th>
+					<th><?php esc_html_e( '状態', 'weblock-custom-fields' ); ?></th>
+					<th><?php esc_html_e( '操作', 'weblock-custom-fields' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+			<?php if ( ! $groups ) : ?>
+				<tr><td colspan="5"><?php esc_html_e( 'フィールドグループがまだありません。「新規追加」から作成してください。', 'weblock-custom-fields' ); ?></td></tr>
+			<?php endif; ?>
+			<?php foreach ( $groups as $group ) : ?>
+				<tr>
+					<td><strong><a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-edit&group=' . $group['ID'] ) ); ?>"><?php echo esc_html( $group['title'] ); ?></a></strong></td>
+					<td><?php echo esc_html( count( $group['fields'] ) ); ?></td>
+					<td><?php echo esc_html( weblock_cf_location_summary( $group['location'] ) ); ?></td>
+					<td><?php echo $group['active'] ? esc_html__( '有効', 'weblock-custom-fields' ) : esc_html__( '無効', 'weblock-custom-fields' ); ?></td>
+					<td>
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-edit&group=' . $group['ID'] ) ); ?>"><?php esc_html_e( '編集', 'weblock-custom-fields' ); ?></a> |
+						<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_export_group&group=' . $group['ID'] ), 'wbcf_export_' . $group['ID'] ) ); ?>"><?php esc_html_e( 'JSONエクスポート', 'weblock-custom-fields' ); ?></a> |
+						<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_group&group=' . $group['ID'] ), 'wbcf_delete_' . $group['ID'] ) ); ?>" onclick="return confirm('<?php echo esc_js( __( '削除しますか？', 'weblock-custom-fields' ) ); ?>');"><?php esc_html_e( '削除', 'weblock-custom-fields' ); ?></a>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+
+		<h2><?php esc_html_e( 'オプションページ', 'weblock-custom-fields' ); ?></h2>
+		<p><?php esc_html_e( 'サイト設定などのオプションページを作成し、フィールドグループの表示条件で割り当てられます。値は get_field( \'フィールド名\', \'option\' ) で取得できます。', 'weblock-custom-fields' ); ?></p>
+		<table class="wp-list-table widefat fixed striped">
+			<thead><tr>
+				<th><?php esc_html_e( 'タイトル', 'weblock-custom-fields' ); ?></th>
+				<th><?php esc_html_e( 'スラッグ', 'weblock-custom-fields' ); ?></th>
+				<th><?php esc_html_e( '権限', 'weblock-custom-fields' ); ?></th>
+				<th><?php esc_html_e( '操作', 'weblock-custom-fields' ); ?></th>
+			</tr></thead>
+			<tbody>
+			<?php foreach ( weblock_cf_options_pages() as $page ) : ?>
+				<tr>
+					<td><a href="<?php echo esc_url( admin_url( 'admin.php?page=wbcf-' . $page['slug'] ) ); ?>"><?php echo esc_html( $page['title'] ); ?></a></td>
+					<td><code><?php echo esc_html( $page['slug'] ); ?></code></td>
+					<td><?php echo esc_html( $page['capability'] ); ?></td>
+					<td><a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_options_page&slug=' . $page['slug'] ), 'wbcf_delete_options_page' ) ); ?>" onclick="return confirm('<?php echo esc_js( __( '削除しますか？', 'weblock-custom-fields' ) ); ?>');"><?php esc_html_e( '削除', 'weblock-custom-fields' ); ?></a></td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wbcf-inline-form">
+			<?php wp_nonce_field( 'wbcf_add_options_page' ); ?>
+			<input type="hidden" name="action" value="wbcf_add_options_page">
+			<input type="text" name="title" placeholder="<?php esc_attr_e( 'タイトル（例：サイト設定）', 'weblock-custom-fields' ); ?>" required>
+			<input type="text" name="slug" placeholder="<?php esc_attr_e( 'スラッグ（例：site-settings）', 'weblock-custom-fields' ); ?>" required pattern="[a-z0-9\-]+">
+			<select name="capability">
+				<option value="manage_options"><?php esc_html_e( '管理者', 'weblock-custom-fields' ); ?></option>
+				<option value="edit_posts"><?php esc_html_e( '投稿者以上', 'weblock-custom-fields' ); ?></option>
+			</select>
+			<button type="submit" class="button button-primary"><?php esc_html_e( 'オプションページを追加', 'weblock-custom-fields' ); ?></button>
+		</form>
+	</div>
+	<?php
+}
+
+/**
+ * Human-readable location summary.
+ *
+ * @param array $location Location rules.
+ * @return string
+ */
+function weblock_cf_location_summary( $location ) {
+	$labels = array(
+		'post_type'     => __( '投稿タイプ', 'weblock-custom-fields' ),
+		'page'          => __( '固定ページ', 'weblock-custom-fields' ),
+		'page_template' => __( 'ページテンプレート', 'weblock-custom-fields' ),
+		'user_role'     => __( 'ユーザーロール', 'weblock-custom-fields' ),
+		'options_page'  => __( 'オプションページ', 'weblock-custom-fields' ),
+	);
+	$parts = array();
+	foreach ( (array) $location as $group ) {
+		$rules = array();
+		foreach ( (array) $group as $rule ) {
+			$rules[] = ( isset( $labels[ $rule['param'] ] ) ? $labels[ $rule['param'] ] : $rule['param'] ) . ' ' . $rule['operator'] . ' ' . $rule['value'];
+		}
+		$parts[] = implode( ' ' . __( 'かつ', 'weblock-custom-fields' ) . ' ', $rules );
+	}
+	return $parts ? implode( ' / ', $parts ) : __( '未設定', 'weblock-custom-fields' );
+}
+
+/**
+ * Field group builder page.
+ */
+function weblock_cf_edit_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$group_id = isset( $_GET['group'] ) ? absint( $_GET['group'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$group    = $group_id ? weblock_cf_get_group( $group_id ) : null;
+	if ( $group_id && ! $group ) {
+		echo '<div class="wrap"><p>' . esc_html__( 'グループが見つかりません。', 'weblock-custom-fields' ) . '</p></div>';
+		return;
+	}
+	$fields   = $group ? $group['fields'] : array();
+	$location = $group && $group['location'] ? $group['location'] : array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'post' ) ) );
+
+	$post_types = get_post_types( array( 'show_ui' => true ), 'objects' );
+	$templates  = get_page_templates();
+	$roles      = wp_roles()->roles;
+	$pages      = get_pages();
+	$all_groups = weblock_cf_get_groups( false );
+	?>
+	<div class="wrap wbcf-admin">
+		<h1><?php echo $group ? esc_html__( 'フィールドグループを編集', 'weblock-custom-fields' ) : esc_html__( 'フィールドグループを追加', 'weblock-custom-fields' ); ?></h1>
+		<?php weblock_cf_notice(); ?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="wbcf-builder-form">
+			<?php wp_nonce_field( 'wbcf_save_group' ); ?>
+			<input type="hidden" name="action" value="wbcf_save_group">
+			<input type="hidden" name="group_id" value="<?php echo esc_attr( $group_id ); ?>">
+			<input type="hidden" name="fields_json" id="wbcf-fields-json" value="">
+			<input type="hidden" name="location_json" id="wbcf-location-json" value="">
+
+			<table class="form-table">
+				<tr>
+					<th><label for="wbcf-title"><?php esc_html_e( 'タイトル', 'weblock-custom-fields' ); ?></label></th>
+					<td><input type="text" id="wbcf-title" name="title" class="regular-text" value="<?php echo esc_attr( $group ? $group['title'] : '' ); ?>" required></td>
+				</tr>
+				<tr>
+					<th><?php esc_html_e( '状態', 'weblock-custom-fields' ); ?></th>
+					<td><label><input type="checkbox" name="active" value="1" <?php checked( ! $group || $group['active'] ); ?>> <?php esc_html_e( '有効', 'weblock-custom-fields' ); ?></label></td>
+				</tr>
+			</table>
+
+			<h2><?php esc_html_e( 'フィールド', 'weblock-custom-fields' ); ?></h2>
+			<div id="wbcf-builder"></div>
+			<p><button type="button" class="button button-primary" id="wbcf-add-field"><?php esc_html_e( '＋ フィールドを追加', 'weblock-custom-fields' ); ?></button></p>
+
+			<h2><?php esc_html_e( '表示条件（ロケーションルール）', 'weblock-custom-fields' ); ?></h2>
+			<p class="description"><?php esc_html_e( '同じグループ内のルールは「かつ」、グループ同士は「または」で判定します。', 'weblock-custom-fields' ); ?></p>
+			<div id="wbcf-location"></div>
+			<p>
+				<button type="button" class="button" id="wbcf-add-rule"><?php esc_html_e( 'ルールを追加', 'weblock-custom-fields' ); ?></button>
+				<button type="button" class="button" id="wbcf-add-rule-group"><?php esc_html_e( 'ルールグループを追加', 'weblock-custom-fields' ); ?></button>
+			</p>
+
+			<?php submit_button( __( '保存', 'weblock-custom-fields' ) ); ?>
+		</form>
+	</div>
+	<script>
+	window.wbcfBuilderData = {
+		fields: <?php echo wp_json_encode( $fields ); ?>,
+		location: <?php echo wp_json_encode( $location ); ?>,
+		types: <?php echo wp_json_encode( weblock_cf_field_types() ); ?>,
+		postTypes: <?php echo wp_json_encode( array_values( array_map( function ( $pt ) { return array( 'value' => $pt->name, 'label' => $pt->label ); }, $post_types ) ) ); ?>,
+		templates: <?php echo wp_json_encode( array_merge( array( array( 'value' => 'default', 'label' => __( 'デフォルト', 'weblock-custom-fields' ) ) ), array_values( array_map( function ( $file, $name ) { return array( 'value' => $file, 'label' => $name ); }, array_keys( $templates ), $templates ) ) ) ); ?>,
+		roles: <?php echo wp_json_encode( array_values( array_map( function ( $slug, $role ) { return array( 'value' => $slug, 'label' => $role['name'] ); }, array_keys( $roles ), $roles ) ) ); ?>,
+		pages: <?php echo wp_json_encode( array_values( array_map( function ( $page ) { return array( 'value' => (string) $page->ID, 'label' => $page->post_title ); }, $pages ) ) ); ?>,
+		optionsPages: <?php echo wp_json_encode( array_values( array_map( function ( $page ) { return array( 'value' => $page['slug'], 'label' => $page['title'] ); }, weblock_cf_options_pages() ) ) ); ?>,
+		groups: <?php echo wp_json_encode( array_values( array_map( function ( $g ) { return array( 'value' => $g['ID'], 'label' => $g['title'] ); }, $all_groups ) ) ); ?>
+	};
+	</script>
+	<?php
+}
+
+/**
+ * Save field group handler.
+ */
+function weblock_cf_handle_save_group() {
+	if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wbcf_save_group' ) ) {
+		wp_die( esc_html__( '権限がありません。', 'weblock-custom-fields' ) );
+	}
+	$group_id = isset( $_POST['group_id'] ) ? absint( $_POST['group_id'] ) : 0;
+	$fields   = isset( $_POST['fields_json'] ) ? json_decode( wp_unslash( $_POST['fields_json'] ), true ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised in save.
+	$location = isset( $_POST['location_json'] ) ? json_decode( wp_unslash( $_POST['location_json'] ), true ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	$saved_id = weblock_cf_save_group(
+		array(
+			'title'    => isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '',
+			'active'   => ! empty( $_POST['active'] ),
+			'fields'   => is_array( $fields ) ? $fields : array(),
+			'location' => is_array( $location ) ? $location : array(),
+		),
+		$group_id
+	);
+	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-edit&group=' . $saved_id . '&wbcf_notice=saved' ) );
+	exit;
+}
+add_action( 'admin_post_wbcf_save_group', 'weblock_cf_handle_save_group' );
+
+/**
+ * Delete field group handler.
+ */
+function weblock_cf_handle_delete_group() {
+	$group_id = isset( $_GET['group'] ) ? absint( $_GET['group'] ) : 0;
+	if ( ! current_user_can( 'manage_options' ) || ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'wbcf_delete_' . $group_id ) ) {
+		wp_die( esc_html__( '権限がありません。', 'weblock-custom-fields' ) );
+	}
+	wp_delete_post( $group_id, true );
+	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf&wbcf_notice=deleted' ) );
+	exit;
+}
+add_action( 'admin_post_wbcf_delete_group', 'weblock_cf_handle_delete_group' );
+
+/**
+ * Export group as ACF-compatible JSON.
+ */
+function weblock_cf_handle_export_group() {
+	$group_id = isset( $_GET['group'] ) ? absint( $_GET['group'] ) : 0;
+	if ( ! current_user_can( 'manage_options' ) || ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'wbcf_export_' . $group_id ) ) {
+		wp_die( esc_html__( '権限がありません。', 'weblock-custom-fields' ) );
+	}
+	$group = weblock_cf_get_group( $group_id );
+	if ( ! $group ) {
+		wp_die( esc_html__( 'グループが見つかりません。', 'weblock-custom-fields' ) );
+	}
+	$export = array(
+		array(
+			'key'      => $group['key'],
+			'title'    => $group['title'],
+			'fields'   => weblock_cf_export_fields( $group['fields'] ),
+			'location' => $group['location'],
+			'active'   => $group['active'],
+		),
+	);
+	header( 'Content-Type: application/json; charset=utf-8' );
+	header( 'Content-Disposition: attachment; filename="weblock-cf-' . $group_id . '.json"' );
+	echo wp_json_encode( $export, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE );
+	exit;
+}
+add_action( 'admin_post_wbcf_export_group', 'weblock_cf_handle_export_group' );
+
+/**
+ * Convert fields to ACF JSON shape.
+ *
+ * @param array $fields Fields.
+ * @return array
+ */
+function weblock_cf_export_fields( $fields ) {
+	$out = array();
+	foreach ( (array) $fields as $field ) {
+		$item = array(
+			'key'           => $field['key'],
+			'label'         => $field['label'],
+			'name'          => $field['name'],
+			'type'          => $field['type'],
+			'required'      => ! empty( $field['required'] ) ? 1 : 0,
+			'instructions'  => $field['instructions'],
+			'default_value' => $field['default'],
+			'placeholder'   => $field['placeholder'],
+			'choices'       => weblock_cf_parse_choices( $field['choices'] ),
+		);
+		if ( ! empty( $field['sub_fields'] ) ) {
+			$item['sub_fields'] = weblock_cf_export_fields( $field['sub_fields'] );
+		}
+		if ( ! empty( $field['layouts'] ) ) {
+			$item['layouts'] = array();
+			foreach ( $field['layouts'] as $layout ) {
+				$item['layouts'][] = array(
+					'key'        => $layout['key'],
+					'name'       => $layout['name'],
+					'label'      => $layout['label'],
+					'sub_fields' => weblock_cf_export_fields( $layout['sub_fields'] ),
+				);
+			}
+		}
+		$out[] = $item;
+	}
+	return $out;
+}
+
+/**
+ * Add options page handler.
+ */
+function weblock_cf_handle_add_options_page() {
+	if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wbcf_add_options_page' ) ) {
+		wp_die( esc_html__( '権限がありません。', 'weblock-custom-fields' ) );
+	}
+	$title = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
+	$slug  = isset( $_POST['slug'] ) ? sanitize_title( wp_unslash( $_POST['slug'] ) ) : '';
+	$cap   = isset( $_POST['capability'] ) ? sanitize_key( wp_unslash( $_POST['capability'] ) ) : 'manage_options';
+	if ( '' === $title || '' === $slug ) {
+		wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf&wbcf_error=' . rawurlencode( __( 'タイトルとスラッグを入力してください。', 'weblock-custom-fields' ) ) ) );
+		exit;
+	}
+	$pages = weblock_cf_options_pages();
+	foreach ( $pages as $page ) {
+		if ( $page['slug'] === $slug ) {
+			wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf&wbcf_error=' . rawurlencode( __( 'そのスラッグは使用中です。', 'weblock-custom-fields' ) ) ) );
+			exit;
+		}
+	}
+	$pages[] = array(
+		'slug'       => $slug,
+		'title'      => $title,
+		'menu_title' => $title,
+		'capability' => in_array( $cap, array( 'manage_options', 'edit_posts' ), true ) ? $cap : 'manage_options',
+	);
+	update_option( 'wbcf_options_pages', $pages );
+	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf&wbcf_notice=saved' ) );
+	exit;
+}
+add_action( 'admin_post_wbcf_add_options_page', 'weblock_cf_handle_add_options_page' );
+
+/**
+ * Delete options page handler.
+ */
+function weblock_cf_handle_delete_options_page() {
+	if ( ! current_user_can( 'manage_options' ) || ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'wbcf_delete_options_page' ) ) {
+		wp_die( esc_html__( '権限がありません。', 'weblock-custom-fields' ) );
+	}
+	$slug  = isset( $_GET['slug'] ) ? sanitize_title( wp_unslash( $_GET['slug'] ) ) : '';
+	$pages = array_values(
+		array_filter(
+			weblock_cf_options_pages(),
+			function ( $page ) use ( $slug ) {
+				return $page['slug'] !== $slug;
+			}
+		)
+	);
+	update_option( 'wbcf_options_pages', $pages );
+	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf&wbcf_notice=deleted' ) );
+	exit;
+}
+add_action( 'admin_post_wbcf_delete_options_page', 'weblock_cf_handle_delete_options_page' );
+
+/**
+ * Render an options page (assigned groups' fields).
+ */
+function weblock_cf_options_page_render() {
+	$screen_slug = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$slug        = preg_replace( '/^wbcf-/', '', $screen_slug );
+	$page        = null;
+	foreach ( weblock_cf_options_pages() as $candidate ) {
+		if ( $candidate['slug'] === $slug ) {
+			$page = $candidate;
+			break;
+		}
+	}
+	if ( ! $page || ! current_user_can( $page['capability'] ) ) {
+		return;
+	}
+	$groups = weblock_cf_groups_for_context( array( 'options_page' => $slug ) );
+	?>
+	<div class="wrap wbcf-admin">
+		<h1><?php echo esc_html( $page['title'] ); ?></h1>
+		<?php weblock_cf_notice(); ?>
+		<?php if ( ! $groups ) : ?>
+			<p><?php esc_html_e( 'このオプションページに割り当てられたフィールドグループがありません。フィールドグループの表示条件で「オプションページ」を指定してください。', 'weblock-custom-fields' ); ?></p>
+		<?php endif; ?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<?php wp_nonce_field( 'wbcf_save_options_' . $slug ); ?>
+			<input type="hidden" name="action" value="wbcf_save_options">
+			<input type="hidden" name="options_slug" value="<?php echo esc_attr( $slug ); ?>">
+			<?php foreach ( $groups as $group ) : ?>
+				<div class="wbcf-options-group">
+					<h2><?php echo esc_html( $group['title'] ); ?></h2>
+					<input type="hidden" name="wbcf_groups[]" value="<?php echo esc_attr( $group['ID'] ); ?>">
+					<?php
+					$values = array();
+					foreach ( $group['fields'] as $field ) {
+						$values[ $field['name'] ] = weblock_cf_raw_value( $field['name'], 'option' );
+					}
+					weblock_cf_render_tabs_nav( $group['fields'] );
+					weblock_cf_render_fields( $group['fields'], $values, 'wbcf_' . $group['ID'] );
+					?>
+				</div>
+			<?php endforeach; ?>
+			<?php if ( $groups ) : ?>
+				<?php submit_button( __( '保存', 'weblock-custom-fields' ) ); ?>
+			<?php endif; ?>
+		</form>
+	</div>
+	<?php
+}
+
+/**
+ * Save options page values.
+ */
+function weblock_cf_handle_save_options() {
+	$slug = isset( $_POST['options_slug'] ) ? sanitize_title( wp_unslash( $_POST['options_slug'] ) ) : '';
+	$page = null;
+	foreach ( weblock_cf_options_pages() as $candidate ) {
+		if ( $candidate['slug'] === $slug ) {
+			$page = $candidate;
+			break;
+		}
+	}
+	if ( ! $page || ! current_user_can( $page['capability'] ) || ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wbcf_save_options_' . $slug ) ) {
+		wp_die( esc_html__( '権限がありません。', 'weblock-custom-fields' ) );
+	}
+	$group_ids = isset( $_POST['wbcf_groups'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['wbcf_groups'] ) ) : array();
+	foreach ( $group_ids as $group_id ) {
+		$group = weblock_cf_get_group( $group_id );
+		if ( ! $group ) {
+			continue;
+		}
+		$submitted = isset( $_POST[ 'wbcf_' . $group_id ] ) && is_array( $_POST[ 'wbcf_' . $group_id ] )
+			? wp_unslash( $_POST[ 'wbcf_' . $group_id ] ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised per field.
+			: array();
+		foreach ( $group['fields'] as $field ) {
+			if ( in_array( $field['type'], array( 'tab', 'message' ), true ) ) {
+				continue;
+			}
+			$raw = isset( $submitted[ $field['name'] ] ) ? $submitted[ $field['name'] ] : null;
+			weblock_cf_store_value( $field, weblock_cf_sanitize_value( $field, $raw ), 'option' );
+		}
+	}
+	wp_safe_redirect( admin_url( 'admin.php?page=wbcf-' . $slug . '&wbcf_notice=saved' ) );
+	exit;
+}
+add_action( 'admin_post_wbcf_save_options', 'weblock_cf_handle_save_options' );

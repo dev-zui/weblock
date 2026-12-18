@@ -1,0 +1,56 @@
+/* WeBlock XML Sitemap — HTML sitemap */
+.wbsm {
+	--wbsm-accent: #c80100;
+}
+.wbsm__group {
+	margin: 0 0 32px;
+}
+.wbsm__title {
+	margin: 0 0 12px;
+	padding: 0 0 8px;
+	border-bottom: 2px solid var(--wbsm-accent);
+	font-size: 20px;
+	line-height: 1.4;
+}
+.wbsm__title a {
+	color: inherit;
+	text-decoration: none;
+}
+.wbsm__title a:hover {
+	color: var(--wbsm-accent);
+}
+.wbsm__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.wbsm__list li {
+	padding: 6px 0 6px 16px;
+	border-bottom: 1px solid #eee;
+	position: relative;
+}
+.wbsm__list li::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 16px;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--wbsm-accent);
+}
+.wbsm__list a {
+	color: inherit;
+	text-decoration: none;
+}
+.wbsm__list a:hover {
+	color: var(--wbsm-accent);
+	text-decoration: underline;
+}
+.wbsm__list time {
+	margin-left: 8px;
+	color: #6b7280;
+	font-size: 13px;
+}
+
+input, select, textarea { font-size: max(16px, 1em); }

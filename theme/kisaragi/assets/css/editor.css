@@ -1,0 +1,471 @@
+/* KISARAGI editor styles.
+   style.css もエディタキャンバスに読み込まれるため、ここでは
+   「エディタ特有のラッパー構造」とフロント表示のズレだけを補正する。
+
+   ズレの主因（v1.5.2で修正）:
+   - 旧CSSは全ての .wp-block に max-width:コンテンツ幅 を掛けていたため、
+     alignfull のヒーロー／セクションまで800pxに潰れ、margin auto も
+     無かったので左に寄って見えた。セクション内のインナーブロック
+     （カラム・記事リスト等）も同様に800px上限＋左寄せになっていた。
+   - data-align はブロック要素ではなくラッパー側に付く場合があるため、
+     .wp-block[data-align="full"] という指定では効かなかった。
+   対策: 幅制限はルート直下のブロックだけに掛け、インナーブロックは
+   フロント同様に親いっぱいに広げる。align wide/full はラッパー／
+   本体どちらの構造でも効くよう両方に指定する。 */
+
+/* ---- キャンバス土台 ---- */
+.editor-styles-wrapper{
+  font-family:var(--ksg-font-body);
+  font-size:var(--ksg-font-size);
+  line-height:var(--ksg-line-height);
+  color:var(--ksg-text);
+  background:var(--ksg-bg);
+}
+.editor-styles-wrapper h1,.editor-styles-wrapper h2,.editor-styles-wrapper h3,
+.editor-styles-wrapper h4,.editor-styles-wrapper h5,.editor-styles-wrapper h6{
+  font-family:var(--ksg-font-heading);
+  font-weight:var(--ksg-heading-weight);
+  color:var(--ksg-sub);
+  line-height:1.45;
+}
+.editor-styles-wrapper a{color:var(--ksg-link)}
+
+/* ---- ブロック幅・中央寄せ（フロントと揃える） ---- */
+.editor-styles-wrapper .is-root-container > .wp-block{
+  max-width:var(--ksg-content-width);
+  width:calc(100% - 40px);
+  margin-left:auto;
+  margin-right:auto;
+}
+.editor-styles-wrapper .wp-block .wp-block{
+  max-width:none;
+  width:auto;
+  margin-left:0;
+  margin-right:0;
+}
+.editor-styles-wrapper .is-root-container > [data-align="wide"],
+.editor-styles-wrapper .is-root-container > .wp-block.alignwide{
+  max-width:var(--ksg-wide-width);
+  width:calc(100% - 40px);
+  margin-left:auto;
+  margin-right:auto;
+}
+.editor-styles-wrapper .is-root-container > [data-align="full"],
+.editor-styles-wrapper .is-root-container > .wp-block.alignfull{
+  max-width:none;
+  width:100%;
+  margin-left:0;
+  margin-right:0;
+}
+.editor-styles-wrapper [data-align="wide"] > .wp-block,
+.editor-styles-wrapper [data-align="full"] > .wp-block{
+  max-width:none;
+  width:100%;
+  margin-left:0;
+  margin-right:0;
+}
+.editor-styles-wrapper .alignwide,
+.editor-styles-wrapper .alignfull{transform:none}
+.editor-styles-wrapper .wp-block .wp-block.alignwide{
+  width:100%;
+  max-width:var(--ksg-wide-width);
+  margin-left:auto;
+  margin-right:auto;
+}
+.editor-styles-wrapper .wp-block .wp-block.alignfull{
+  width:100%;
+  max-width:none;
+  margin-left:0;
+  margin-right:0;
+}
+.editor-styles-wrapper .aligncenter{margin-left:auto;margin-right:auto}
+.editor-styles-wrapper .block-editor-inner-blocks,
+.editor-styles-wrapper .block-editor-block-list__layout{
+  width:100%;
+  max-width:none;
+}
+
+/* ---- ヒーロー／セクション／フルワイドのインナー中央寄せ ---- */
+.editor-styles-wrapper .ksg-hero__inner,
+.editor-styles-wrapper .ksg-section__inner,
+.editor-styles-wrapper .ksg-fullwidth__inner{
+  width:min(var(--ksg-wide-width),100% - 40px);
+  margin-left:auto;
+  margin-right:auto;
+}
+.editor-styles-wrapper .ksg-section__head{text-align:center}
+.editor-styles-wrapper .ksg-section__title{display:inline-block}
+.editor-styles-wrapper .ksg-hero.align-center .ksg-hero__inner{text-align:center}
+.editor-styles-wrapper .ksg-hero.align-center .ksg-hero__sub{margin-left:auto;margin-right:auto}
+.editor-styles-wrapper .ksg-hero.align-center .ksg-hero__buttons{justify-content:center}
+/* 記事モードのSSRプレビューでは全体クリック用リンクを無効化する */
+.editor-styles-wrapper .ksg-hero__stretched{display:none}
+.editor-styles-wrapper .ksg-hero.is-article .ksg-hero__inner{pointer-events:auto}
+
+/* ---- ブロック間マージン（フロントの余白に合わせる） ---- */
+.editor-styles-wrapper .is-root-container > .wp-block:first-child{margin-top:0}
+.editor-styles-wrapper .wp-block[data-type="core/paragraph"]{margin-top:0;margin-bottom:1.2em}
+.editor-styles-wrapper .wp-block[data-type="core/heading"]{margin-top:1.6em;margin-bottom:.7em}
+.editor-styles-wrapper .wp-block[data-type="core/list"]{margin-top:0;margin-bottom:1.2em}
+.editor-styles-wrapper .wp-block[data-type="core/quote"]{margin-top:1.5em;margin-bottom:1.5em}
+.editor-styles-wrapper .wp-block[data-type="core/table"]{margin-top:0;margin-bottom:1.5em}
+.editor-styles-wrapper .wp-block[data-type="core/separator"]{margin-top:2.5em;margin-bottom:2.5em}
+.editor-styles-wrapper .wp-block[data-type="core/image"],
+.editor-styles-wrapper .wp-block[data-type="core/gallery"],
+.editor-styles-wrapper .wp-block[data-type="core/buttons"],
+.editor-styles-wrapper .wp-block[data-type="core/columns"],
+.editor-styles-wrapper .wp-block[data-type="core/group"],
+.editor-styles-wrapper .wp-block[data-type="core/cover"]{margin-top:0;margin-bottom:1.2em}
+.editor-styles-wrapper .ksg-hero,
+.editor-styles-wrapper .ksg-section,
+.editor-styles-wrapper .ksg-fullwidth{margin-top:0;margin-bottom:0}
+.editor-styles-wrapper .ksg-box,
+.editor-styles-wrapper .ksg-step,
+.editor-styles-wrapper .ksg-balloon,
+.editor-styles-wrapper .ksg-accordion,
+.editor-styles-wrapper .ksg-tabs,
+.editor-styles-wrapper .ksg-banner-link,
+.editor-styles-wrapper .ksg-rich-columns,
+.editor-styles-wrapper .ksg-rss,
+.editor-styles-wrapper .ksg-restricted,
+.editor-styles-wrapper .ksg-ab-test,
+.editor-styles-wrapper .ksg-slider,
+.editor-styles-wrapper .ksg-post-tabs{margin-top:1.8em;margin-bottom:1.8em}
+.editor-styles-wrapper .ksg-cta-block,
+.editor-styles-wrapper .ksg-review,
+.editor-styles-wrapper .ksg-profile-block,
+.editor-styles-wrapper .ksg-ad-tag{margin-top:2em;margin-bottom:2em}
+.editor-styles-wrapper .ksg-faq{margin-top:0;margin-bottom:0}
+.editor-styles-wrapper .ksg-section__inner .block-editor-block-list__layout > .wp-block:first-child,
+.editor-styles-wrapper .ksg-fullwidth__inner .block-editor-block-list__layout > .wp-block:first-child{margin-top:0}
+.editor-styles-wrapper .ksg-section__inner .block-editor-block-list__layout > .wp-block:last-child,
+.editor-styles-wrapper .ksg-fullwidth__inner .block-editor-block-list__layout > .wp-block:last-child{margin-bottom:0}
+
+/* ---- コアブロックの見え方 ---- */
+.editor-styles-wrapper .wp-block-columns{gap:32px}
+.editor-styles-wrapper .wp-block-column{min-width:0}
+.editor-styles-wrapper .wp-block-buttons{gap:14px}
+.editor-styles-wrapper .wp-block-buttons.is-content-justification-center{justify-content:center}
+.editor-styles-wrapper .wp-block-cover{border-radius:var(--ksg-radius)}
+.editor-styles-wrapper .wp-block-cover.alignfull,
+.editor-styles-wrapper .wp-block-group.alignfull{border-radius:0}
+.editor-styles-wrapper img{max-width:100%;height:auto}
+
+/* ---- 記事リスト／スライダー（ServerSideRenderプレビュー） ---- */
+@media (min-width:782px){
+  .editor-styles-wrapper .ksg-posts--cols-3{grid-template-columns:repeat(3,1fr)}
+  .editor-styles-wrapper .ksg-posts--cols-2{grid-template-columns:repeat(2,1fr)}
+  .editor-styles-wrapper .ksg-posts--thumb-large{grid-template-columns:repeat(3,1fr)}
+  .editor-styles-wrapper .ksg-rss--card .ksg-rss__list{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.editor-styles-wrapper .ksg-dynamic-block{width:100%}
+.editor-styles-wrapper .ksg-card{height:100%}
+.editor-styles-wrapper .ksg-slider__viewport{overflow:hidden}
+
+/* ---- アコーディオン／タブ ---- */
+.editor-styles-wrapper .ksg-accordion__item{border-bottom:1px solid var(--ksg-line)}
+.editor-styles-wrapper .ksg-accordion__item:last-child{border-bottom:none}
+.editor-styles-wrapper .ksg-accordion__title{padding:18px 48px 18px 22px;font-weight:700}
+.editor-styles-wrapper .ksg-accordion__body{padding:2px 22px 20px}
+.editor-styles-wrapper .ksg-tabs .ksg-tab-item{border:1px dashed var(--ksg-line);border-radius:var(--ksg-radius);padding:18px 22px;margin-bottom:14px}
+.editor-styles-wrapper .ksg-tab-item__title{margin-top:0}
+
+/* ---- バナーリンク ---- */
+.editor-styles-wrapper .ksg-banner-link__title,
+.editor-styles-wrapper .ksg-banner-link__text,
+.editor-styles-wrapper .ksg-banner-link__more{display:block}
+
+/* ---- リッチカラム ---- */
+.editor-styles-wrapper .ksg-rich-columns{display:grid;grid-template-columns:repeat(var(--ksg-rc-pc,3),minmax(0,1fr));gap:var(--ksg-rc-gap,24px)}
+.editor-styles-wrapper .ksg-rich-columns>.block-editor-inner-blocks{grid-column:1/-1}
+.editor-styles-wrapper .ksg-rich-columns .block-editor-block-list__layout{display:grid;grid-template-columns:repeat(var(--ksg-rc-pc,3),minmax(0,1fr));gap:var(--ksg-rc-gap,24px)}
+.editor-styles-wrapper .ksg-rich-columns.is-ratio-2-1 .block-editor-block-list__layout{grid-template-columns:2fr 1fr}
+.editor-styles-wrapper .ksg-rich-columns.is-ratio-1-2 .block-editor-block-list__layout{grid-template-columns:1fr 2fr}
+.editor-styles-wrapper .ksg-rich-columns.is-ratio-3-1 .block-editor-block-list__layout{grid-template-columns:3fr 1fr}
+.editor-styles-wrapper .ksg-rich-columns.is-ratio-1-3 .block-editor-block-list__layout{grid-template-columns:1fr 3fr}
+.editor-styles-wrapper .ksg-rich-columns.is-ratio-2-1-1 .block-editor-block-list__layout{grid-template-columns:2fr 1fr 1fr}
+.editor-styles-wrapper .ksg-rich-columns.is-ratio-1-2-1 .block-editor-block-list__layout{grid-template-columns:1fr 2fr 1fr}
+.editor-styles-wrapper .ksg-rich-columns.is-ratio-1-1-2 .block-editor-block-list__layout{grid-template-columns:1fr 1fr 2fr}
+.editor-styles-wrapper .ksg-rich-column{min-width:0}
+.editor-styles-wrapper .ksg-rich-column.has-text-color h1:not(.has-text-color),.editor-styles-wrapper .ksg-rich-column.has-text-color h2:not(.has-text-color),.editor-styles-wrapper .ksg-rich-column.has-text-color h3:not(.has-text-color),.editor-styles-wrapper .ksg-rich-column.has-text-color h4:not(.has-text-color),.editor-styles-wrapper .ksg-rich-column.has-text-color h5:not(.has-text-color),.editor-styles-wrapper .ksg-rich-column.has-text-color h6:not(.has-text-color),.editor-styles-wrapper .ksg-rich-column.has-text-color a:not(.has-text-color){color:inherit}
+
+/* ---- 編集用プレースホルダ／注記 ---- */
+.ksg-editor-note{border:1px dashed #c9c9c9;border-radius:8px;padding:18px 22px;color:#6b7280;font-size:.9em;text-align:center;background:#fafafa}
+.ksg-editor-placeholder{border:1px dashed #c9c9c9;border-radius:8px;padding:22px 26px;background:#fafafa;color:#444}
+.ksg-editor-placeholder__title{font-weight:800;font-size:1.02em;margin-bottom:6px;color:#111}
+.ksg-editor-placeholder__note{margin:0 0 12px;color:#6b7280;font-size:.9em}
+.ksg-editor-placeholder__list{margin:0;padding-left:1.3em;font-size:.92em;line-height:1.8}
+.editor-styles-wrapper .ksg-ab-test--editor{border:1px dashed var(--ksg-main);border-radius:var(--ksg-radius);padding:18px}
+.editor-styles-wrapper .ksg-ab-test__note{font-size:.85em;font-weight:700;color:var(--ksg-main);margin:0 0 14px}
+.editor-styles-wrapper .ksg-ab-item--editor{border:1px dashed var(--ksg-line);border-radius:var(--ksg-radius);padding:14px 18px;margin-bottom:14px}
+.editor-styles-wrapper .ksg-ab-item__label{font-size:.82em;font-weight:800;color:var(--ksg-muted);margin:0 0 10px}
+.editor-styles-wrapper .ksg-restricted--editor{border:1px dashed var(--ksg-main);border-radius:var(--ksg-radius);padding:18px}
+.editor-styles-wrapper .ksg-restricted__note{font-size:.85em;font-weight:700;color:var(--ksg-main);margin:0 0 14px}
+
+/* ---- v1.5.3: フロントとの残存ズレ補正 ----
+   主因は詳細度。editor.css の汎用指定（h1〜h6 の色、a の色）は
+   .editor-styles-wrapper 付きで style.css のコンポーネント指定
+   （.ksg-hero__title{color:inherit}、.ksg-card__title a 等）より
+   強く効いてしまい、ヒーロータイトルが黒地に黒文字になったり、
+   カード／お知らせのタイトルリンクが赤くなったりしていた。
+   コンポーネント側を明示的にフロントの値へ戻す。 */
+
+/* ヒーロー／暗色・メイン色セクション／フルワイド／CTA内の見出しは
+   親の文字色を継承する（フロントと同じ）。 */
+.editor-styles-wrapper .ksg-hero h1,
+.editor-styles-wrapper .ksg-hero h2,
+.editor-styles-wrapper .ksg-hero h3,
+.editor-styles-wrapper .ksg-hero h4,
+.editor-styles-wrapper .ksg-hero h5,
+.editor-styles-wrapper .ksg-hero h6,
+.editor-styles-wrapper .ksg-hero .ksg-hero__title,
+.editor-styles-wrapper .ksg-section.is-bg-dark h1,
+.editor-styles-wrapper .ksg-section.is-bg-dark h2,
+.editor-styles-wrapper .ksg-section.is-bg-dark h3,
+.editor-styles-wrapper .ksg-section.is-bg-dark h4,
+.editor-styles-wrapper .ksg-section.is-bg-main h1,
+.editor-styles-wrapper .ksg-section.is-bg-main h2,
+.editor-styles-wrapper .ksg-section.is-bg-main h3,
+.editor-styles-wrapper .ksg-fullwidth h1,
+.editor-styles-wrapper .ksg-fullwidth h2,
+.editor-styles-wrapper .ksg-fullwidth h3,
+.editor-styles-wrapper .ksg-fullwidth h4,
+.editor-styles-wrapper .ksg-fullwidth h5,
+.editor-styles-wrapper .ksg-fullwidth h6,
+.editor-styles-wrapper .ksg-cta-block.is-dark .ksg-cta-block__title,
+.editor-styles-wrapper .ksg-cta-block.is-main .ksg-cta-block__title{color:inherit}
+
+/* カード／リスト内タイトルに見出し装飾（左ボーダー等）を付けない。
+   動的CSS側でも :not(.ksg-card__title) で除外済みだが、二重に担保。 */
+.editor-styles-wrapper .ksg-card h2.ksg-card__title,
+.editor-styles-wrapper .ksg-card h3.ksg-card__title{
+  border:none;background:none;padding-left:0;padding-bottom:0;
+  color:var(--ksg-sub);
+}
+.editor-styles-wrapper .ksg-card h2.ksg-card__title::after,
+.editor-styles-wrapper .ksg-card h3.ksg-card__title::after{content:none}
+
+/* コンポーネント内リンク色をフロントの値に戻す（汎用 a 色の上書き回避）。 */
+.editor-styles-wrapper .ksg-card__title a{color:var(--ksg-sub)}
+.editor-styles-wrapper .ksg-card__cat{color:var(--ksg-main)}
+.editor-styles-wrapper .ksg-card__news-cat{color:#fff}
+.editor-styles-wrapper .ksg-news-list a{color:var(--ksg-text)}
+.editor-styles-wrapper .ksg-news-list__cat{color:var(--ksg-main)}
+.editor-styles-wrapper .ksg-ranking__title a{color:var(--ksg-text)}
+.editor-styles-wrapper a.ksg-pickup-banner__item{color:#fff}
+.editor-styles-wrapper a.ksg-banner-link{color:var(--ksg-text)}
+.editor-styles-wrapper a.ksg-btn{color:var(--ksg-btn-text,#fff)}
+.editor-styles-wrapper a.ksg-btn--outline{color:var(--ksg-main)}
+.editor-styles-wrapper a.ksg-btn--outline-white{color:#fff}
+.editor-styles-wrapper a.ksg-btn--white{color:#111}
+.editor-styles-wrapper a.ksg-btn--sub{color:#fff}
+.editor-styles-wrapper .ksg-cta-block.is-dark a.ksg-btn,
+.editor-styles-wrapper .ksg-cta-block.is-main a.ksg-btn{color:#111}
+.editor-styles-wrapper .ksg-profile-block .ksg-sns a{color:inherit}
+.editor-styles-wrapper .ksg-slider__arrow{color:var(--ksg-sub)}
+
+/* セクション背景色をエディタでも確実に表示する。
+   ServerSideRender プレビューのラッパーが白背景で覆わないよう透明化。 */
+.editor-styles-wrapper .ksg-section.is-bg-gray{background:var(--ksg-gray)}
+.editor-styles-wrapper .ksg-section.is-bg-dark{background:var(--ksg-sub);color:#f5f5f5}
+.editor-styles-wrapper .ksg-section.is-bg-main{background:var(--ksg-main);color:#fff}
+.editor-styles-wrapper .ksg-dynamic-block,
+.editor-styles-wrapper .ksg-posts,
+.editor-styles-wrapper .ksg-post-tabs,
+.editor-styles-wrapper .ksg-slider,
+.editor-styles-wrapper .ksg-news-list{background:transparent}
+
+/* タブ付き記事リスト: 先頭パネルのみ表示（タブ中央寄せは style.css 側で
+   フロント／エディタ共通に指定済み）。
+   （ServerSideRender は Disabled ラッパー内のためタブのクリック切替は
+   できない。見た目と高さをフロントに合わせる。） */
+.editor-styles-wrapper .ksg-post-tabs__panel[data-ksg-post-panel]:not([data-ksg-post-panel="0"]){display:none}
+
+/* 人気順リストの順位バッジは style.css 側（.ksg-posts--popular）で
+   フロント／エディタ共通に指定しているため、ここには置かない（二重表示防止）。 */
+
+/* スライダーのドット（エディタ用静的表示。spanでも崩れないように）。 */
+.editor-styles-wrapper .ksg-slider__dot{display:block;flex-shrink:0}
+
+/* ---- ランキングデザイン（v1.7.0） ----
+   デザイン本体は style.css 側でフロント／エディタ共通。
+   ここではキャンバス幅（サイドバー分狭い）でもデスクトップ相当の
+   グリッドになるよう補正し、ダーク型の文字色を汎用指定から守る。 */
+@media (min-width:782px){
+  .editor-styles-wrapper .ksg-posts.ksg-rank--podium,
+  .editor-styles-wrapper .ksg-posts.ksg-rank-feature--large:not(.ksg-rank--podium){grid-template-columns:repeat(6,1fr)}
+  .editor-styles-wrapper .ksg-posts.ksg-rank--podium>.ksg-card,
+  .editor-styles-wrapper .ksg-posts.ksg-rank-feature--large:not(.ksg-rank--podium)>.ksg-card{grid-column:span 2}
+  .editor-styles-wrapper .ksg-posts.ksg-rank--podium.ksg-rank-feature--large>.ksg-card--rank-1,
+  .editor-styles-wrapper .ksg-posts.ksg-rank-feature--large:not(.ksg-rank--podium)>.ksg-card--rank-1{grid-column:span 3;grid-row:span 2}
+  .editor-styles-wrapper .ksg-posts.ksg-rank--podium.ksg-rank-feature--large>.ksg-card--rank-2,
+  .editor-styles-wrapper .ksg-posts.ksg-rank--podium.ksg-rank-feature--large>.ksg-card--rank-3,
+  .editor-styles-wrapper .ksg-posts.ksg-rank-feature--large:not(.ksg-rank--podium)>.ksg-card--rank-2,
+  .editor-styles-wrapper .ksg-posts.ksg-rank-feature--large:not(.ksg-rank--podium)>.ksg-card--rank-3{grid-column:span 3}
+  /* ビューポート幅で効くタブレット用レイアウトがキャンバスに漏れないよう、
+     表彰台のデスクトップ形（先頭2行均等・2/3位横型）を明示する */
+  .editor-styles-wrapper .ksg-posts.ksg-rank--podium.ksg-rank-feature--large,
+  .editor-styles-wrapper .ksg-posts.ksg-rank-feature--large:not(.ksg-rank--podium){grid-template-rows:repeat(2,minmax(0,1fr));gap:28px}
+  .editor-styles-wrapper .ksg-posts.ksg-rank--podium.ksg-rank-feature--large>.ksg-card--rank-2,
+  .editor-styles-wrapper .ksg-posts.ksg-rank--podium.ksg-rank-feature--large>.ksg-card--rank-3{display:grid;grid-template-columns:64fr 36fr;column-gap:20px;align-items:center;align-content:center;padding:20px;container-type:inline-size}
+  .editor-styles-wrapper .ksg-posts.ksg-rank--podium.ksg-rank-feature--large>.ksg-card--rank-2 .ksg-card__thumb,
+  .editor-styles-wrapper .ksg-posts.ksg-rank--podium.ksg-rank-feature--large>.ksg-card--rank-3 .ksg-card__thumb{grid-area:1/1;width:100%;aspect-ratio:var(--ksg-thumb-ratio);align-self:center;border-radius:calc(var(--ksg-radius) - 2px)}
+  .editor-styles-wrapper .ksg-posts.ksg-rank--podium.ksg-rank-feature--large>.ksg-card--rank-2 .ksg-rank-badge,
+  .editor-styles-wrapper .ksg-posts.ksg-rank--podium.ksg-rank-feature--large>.ksg-card--rank-3 .ksg-rank-badge{position:relative;top:auto;left:auto;grid-area:1/1;align-self:start;justify-self:start;margin:10px;z-index:2}
+  .editor-styles-wrapper .ksg-posts.ksg-rank--podium.ksg-rank-feature--large>.ksg-card--rank-2 .ksg-card__body,
+  .editor-styles-wrapper .ksg-posts.ksg-rank--podium.ksg-rank-feature--large>.ksg-card--rank-3 .ksg-card__body{grid-area:1/2;aspect-ratio:calc(var(--ksg-thumb-ratio-w) * 36 / (var(--ksg-thumb-ratio-h) * 64)) / 1;min-height:0;padding:0}
+  .editor-styles-wrapper .ksg-posts.ksg-rank-feature--medium{grid-template-columns:repeat(3,1fr)}
+  .editor-styles-wrapper .ksg-posts.ksg-rank-feature--medium>.ksg-card--rank-1{grid-column:span 2}
+  .editor-styles-wrapper .ksg-posts.ksg-rank--bar{grid-template-columns:1fr}
+  .editor-styles-wrapper .ksg-posts.ksg-rank--editorial{grid-template-columns:1fr}
+}
+.editor-styles-wrapper .ksg-rank--dark .ksg-card__title a{color:#fff}
+.editor-styles-wrapper .ksg-rank--dark .ksg-card__cat{color:#d4af37}
+.editor-styles-wrapper .ksg-rank--magazine .ksg-card__cat{color:var(--ksg-main)}
+.editor-styles-wrapper .ksg-rank--editorial .ksg-card__cat{color:#222}
+.editor-styles-wrapper .ksg-rank--editorial .ksg-card__title a{color:var(--ksg-sub)}
+
+/* ---- LP・公式サイト向けブロック（v1.8.0） ----
+   デザイン本体は style.css 側でフロント／エディタ共通。
+   ここでは InnerBlocks ラッパー構造と、汎用指定（h2/a の色）からの
+   コンポーネント保護だけを補正する。 */
+.editor-styles-wrapper .ksg-media-text,
+.editor-styles-wrapper .ksg-feature-grid,
+.editor-styles-wrapper .ksg-check-list,
+.editor-styles-wrapper .ksg-stats,
+.editor-styles-wrapper .ksg-pricing,
+.editor-styles-wrapper .ksg-voice-card,
+.editor-styles-wrapper .ksg-timeline,
+.editor-styles-wrapper .ksg-card-link,
+.editor-styles-wrapper .ksg-menu-list{margin-top:2em;margin-bottom:2em}
+.editor-styles-wrapper .ksg-media-text.is-bg-gray,
+.editor-styles-wrapper .ksg-media-text.is-bg-dark{margin-top:0;margin-bottom:0}
+.editor-styles-wrapper .ksg-section.is-bg-gradient{background:linear-gradient(180deg,#fff 0%,var(--ksg-gray) 58%,color-mix(in srgb,var(--ksg-main) 7%,#fff) 100%)}
+.editor-styles-wrapper .ksg-section.is-heading-left .ksg-section__head{text-align:left}
+.editor-styles-wrapper .ksg-hero.is-bg-gradient{background:radial-gradient(circle at 88% 8%,color-mix(in srgb,var(--ksg-main) 52%,transparent),transparent 48%),linear-gradient(135deg,#141414 0%,#262626 54%,color-mix(in srgb,var(--ksg-main) 62%,#141414) 125%)}
+.editor-styles-wrapper .ksg-hero__inner--split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;align-items:center}
+.editor-styles-wrapper .ksg-media-text.is-bg-dark .ksg-media-text__title,
+.editor-styles-wrapper .ksg-section.is-bg-dark .ksg-feature-item__title,
+.editor-styles-wrapper .ksg-section.is-bg-dark .ksg-check-list__title,
+.editor-styles-wrapper .ksg-section.is-bg-dark .ksg-voice-card__name,
+.editor-styles-wrapper .ksg-section.is-bg-dark .ksg-timeline-item__title,
+.editor-styles-wrapper .ksg-section.is-bg-dark .ksg-menu-item__name{color:#fff}
+.editor-styles-wrapper .ksg-pricing-item.is-highlight .ksg-pricing-item__name,
+.editor-styles-wrapper .ksg-pricing-item.is-highlight .ksg-pricing-item__price{color:#fff}
+.editor-styles-wrapper a.ksg-card-link{color:var(--ksg-text)}
+.editor-styles-wrapper a.ksg-feature-item{color:var(--ksg-text)}
+.editor-styles-wrapper .ksg-section.is-bg-dark a.ksg-feature-item{color:#f5f5f5}
+.editor-styles-wrapper a.ksg-btn--primary{color:#fff}
+.editor-styles-wrapper .ksg-cta-block.is-dark a.ksg-btn--primary,
+.editor-styles-wrapper .ksg-cta-block.is-main a.ksg-btn--primary,
+.editor-styles-wrapper .ksg-cta-block.is-style-banner a.ksg-btn--primary{color:#111}
+/* 親グリッド系: InnerBlocks ラッパーを透過してフロントと同じ格子にする */
+.editor-styles-wrapper .ksg-feature-grid>.block-editor-inner-blocks,
+.editor-styles-wrapper .ksg-stats>.block-editor-inner-blocks,
+.editor-styles-wrapper .ksg-pricing>.block-editor-inner-blocks,
+.editor-styles-wrapper .ksg-menu-list>.block-editor-inner-blocks{grid-column:1/-1}
+.editor-styles-wrapper .ksg-feature-grid .block-editor-block-list__layout,
+.editor-styles-wrapper .ksg-stats .block-editor-block-list__layout,
+.editor-styles-wrapper .ksg-pricing .block-editor-block-list__layout,
+.editor-styles-wrapper .ksg-menu-list .block-editor-block-list__layout{display:grid;gap:24px}
+.editor-styles-wrapper .ksg-feature-grid.is-cols-2 .block-editor-block-list__layout{grid-template-columns:repeat(2,minmax(0,1fr))}
+.editor-styles-wrapper .ksg-feature-grid.is-cols-3 .block-editor-block-list__layout{grid-template-columns:repeat(3,minmax(0,1fr))}
+.editor-styles-wrapper .ksg-feature-grid.is-cols-4 .block-editor-block-list__layout{grid-template-columns:repeat(4,minmax(0,1fr))}
+.editor-styles-wrapper .ksg-stats.is-cols-2 .block-editor-block-list__layout{grid-template-columns:repeat(2,minmax(0,1fr))}
+.editor-styles-wrapper .ksg-stats.is-cols-3 .block-editor-block-list__layout{grid-template-columns:repeat(3,minmax(0,1fr))}
+.editor-styles-wrapper .ksg-stats.is-cols-4 .block-editor-block-list__layout{grid-template-columns:repeat(4,minmax(0,1fr))}
+.editor-styles-wrapper .ksg-pricing.is-cols-2 .block-editor-block-list__layout{grid-template-columns:repeat(2,minmax(0,1fr))}
+.editor-styles-wrapper .ksg-pricing.is-cols-3 .block-editor-block-list__layout{grid-template-columns:repeat(3,minmax(0,1fr))}
+.editor-styles-wrapper .ksg-pricing.is-cols-4 .block-editor-block-list__layout{grid-template-columns:repeat(4,minmax(0,1fr))}
+.editor-styles-wrapper .ksg-menu-list .block-editor-block-list__layout{gap:8px 56px}
+.editor-styles-wrapper .ksg-menu-list.is-cols-2 .block-editor-block-list__layout{grid-template-columns:repeat(2,minmax(0,1fr))}
+.editor-styles-wrapper .ksg-feature-item,
+.editor-styles-wrapper .ksg-stat-item,
+.editor-styles-wrapper .ksg-pricing-item,
+.editor-styles-wrapper .ksg-menu-item{min-width:0}
+.editor-styles-wrapper .ksg-card-link__title,
+.editor-styles-wrapper .ksg-card-link__text,
+.editor-styles-wrapper .ksg-card-link__more{display:block}
+
+/* ---- v1.10.7: エディタ表示崩れ修正 ----
+   1) alignfull/alignwide のずれ:
+      style.css は margin-left:50% + translateX(-50%) で中央寄せするが、
+      エディタでは transform を切っているため margin-left:50% だけが残り、
+      SSRプレビューの内側要素（.ksg-hero.alignfull 等、.wp-block でない要素）が
+      キャンバス幅の50%右へずれていた。ルート直下・インナー・SSR内側の
+      どの構造でも効くよう、align クラス自体に margin を上書きする。
+      幅も 100vw 基準ではなくキャンバス（親）基準にする。 */
+.editor-styles-wrapper .alignfull{
+  width:100%;
+  max-width:none;
+  /* style.css の margin-left:50%!important をエディタでは打ち消す */
+  margin-left:0!important;
+  margin-right:0;
+  transform:none;
+}
+.editor-styles-wrapper .alignwide{
+  width:100%;
+  max-width:var(--ksg-wide-width);
+  margin-left:auto!important;
+  margin-right:auto;
+  transform:none;
+}
+/* align を使う各ブロック（ヒーロー/セクション/フルワイド/メディアテキスト/CTA等）も明示 */
+.editor-styles-wrapper .ksg-hero.alignfull,
+.editor-styles-wrapper .ksg-section.alignfull,
+.editor-styles-wrapper .ksg-fullwidth.alignfull,
+.editor-styles-wrapper .ksg-media-text.alignfull,
+.editor-styles-wrapper .ksg-cta-block.alignfull{margin-left:0!important;margin-right:0}
+.editor-styles-wrapper .ksg-hero.alignwide,
+.editor-styles-wrapper .ksg-section.alignwide,
+.editor-styles-wrapper .ksg-fullwidth.alignwide,
+.editor-styles-wrapper .ksg-media-text.alignwide,
+.editor-styles-wrapper .ksg-cta-block.alignwide{margin-left:auto!important;margin-right:auto}
+
+/* 2) リンクで包まれる見出し/カードの色:
+      汎用 a 色（.editor-styles-wrapper a）が style.css の
+      .ksg-hero__article-link{color:inherit} より強く、記事モードの
+      ヒーロータイトルがリンク色になっていた。同種のリンク包み要素を
+      フロントの色に戻す。 */
+.editor-styles-wrapper a.ksg-hero__article-link{color:inherit}
+.editor-styles-wrapper .ksg-hero__title a{color:inherit}
+.editor-styles-wrapper a.ksg-card-link .ksg-card-link__title{color:var(--ksg-sub)}
+.editor-styles-wrapper a.ksg-feature-item .ksg-feature-item__title{color:var(--ksg-sub)}
+.editor-styles-wrapper .ksg-section.is-bg-dark a.ksg-feature-item .ksg-feature-item__title{color:#fff}
+.editor-styles-wrapper a.ksg-banner-link .ksg-banner-link__title{color:var(--ksg-sub)}
+.editor-styles-wrapper a.ksg-pickup-banner__item{color:#fff}
+.editor-styles-wrapper .ksg-slider .ksg-card__title a{color:var(--ksg-sub)}
+
+/* 3) リッチカラム内カードの潰れ:
+      エディタの InnerBlocks レイアウトが flex 化して子が shrink し、
+      カードリンクが列幅いっぱいに広がらなかった。カラム内は通常の
+      ブロック積みにし、カード系は列幅100%にする。 */
+.editor-styles-wrapper .ksg-rich-column>.block-editor-inner-blocks>.block-editor-block-list__layout{display:block}
+.editor-styles-wrapper .ksg-rich-column>.block-editor-inner-blocks>.block-editor-block-list__layout>.wp-block{width:100%;max-width:none;margin-left:0;margin-right:0}
+.editor-styles-wrapper .ksg-card-link,
+.editor-styles-wrapper .ksg-feature-item,
+.editor-styles-wrapper .ksg-banner-link{width:100%;box-sizing:border-box}
+/* 親グリッド系の子カードも列幅いっぱいに（ラッパー含む） */
+.editor-styles-wrapper .ksg-feature-grid .block-editor-block-list__layout>.wp-block,
+.editor-styles-wrapper .ksg-stats .block-editor-block-list__layout>.wp-block,
+.editor-styles-wrapper .ksg-pricing .block-editor-block-list__layout>.wp-block,
+.editor-styles-wrapper .ksg-menu-list .block-editor-block-list__layout>.wp-block{min-width:0;width:100%}
+.editor-styles-wrapper .ksg-stat-item,
+.editor-styles-wrapper .ksg-pricing-item,
+.editor-styles-wrapper .ksg-menu-item{width:100%;box-sizing:border-box}
+/* 縦積み系（アコーディオン/タブ/チェックリスト/タイムライン/声）はブロック積み＋全幅 */
+.editor-styles-wrapper .ksg-accordion>.block-editor-inner-blocks>.block-editor-block-list__layout,
+.editor-styles-wrapper .ksg-tabs>.block-editor-inner-blocks>.block-editor-block-list__layout,
+.editor-styles-wrapper .ksg-check-list>.block-editor-inner-blocks>.block-editor-block-list__layout,
+.editor-styles-wrapper .ksg-timeline>.block-editor-inner-blocks>.block-editor-block-list__layout{display:block}
+.editor-styles-wrapper .ksg-accordion__item,
+.editor-styles-wrapper .ksg-tab-item,
+.editor-styles-wrapper .ksg-check-list__item,
+.editor-styles-wrapper .ksg-timeline-item,
+.editor-styles-wrapper .ksg-voice-card{width:100%;box-sizing:border-box}
+
+/* 4) エディトリアルランキングのメタ情報右端切れ:
+      キャンバス側の overflow で右寄せメタが数px切れるため余白を確保 */
+.editor-styles-wrapper .ksg-posts.ksg-rank--editorial{padding-right:8px;box-sizing:border-box}
+.editor-styles-wrapper .ksg-posts.ksg-rank--editorial>.ksg-card{overflow:visible}
+.editor-styles-wrapper .ksg-posts.ksg-rank--editorial .ksg-card__meta{padding-right:2px;box-sizing:border-box}

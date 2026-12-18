@@ -1,0 +1,47 @@
+/* WeBlock Blocks - editor-only styles (inline editing UI) */
+
+/* Inline-editable fields */
+.eb-block [data-rich-text-placeholder]{min-width:2.5em}
+.eb-block span[data-rich-text-placeholder]{display:inline-block}
+.eb-block .eb-is-empty{background:transparent!important;border:1px dashed #c3cad6;color:#8a94a6!important}
+.eb-plan__badge.eb-is-empty{box-shadow:none}
+.eb-rank__badge.eb-is-empty{border-style:dashed}
+.eb-block .eb-btn{cursor:text}
+.eb-review__body,.eb-plan__desc,.eb-rank__desc,.eb-faq__a,.eb-block__lead,.eb-cta__text{white-space:pre-line}
+
+/* Clickable stars */
+.eb-stars--edit button{background:none;border:0;color:inherit;cursor:pointer;font:inherit;letter-spacing:inherit;padding:0 1px}
+.eb-stars--edit button.is-off{color:#d7dce4}
+.eb-stars--edit button:hover{transform:scale(1.15)}
+
+/* Per-item tools (move / delete), shown inside each item */
+.eb-plan,.eb-review,.eb-rank,.eb-faq__item{position:relative}
+.eb-item-tools{display:flex;gap:2px;position:absolute;right:8px;top:8px;z-index:3}
+.eb-rank .eb-item-tools,.eb-faq__item .eb-item-tools{bottom:8px;top:auto}
+.eb-item-tools button{align-items:center;background:#fff;border:1px solid #d8dee8;border-radius:6px;box-shadow:0 1px 4px rgba(15,23,42,.12);color:#5b6472;cursor:pointer;display:inline-flex;font-size:12px;height:24px;justify-content:center;line-height:1;padding:0;width:24px}
+.eb-item-tools button:hover:not(:disabled){border-color:#2563eb;color:#2563eb}
+.eb-item-tools button:disabled{cursor:default;opacity:.35}
+.eb-item-tools .eb-item-tools__delete:hover{border-color:#d63638;color:#d63638}
+.eb-tools-cell{width:84px}
+.eb-tools-cell .eb-item-tools{position:static;justify-content:flex-end}
+
+/* Add buttons under each block / list */
+.eb-add-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+.eb-add-btn{background:#fff;border:1px dashed #b6c2d4;border-radius:999px;color:#2563eb;cursor:pointer;font:inherit;font-size:14px;font-weight:700;padding:9px 22px}
+.eb-add-btn:hover{background:#eff4ff;border-color:#2563eb}
+.eb-add-inline{background:none;border:0;color:#2563eb;cursor:pointer;font:inherit;font-size:.85em;font-weight:700;margin:0 0 14px;padding:2px 0}
+.eb-add-inline:hover{text-decoration:underline}
+
+/* Small delete buttons (feature lines, table columns) */
+.eb-mini-btn{background:none;border:0;color:#b6bdc9;cursor:pointer;font-size:12px;line-height:1;margin-left:6px;padding:2px}
+.eb-mini-btn:hover{color:#d63638}
+.eb-mini-btn--col{margin-left:8px;vertical-align:middle}
+.eb-plan__features li{padding-right:1.4em}
+.eb-plan__features .eb-mini-btn{position:absolute;right:0;top:.65em}
+
+/* Comparison table inline editing */
+.eb-comparison .eb-cell-yes{color:var(--eb-accent);font-weight:900}
+.eb-comparison .eb-cell-no{color:#b6bdc9}
+.eb-comparison th,.eb-comparison td{position:relative}
+
+.eb-editor-note{background:#f5f7fb;border:1px dashed #c3cad6;border-radius:12px;color:#5b6472;font-size:13px;margin-top:14px;padding:10px 14px;text-align:center}

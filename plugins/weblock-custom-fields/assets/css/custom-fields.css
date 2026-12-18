@@ -1,0 +1,87 @@
+/* WeBlock Custom Field */
+.wbcf-admin { --wbcf-accent: #c80100; }
+.wbcf-danger { color: #b32d2e !important; }
+.wbcf-inline-form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+
+/* Builder */
+.wbcf-builder-field {
+	background: #fff; border: 1px solid #dcdcde; border-radius: 8px;
+	margin: 0 0 10px; overflow: hidden;
+}
+.wbcf-builder-field__head {
+	display: flex; align-items: center; gap: 14px; padding: 12px 16px;
+	background: #f6f7f7; border-bottom: 1px solid #e5e7eb; flex-wrap: wrap;
+}
+.wbcf-builder-field__type {
+	padding: 2px 10px; border-radius: 999px; background: #fdf0f0;
+	color: #c80100; font-size: 12px; font-weight: 700;
+}
+.wbcf-builder-field__actions { margin-left: auto; display: flex; gap: 12px; }
+.wbcf-builder-field__body { padding: 16px; }
+.wbcf-builder-grid {
+	display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 14px; margin-bottom: 8px;
+}
+.wbcf-builder-grid label { display: grid; gap: 5px; font-weight: 600; font-size: 13px; }
+.wbcf-builder-grid input[type="text"],
+.wbcf-builder-grid select,
+.wbcf-builder-grid textarea { width: 100%; }
+.wbcf-builder-wide { grid-column: 1 / -1; }
+.wbcf-builder-check { align-content: end; display: flex !important; align-items: center; gap: 7px; }
+.wbcf-builder-sub {
+	margin-top: 14px; padding: 14px; border: 1px dashed #c3c4c7;
+	border-radius: 8px; background: #fcfcfc;
+}
+.wbcf-builder-sub__title { margin: 0 0 12px; font-weight: 700; }
+.wbcf-builder-layout {
+	padding: 14px; margin-bottom: 12px; border: 1px solid #dcdcde;
+	border-radius: 8px; background: #fff;
+}
+.wbcf-location-group {
+	padding: 14px 16px; margin: 0 0 12px; background: #fff;
+	border: 1px solid #dcdcde; border-radius: 8px;
+}
+.wbcf-location-or { margin: 0 0 10px; font-weight: 700; color: #c80100; }
+.wbcf-location-rule { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+
+/* Field inputs (metabox / options) */
+.wbcf-fields { display: grid; gap: 4px; }
+.wbcf-field { padding: 14px 4px; border-bottom: 1px solid #e5e7eb; }
+.wbcf-field:last-child { border-bottom: 0; }
+.wbcf-field__label { display: block; font-weight: 700; margin-bottom: 8px; }
+.wbcf-required { color: #c80100; }
+.wbcf-field__instructions { margin: 0 0 8px; color: #6b7280; font-size: 13px; }
+.wbcf-choice { display: inline-flex; gap: 6px; align-items: center; margin: 0 16px 6px 0; }
+.wbcf-tabs { display: flex; gap: 4px; list-style: none; margin: 12px 0 0; padding: 0; border-bottom: 2px solid #e5e7eb; flex-wrap: wrap; }
+.wbcf-tab-btn {
+	border: 0; background: transparent; padding: 9px 16px; cursor: pointer;
+	font-weight: 700; color: #6b7280; border-bottom: 3px solid transparent; margin-bottom: -2px;
+}
+.wbcf-tab-btn.is-active { color: #c80100; border-bottom-color: #c80100; }
+.wbcf-group, .wbcf-repeater__row, .wbcf-flex__row {
+	border: 1px solid #dcdcde; border-radius: 8px; padding: 6px 16px 12px;
+	margin-bottom: 12px; background: #fcfcfc;
+}
+.wbcf-repeater__row-head {
+	display: flex; align-items: center; justify-content: space-between;
+	padding: 8px 0; border-bottom: 1px solid #e5e7eb; margin-bottom: 4px;
+}
+.wbcf-repeater__handle { color: #9ca3af; cursor: grab; }
+.wbcf-flex__layout-label { font-weight: 700; color: #c80100; }
+.wbcf-repeater__row-actions { display: flex; gap: 12px; }
+.wbcf-media__preview img { max-width: 150px; height: auto; display: block; margin-bottom: 8px; border-radius: 6px; }
+.wbcf-gallery__items { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.wbcf-gallery__item { position: relative; }
+.wbcf-gallery__item img { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; display: block; }
+.wbcf-gallery__remove {
+	position: absolute; top: -8px; right: -8px; width: 24px; height: 24px;
+	border-radius: 50%; border: 0; background: #c80100; color: #fff; cursor: pointer; line-height: 1;
+}
+.wbcf-message { padding: 12px 16px; background: #fdf0f0; border-radius: 8px; }
+.wbcf-options-group {
+	background: #fff; border: 1px solid #dcdcde; border-radius: 10px;
+	padding: 8px 22px 18px; margin: 18px 0;
+}
+.wbcf-post-select { min-width: 280px; }
+
+input, select, textarea { font-size: max(16px, 1em); }

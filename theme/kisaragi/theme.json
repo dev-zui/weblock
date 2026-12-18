@@ -1,0 +1,58 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 2,
+  "settings": {
+    "appearanceTools": true,
+    "useRootPaddingAwareAlignments": false,
+    "layout": { "contentSize": "800px", "wideSize": "1200px" },
+    "color": {
+      "custom": true,
+      "palette": [
+        { "slug": "ksg-main", "color": "#c80100", "name": "メインカラー" },
+        { "slug": "ksg-sub", "color": "#111111", "name": "サブカラー" },
+        { "slug": "ksg-text", "color": "#222222", "name": "テキスト" },
+        { "slug": "ksg-gray", "color": "#f7f7f7", "name": "グレー背景" },
+        { "slug": "ksg-white", "color": "#ffffff", "name": "ホワイト" }
+      ]
+    },
+    "typography": {
+      "customFontSize": true,
+      "fontSizes": [
+        { "slug": "small", "size": "0.85rem", "name": "小" },
+        { "slug": "normal", "size": "1rem", "name": "標準" },
+        { "slug": "medium", "size": "1.15rem", "name": "中" },
+        { "slug": "large", "size": "1.4rem", "name": "大" },
+        { "slug": "x-large", "size": "1.9rem", "name": "特大" }
+      ]
+    },
+    "spacing": {
+      "units": ["px", "em", "rem", "%"],
+      "spacingSizes": [
+        { "slug": "20", "size": "16px", "name": "小" },
+        { "slug": "40", "size": "32px", "name": "中" },
+        { "slug": "60", "size": "56px", "name": "大" },
+        { "slug": "80", "size": "88px", "name": "特大" }
+      ]
+    },
+    "border": { "color": true, "radius": true, "style": true, "width": true }
+  },
+  "styles": {
+    "color": { "background": "#ffffff", "text": "#222222" },
+    "typography": { "lineHeight": "1.85" },
+    "elements": {
+      "link": { "color": { "text": "#c80100" } },
+      "heading": { "typography": { "fontWeight": "700", "lineHeight": "1.45" } },
+      "button": {
+        "color": { "background": "#c80100", "text": "#ffffff" },
+        "border": { "radius": "8px" },
+        "spacing": { "padding": { "top": "13px", "bottom": "13px", "left": "30px", "right": "30px" } }
+      }
+    },
+    "blocks": {
+      "core/paragraph": { "spacing": { "margin": { "bottom": "1.2em" } } },
+      "core/heading": { "spacing": { "margin": { "top": "1.6em", "bottom": "0.7em" } } },
+      "core/table": { "border": { "color": "#e6e6e6", "width": "1px" } },
+      "core/quote": { "border": { "left": { "color": "#c80100", "width": "3px" } } }
+    }
+  }
+}

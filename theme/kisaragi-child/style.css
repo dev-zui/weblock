@@ -1,0 +1,16 @@
+/*
+Theme Name: KISARAGI Child
+Theme URI: https://weblock.works/
+Author: WeBlock
+Author URI: https://weblock.works/
+Description: KISARAGIの子テーマ。カスタマイズはこの子テーマ側に書くことで、親テーマの更新で上書きされません。CSSはこのファイル、PHPは functions.php に追加してください。
+Template: kisaragi
+Version: 1.0.0
+Requires at least: 6.3
+Requires PHP: 7.4
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: kisaragi-child
+*/
+
+/* ここから下にカスタムCSSを書いてください */

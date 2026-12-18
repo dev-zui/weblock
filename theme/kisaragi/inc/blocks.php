@@ -1,0 +1,2189 @@
+<?php
+/**
+ * KISARAGI blocks: registration (all dynamic blocks), category, block styles.
+ * エディタ側の定義は assets/js/blocks.js（save は InnerBlocks系のみ InnerBlocks.Content、他は null）。
+ * フロント描画はすべてこのファイルの render_callback が行うため、
+ * 保存HTMLとsave出力の不一致によるブロック検証エラーは発生しない。
+ *
+ * @package KISARAGI
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+function kisaragi_block_category( $categories ) {
+	array_unshift( $categories, array(
+		'slug'  => 'kisaragi',
+		'title' => __( 'KISARAGI', 'kisaragi' ),
+		'icon'  => null,
+	) );
+	return $categories;
+}
+add_filter( 'block_categories_all', 'kisaragi_block_category' );
+
+function kisaragi_blocks_editor_assets() {
+	wp_enqueue_style( 'kisaragi-picker', KISARAGI_URI . '/assets/css/picker.css', array(), KISARAGI_VERSION );
+	// 表示設定（デバイス制限・下余白）とカスタム書式の拡張。
+	// registerBlockType フィルタが先に効くよう、blocks.js の依存にする。
+	wp_enqueue_script(
+		'kisaragi-editor-extensions',
+		KISARAGI_URI . '/assets/js/editor-extensions.js',
+		array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-hooks', 'wp-compose', 'wp-rich-text' ),
+		KISARAGI_VERSION,
+		true
+	);
+	$heading_styles = array();
+	foreach ( kisaragi_heading_styles() as $slug => $label ) {
+		$heading_styles[] = array( 'value' => $slug, 'label' => $label );
+	}
+	wp_localize_script( 'kisaragi-editor-extensions', 'kisaragiEditor', array(
+		'customFormats' => kisaragi_custom_formats(),
+		'defaultMargin' => kisaragi_default_block_margin(),
+		'headingStyles' => $heading_styles,
+	) );
+	wp_enqueue_script(
+		'kisaragi-blocks',
+		KISARAGI_URI . '/assets/js/blocks.js',
+		array( 'kisaragi-editor-extensions', 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-server-side-render', 'wp-i18n' ),
+		KISARAGI_VERSION,
+		true
+	);
+	wp_localize_script( 'kisaragi-blocks', 'kisaragiBlocks', array(
+		'categories'     => kisaragi_category_options(),
+		'newsCategories' => kisaragi_news_category_options(),
+		'parts'      => kisaragi_part_options(),
+		'ads'        => kisaragi_ad_options(),
+		'balloons'   => kisaragi_balloon_sets(),
+		'postTypes'  => kisaragi_post_type_options(),
+	) );
+}
+add_action( 'enqueue_block_editor_assets', 'kisaragi_blocks_editor_assets' );
+
+/**
+ * エディタキャンバス（iframe）内リンクの遷移防止。
+ * enqueue_block_assets はフロントとエディタキャンバスの両方で発火するが、
+ * スクリプト側で .editor-styles-wrapper 内だけに限定している。
+ */
+function kisaragi_editor_link_guard() {
+	if ( ! is_admin() ) {
+		return;
+	}
+	wp_enqueue_script(
+		'kisaragi-editor-link-guard',
+		KISARAGI_URI . '/assets/js/editor-link-guard.js',
+		array(),
+		KISARAGI_VERSION,
+		true
+	);
+}
+add_action( 'enqueue_block_assets', 'kisaragi_editor_link_guard' );
+
+function kisaragi_category_options() {
+	$options = array( array( 'label' => __( 'すべてのカテゴリー', 'kisaragi' ), 'value' => 0 ) );
+	$terms   = get_categories( array( 'hide_empty' => false ) );
+	foreach ( $terms as $term ) {
+		$options[] = array( 'label' => $term->name, 'value' => $term->term_id );
+	}
+	return $options;
+}
+
+/** お知らせカテゴリーの選択肢（お知らせが無効な場合は「すべて」のみ）。 */
+function kisaragi_news_category_options() {
+	$options = array( array( 'label' => __( 'すべてのお知らせカテゴリー', 'kisaragi' ), 'value' => 0 ) );
+	if ( taxonomy_exists( kisaragi_news_taxonomy() ) ) {
+		$terms = get_terms( array(
+			'taxonomy'   => kisaragi_news_taxonomy(),
+			'hide_empty' => false,
+		) );
+		if ( $terms && ! is_wp_error( $terms ) ) {
+			foreach ( $terms as $term ) {
+				$options[] = array( 'label' => $term->name, 'value' => $term->term_id );
+			}
+		}
+	}
+	return $options;
+}
+
+function kisaragi_part_options() {
+	$options = array( array( 'label' => __( 'パーツを選択してください', 'kisaragi' ), 'value' => 0 ) );
+	$parts   = get_posts( array(
+		'post_type'      => 'ksg_part',
+		'posts_per_page' => 100,
+		'post_status'    => 'publish',
+		'orderby'        => 'title',
+		'order'          => 'ASC',
+	) );
+	foreach ( $parts as $part ) {
+		$options[] = array( 'label' => $part->post_title ? $part->post_title : '#' . $part->ID, 'value' => $part->ID );
+	}
+	return $options;
+}
+
+function kisaragi_post_type_options() {
+	$options = array();
+	foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $type ) {
+		if ( 'attachment' === $type->name ) {
+			continue;
+		}
+		$options[] = array( 'label' => $type->labels->singular_name . '（' . $type->name . '）', 'value' => $type->name );
+	}
+	return $options;
+}
+
+/* -------------------------------------------------------------------------
+ * Dynamic blocks（全ブロック動的化）
+ * 属性定義は assets/js/blocks.js と一致させること。
+ * ---------------------------------------------------------------------- */
+function kisaragi_block_schemas() {
+	$str = function ( $default = '' ) {
+		return array( 'type' => 'string', 'default' => $default );
+	};
+	$num = function ( $default ) {
+		return array( 'type' => 'number', 'default' => $default );
+	};
+	$bool = function ( $default ) {
+		return array( 'type' => 'boolean', 'default' => $default );
+	};
+	// ksgDevice / ksgMarginBottom は editor-extensions.js が全ブロックに追加する
+	// 表示設定属性。PHPスキーマにも定義しないと、ServerSideRender が
+	// block-renderer REST へ送った際に未定義プロパティとして 400 になり、
+	// エディタ内プレビューが取得できなくなる（v1.1.1で修正）。
+	$class_name = array(
+		'className'       => $str(),
+		'ksgDevice'       => $str( 'all' ),
+		'ksgMarginBottom' => $str(),
+	);
+	return array(
+		'kisaragi/box'       => array_merge( $class_name, array(
+			'boxType' => $str( 'point' ),
+			'title'   => $str( 'ポイント' ),
+			'body'    => $str(),
+		) ),
+		'kisaragi/cta'       => array_merge( $class_name, array(
+			'style'   => $str( 'box' ),
+			'image'   => $str(),
+			'color'   => $str( 'light' ),
+			'title'   => $str(),
+			'body'    => $str(),
+			'btnText' => $str( '詳しく見る' ),
+			'btnUrl'  => $str(),
+			'trackId' => $str(),
+		) ),
+		'kisaragi/review'    => array_merge( $class_name, array(
+			'rating'  => $num( 5 ),
+			'btnUrl'  => $str(),
+			'name'    => $str(),
+			'good'    => $str(),
+			'bad'     => $str(),
+			'btnText' => $str( '公式サイトを見る' ),
+		) ),
+		'kisaragi/faq'       => array_merge( $class_name, array(
+			'question' => $str(),
+			'answer'   => $str(),
+		) ),
+		'kisaragi/step'      => array_merge( $class_name, array(
+			'number' => $str( '1' ),
+			'title'  => $str(),
+			'body'   => $str(),
+		) ),
+		'kisaragi/balloon'   => array_merge( $class_name, array(
+			'side'       => $str( 'left' ),
+			'image'      => $str(),
+			'name'       => $str(),
+			'body'       => $str(),
+			'balloonSet' => $str(),
+			'color'      => $str(),
+		) ),
+		'kisaragi/hero'      => array_merge( $class_name, array(
+			'layout'    => $str( 'center' ),
+			'badge'     => $str(),
+			'image'     => $str(),
+			'frame'     => $str( 'shadow' ),
+			'bgStyle'   => $str( 'solid' ),
+			'align'     => $str( 'full' ),
+			'bgImage'   => $str(),
+			'bgColor'   => $str(),
+			'textColor' => $str(),
+			'overlay'   => $num( 35 ),
+			'height'    => $str( 'medium' ),
+			'textAlign' => $str( 'center' ),
+			'btn1Url'   => $str(),
+			'btn2Url'   => $str(),
+			'eyebrow'   => $str(),
+			'title'     => $str(),
+			'sub'       => $str(),
+			'btn1Text'  => $str(),
+			'btn2Text'  => $str(),
+			// 記事モード（source が custom 以外のとき記事をFV表示）。
+			'source'         => $str( 'custom' ),
+			'postId'         => $num( 0 ),
+			'showCategory'   => $bool( true ),
+			'showDate'       => $bool( true ),
+			'showExcerpt'    => $bool( false ),
+			'articleBtnText' => $str( '記事を読む' ),
+		) ),
+		'kisaragi/section'   => array_merge( $class_name, array(
+			'align'   => $str( 'full' ),
+			'bg'      => $str( 'none' ),
+			'pad'     => $str( 'medium' ),
+			'bgImage' => $str(),
+			'eyebrow' => $str(),
+			'heading' => $str(),
+			'sub'     => $str(),
+			'headingAlign' => $str( 'center' ),
+		) ),
+		'kisaragi/profile'   => array_merge( $class_name, array(
+			'image'        => $str(),
+			'xUrl'         => $str(),
+			'instagramUrl' => $str(),
+			'youtubeUrl'   => $str(),
+			'noteUrl'      => $str(),
+			'name'         => $str(),
+			'bio'          => $str(),
+		) ),
+		'kisaragi/post-list' => array_merge( $class_name, array(
+			'align'             => $str(),
+			'category'          => $num( 0 ),
+			'count'             => $num( 6 ),
+			'layout'            => $str( 'card' ),
+			'columns'           => $num( 3 ),
+			'orderBy'           => $str( 'date' ),
+			'showDate'          => $bool( true ),
+			'showCat'           => $bool( true ),
+			'showExcerpt'       => $bool( true ),
+			'showAuthor'        => $bool( false ),
+			'showViews'         => $bool( false ),
+			'tabMode'           => $bool( false ),
+			'tabCategories'     => $str(),
+			'excludeCategories' => $str(),
+			'postType'          => $str( 'post' ),
+			// 人気順（タブの人気パネル含む）専用のランキングデザイン。
+			// 属性なし＝standard で従来の丸バッジ表示のまま（後方互換）。
+			'rankDesign'        => $str( 'standard' ),
+			'rankBadge'         => $str( 'auto' ),
+			'rankFeature'       => $str( 'auto' ),
+			'pagingMode'        => $str( 'none' ),
+			'moreText'          => $str( '記事一覧へ' ),
+			'moreUrl'           => $str(),
+		) ),
+		'kisaragi/post-slider' => array_merge( $class_name, array(
+			'align'             => $str(),
+			'category'          => $num( 0 ),
+			'count'             => $num( 8 ),
+			'orderBy'           => $str( 'date' ),
+			'autoplay'          => $bool( true ),
+			'interval'          => $num( 5 ),
+			'showArrows'        => $bool( true ),
+			'showDots'          => $bool( true ),
+			'showDate'          => $bool( true ),
+			'showCat'           => $bool( true ),
+			'showExcerpt'       => $bool( false ),
+			'showViews'         => $bool( false ),
+			'excludeCategories' => $str(),
+			'postType'          => $str( 'post' ),
+			'rankDesign'        => $str( 'standard' ),
+			'rankBadge'         => $str( 'auto' ),
+			'rankFeature'       => $str( 'auto' ),
+		) ),
+		'kisaragi/ab-test'   => array_merge( $class_name, array(
+			'testId'     => $str(),
+			'cookieDays' => $num( 30 ),
+		) ),
+		'kisaragi/ab-item'   => array_merge( $class_name, array(
+			'label'  => $str(),
+			'weight' => $num( 1 ),
+		) ),
+		'kisaragi/news-list' => array_merge( $class_name, array(
+			// 既存コンテンツ（属性なし）は従来通り通常投稿＋カテゴリー表示。
+			// お知らせカスタム投稿を表示する場合は postType=ksg_news を明示する。
+			'postType' => $str( 'post' ),
+			'category' => $num( 0 ),
+			'count'    => $num( 5 ),
+			'showCat'  => $bool( true ),
+			'showThumb' => $bool( false ),
+			'moreText' => $str( 'お知らせ一覧へ' ),
+			'moreUrl'  => $str(),
+		) ),
+		'kisaragi/part'      => array_merge( $class_name, array(
+			'partId' => $num( 0 ),
+		) ),
+		'kisaragi/ad'        => array_merge( $class_name, array(
+			'adId' => $num( 0 ),
+		) ),
+		'kisaragi/accordion' => $class_name,
+		'kisaragi/accordion-item' => array_merge( $class_name, array(
+			'title' => $str(),
+			'open'  => $bool( false ),
+		) ),
+		'kisaragi/tabs'      => $class_name,
+		'kisaragi/tab-item'  => array_merge( $class_name, array(
+			'label' => $str(),
+		) ),
+		'kisaragi/fullwidth' => array_merge( $class_name, array(
+			'align'         => $str( 'full' ),
+			'bgColor'       => $str(),
+			'bgImage'       => $str(),
+			'textColor'     => $str(),
+			'overlay'       => $num( 0 ),
+			'paddingTop'    => $num( 4 ),
+			'paddingBottom' => $num( 4 ),
+		) ),
+		'kisaragi/banner-link' => array_merge( $class_name, array(
+			'image'    => $str(),
+			'url'      => $str(),
+			'title'    => $str(),
+			'body'     => $str(),
+			'linkText' => $str( '詳しく見る' ),
+		) ),
+		'kisaragi/rich-columns' => array_merge( $class_name, array(
+			'align'         => $str(),
+			'columnsPc'     => $num( 3 ),
+			'columnsTablet' => $num( 2 ),
+			'columnsMobile' => $num( 1 ),
+			'ratio'         => $str( 'equal' ),
+			'gap'           => $num( 24 ),
+			'verticalAlign' => $str( 'stretch' ),
+		) ),
+		'kisaragi/rich-column' => array_merge( $class_name, array(
+			'bgColor'   => $str(),
+			'textColor' => $str(),
+			'padding'   => $num( 24 ),
+			'radius'    => $num( 12 ),
+		) ),
+		'kisaragi/rss'       => array_merge( $class_name, array(
+			'feedUrl'    => $str(),
+			'count'      => $num( 5 ),
+			'layout'     => $str( 'list' ),
+			'showDate'   => $bool( true ),
+			'showSite'   => $bool( true ),
+			'showExcerpt' => $bool( false ),
+			'cacheHours' => $num( 12 ),
+		) ),
+		'kisaragi/restricted' => array_merge( $class_name, array(
+			'mode'       => $str( 'logged-in' ),
+			'roles'      => $str(),
+			'message'    => $str(),
+			'showLogin'  => $bool( true ),
+			'loginText'  => $str( 'ログインする' ),
+		) ),
+		/* LP・公式サイト向け（v1.8.0） */
+		'kisaragi/media-text'   => array_merge( $class_name, array(
+			'align'    => $str(),
+			'image'    => $str(),
+			'imageAlt' => $str(),
+			'eyebrow'  => $str(),
+			'title'    => $str(),
+			'body'     => $str(),
+			'btnText'  => $str(),
+			'btnUrl'   => $str(),
+			'reverse'  => $bool( false ),
+			'frame'    => $str( 'shadow' ),
+			'bg'       => $str( 'none' ),
+		) ),
+		'kisaragi/feature-grid' => array_merge( $class_name, array(
+			'align'   => $str(),
+			'columns' => $num( 3 ),
+			'style'   => $str( 'card' ),
+		) ),
+		'kisaragi/feature-item' => array_merge( $class_name, array(
+			'icon'      => $str( 'check' ),
+			'iconColor' => $str(),
+			'customSvg' => $str(),
+			'title'     => $str(),
+			'body'      => $str(),
+			'url'       => $str(),
+		) ),
+		'kisaragi/check-list'   => array_merge( $class_name, array(
+			'title'   => $str(),
+			'items'   => $str(),
+			'style'   => $str( 'check' ),
+			'columns' => $num( 1 ),
+		) ),
+		'kisaragi/stats'        => array_merge( $class_name, array(
+			'align'   => $str(),
+			'columns' => $num( 4 ),
+		) ),
+		'kisaragi/stat-item'    => array_merge( $class_name, array(
+			'value' => $str(),
+			'unit'  => $str(),
+			'label' => $str(),
+		) ),
+		'kisaragi/pricing'      => array_merge( $class_name, array(
+			'align'   => $str(),
+			'columns' => $num( 3 ),
+		) ),
+		'kisaragi/pricing-item' => array_merge( $class_name, array(
+			'name'      => $str(),
+			'price'     => $str(),
+			'period'    => $str(),
+			'features'  => $str(),
+			'btnText'   => $str(),
+			'btnUrl'    => $str(),
+			'highlight' => $bool( false ),
+			'badge'     => $str(),
+		) ),
+		'kisaragi/voice'        => array_merge( $class_name, array(
+			'quote'  => $str(),
+			'name'   => $str(),
+			'role'   => $str(),
+			'image'  => $str(),
+			'rating' => $num( 5 ),
+		) ),
+		'kisaragi/timeline'     => array_merge( $class_name, array(
+			'align' => $str(),
+		) ),
+		'kisaragi/timeline-item' => array_merge( $class_name, array(
+			'date'  => $str(),
+			'title' => $str(),
+			'body'  => $str(),
+		) ),
+		'kisaragi/card-link'    => array_merge( $class_name, array(
+			'image'    => $str(),
+			'badge'    => $str(),
+			'title'    => $str(),
+			'body'     => $str(),
+			'url'      => $str(),
+			'linkText' => $str( '詳しく見る' ),
+		) ),
+		'kisaragi/menu-list'    => array_merge( $class_name, array(
+			'align'   => $str(),
+			'columns' => $num( 1 ),
+		) ),
+		'kisaragi/menu-item'    => array_merge( $class_name, array(
+			'name'  => $str(),
+			'price' => $str(),
+			'body'  => $str(),
+			'image' => $str(),
+			'badge' => $str(),
+		) ),
+		'kisaragi/icon'         => array_merge( $class_name, array(
+			'icon'      => $str( 'star' ),
+			'customSvg' => $str(),
+			'color'     => $str(),
+			'bgColor'   => $str(),
+			'size'      => $num( 48 ),
+			'shape'     => $str( 'none' ),
+			'url'       => $str(),
+			'align'     => $str( 'center' ),
+		) ),
+	);
+}
+
+function kisaragi_register_dynamic_blocks() {
+	$callbacks = array(
+		'kisaragi/box'       => 'kisaragi_render_box',
+		'kisaragi/cta'       => 'kisaragi_render_cta',
+		'kisaragi/review'    => 'kisaragi_render_review',
+		'kisaragi/faq'       => 'kisaragi_render_faq',
+		'kisaragi/step'      => 'kisaragi_render_step',
+		'kisaragi/balloon'   => 'kisaragi_render_balloon',
+		'kisaragi/hero'      => 'kisaragi_render_hero',
+		'kisaragi/section'   => 'kisaragi_render_section',
+		'kisaragi/profile'   => 'kisaragi_render_profile',
+		'kisaragi/post-list' => 'kisaragi_render_post_list',
+		'kisaragi/news-list' => 'kisaragi_render_news_list',
+		'kisaragi/part'      => 'kisaragi_render_part_block',
+		'kisaragi/ad'        => 'kisaragi_render_ad_block',
+		'kisaragi/accordion' => 'kisaragi_render_accordion',
+		'kisaragi/accordion-item' => 'kisaragi_render_accordion_item',
+		'kisaragi/tabs'      => 'kisaragi_render_tabs',
+		'kisaragi/tab-item'  => 'kisaragi_render_tab_item',
+		'kisaragi/fullwidth' => 'kisaragi_render_fullwidth',
+		'kisaragi/banner-link' => 'kisaragi_render_banner_link',
+		'kisaragi/post-slider' => 'kisaragi_render_post_slider',
+		'kisaragi/ab-test'     => 'kisaragi_render_ab_test',
+		'kisaragi/ab-item'     => 'kisaragi_render_ab_item',
+		'kisaragi/rich-columns' => 'kisaragi_render_rich_columns',
+		'kisaragi/rich-column'  => 'kisaragi_render_rich_column',
+		'kisaragi/rss'          => 'kisaragi_render_rss',
+		'kisaragi/restricted'   => 'kisaragi_render_restricted',
+		'kisaragi/media-text'   => 'kisaragi_render_media_text',
+		'kisaragi/feature-grid' => 'kisaragi_render_feature_grid',
+		'kisaragi/feature-item' => 'kisaragi_render_feature_item',
+		'kisaragi/check-list'   => 'kisaragi_render_check_list',
+		'kisaragi/stats'        => 'kisaragi_render_stats',
+		'kisaragi/stat-item'    => 'kisaragi_render_stat_item',
+		'kisaragi/pricing'      => 'kisaragi_render_pricing',
+		'kisaragi/pricing-item' => 'kisaragi_render_pricing_item',
+		'kisaragi/voice'        => 'kisaragi_render_voice',
+		'kisaragi/timeline'     => 'kisaragi_render_timeline',
+		'kisaragi/timeline-item' => 'kisaragi_render_timeline_item',
+		'kisaragi/card-link'    => 'kisaragi_render_card_link',
+		'kisaragi/menu-list'    => 'kisaragi_render_menu_list',
+		'kisaragi/menu-item'    => 'kisaragi_render_menu_item',
+		'kisaragi/icon'         => 'kisaragi_render_icon_block',
+	);
+	$align_blocks = array( 'kisaragi/hero', 'kisaragi/section', 'kisaragi/post-list', 'kisaragi/fullwidth', 'kisaragi/post-slider', 'kisaragi/rich-columns', 'kisaragi/media-text', 'kisaragi/feature-grid', 'kisaragi/stats', 'kisaragi/pricing', 'kisaragi/timeline', 'kisaragi/menu-list' );
+	$parents      = array(
+		'kisaragi/accordion-item' => array( 'kisaragi/accordion' ),
+		'kisaragi/tab-item'       => array( 'kisaragi/tabs' ),
+		'kisaragi/ab-item'        => array( 'kisaragi/ab-test' ),
+		'kisaragi/rich-column'    => array( 'kisaragi/rich-columns' ),
+		'kisaragi/feature-item'   => array( 'kisaragi/feature-grid' ),
+		'kisaragi/stat-item'      => array( 'kisaragi/stats' ),
+		'kisaragi/pricing-item'   => array( 'kisaragi/pricing' ),
+		'kisaragi/timeline-item'  => array( 'kisaragi/timeline' ),
+		'kisaragi/menu-item'      => array( 'kisaragi/menu-list' ),
+	);
+	foreach ( kisaragi_block_schemas() as $name => $attributes ) {
+		$supports = array( 'customClassName' => true );
+		if ( in_array( $name, $align_blocks, true ) ) {
+			$supports['align'] = array( 'wide', 'full' );
+		}
+		$args = array(
+			'api_version'     => 3,
+			'attributes'      => $attributes,
+			'supports'        => $supports,
+			'render_callback' => $callbacks[ $name ],
+		);
+		if ( isset( $parents[ $name ] ) ) {
+			$args['parent'] = $parents[ $name ];
+		}
+		register_block_type( $name, $args );
+	}
+}
+add_action( 'init', 'kisaragi_register_dynamic_blocks' );
+
+/* --- render helpers --- */
+function kisaragi_block_str( $attributes, $key ) {
+	return ( isset( $attributes[ $key ] ) && is_string( $attributes[ $key ] ) ) ? $attributes[ $key ] : '';
+}
+function kisaragi_block_has_text( $html ) {
+	return '' !== trim( wp_strip_all_tags( (string) $html ) );
+}
+/** RichText由来の本文HTML。 */
+function kisaragi_block_rich( $html ) {
+	return wp_kses_post( (string) $html );
+}
+/** RichText由来の見出し・ボタン等のインラインHTML。 */
+function kisaragi_block_inline( $html ) {
+	return wp_kses( (string) $html, array(
+		'strong' => array(),
+		'b'      => array(),
+		'em'     => array(),
+		'i'      => array(),
+		'br'     => array(),
+		'span'   => array( 'class' => true, 'style' => true ),
+		'mark'   => array(),
+		's'      => array(),
+		'u'      => array(),
+	) );
+}
+function kisaragi_block_enum( $value, $allowed, $default ) {
+	return in_array( $value, $allowed, true ) ? $value : $default;
+}
+/** ベースクラス＋align＋カスタムクラス名を安全に組み立てる。 */
+function kisaragi_block_classes( $attributes, $base ) {
+	$classes = array( $base );
+	$align   = kisaragi_block_str( $attributes, 'align' );
+	if ( 'full' === $align || 'wide' === $align ) {
+		$classes[] = 'align' . $align;
+	}
+	$custom = kisaragi_block_str( $attributes, 'className' );
+	if ( '' !== trim( $custom ) ) {
+		foreach ( preg_split( '/\s+/', trim( $custom ) ) as $token ) {
+			$token = sanitize_html_class( $token );
+			if ( '' !== $token ) {
+				$classes[] = $token;
+			}
+		}
+	}
+	return implode( ' ', $classes );
+}
+/** hex / 色名 / rgb() / hsl() のみ許可する。 */
+function kisaragi_block_color( $value ) {
+	$value = trim( (string) $value );
+	if ( '' === $value ) {
+		return '';
+	}
+	$hex = sanitize_hex_color( $value );
+	if ( $hex ) {
+		return $hex;
+	}
+	if ( preg_match( '/^[a-zA-Z]+$/', $value ) ) {
+		return strtolower( $value );
+	}
+	if ( preg_match( '/^(rgb|rgba|hsl|hsla)\([0-9.,%\s\/]+\)$/', $value ) ) {
+		return $value;
+	}
+	return '';
+}
+function kisaragi_block_url( $value ) {
+	$url = esc_url( (string) $value );
+	return '' !== $url ? $url : '#';
+}
+
+/* --- render callbacks --- */
+function kisaragi_render_box( $attributes ) {
+	$type  = kisaragi_block_enum( kisaragi_block_str( $attributes, 'boxType' ), array( 'point', 'info', 'warn', 'ng' ), 'point' );
+	$title = kisaragi_block_str( $attributes, 'title' );
+	$body  = kisaragi_block_str( $attributes, 'body' );
+	$html  = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-box ksg-box--' . $type ) ) . '">';
+	if ( kisaragi_block_has_text( $title ) ) {
+		$html .= '<div class="ksg-box__title">' . kisaragi_block_inline( $title ) . '</div>';
+	}
+	$html .= '<div class="ksg-box__body">' . kisaragi_block_rich( $body ) . '</div></div>';
+	return $html;
+}
+
+function kisaragi_render_cta( $attributes ) {
+	$color    = kisaragi_block_enum( kisaragi_block_str( $attributes, 'color' ), array( 'light', 'main', 'dark' ), 'light' );
+	$style    = kisaragi_block_enum( kisaragi_block_str( $attributes, 'style' ), array( 'box', 'banner', 'split' ), 'box' );
+	$image    = esc_url( kisaragi_block_str( $attributes, 'image' ) );
+	$base     = 'ksg-cta-block is-style-' . $style . ( 'light' === $color ? '' : ' is-' . $color );
+	$title    = kisaragi_block_str( $attributes, 'title' );
+	$body     = kisaragi_block_str( $attributes, 'body' );
+	$btn      = kisaragi_block_str( $attributes, 'btnText' );
+	$track_id = substr( sanitize_key( kisaragi_block_str( $attributes, 'trackId' ) ), 0, 64 );
+	$track    = ( '' !== $track_id ) ? kisaragi_track_attrs( 'cta', $track_id ) : '';
+	$button   = '';
+	if ( kisaragi_block_has_text( $btn ) ) {
+		$button = '<a class="ksg-btn ksg-btn--primary ksg-btn--arrow" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btnUrl' ) ) . '">' . kisaragi_block_inline( $btn ) . '</a>';
+	}
+	$text = '';
+	if ( kisaragi_block_has_text( $title ) ) {
+		$text .= '<div class="ksg-cta-block__title">' . kisaragi_block_inline( $title ) . '</div>';
+	}
+	if ( kisaragi_block_has_text( $body ) ) {
+		$text .= '<div class="ksg-cta-block__text">' . kisaragi_block_rich( $body ) . '</div>';
+	}
+	$html = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, $base ) ) . '"' . $track . '>';
+	if ( 'box' === $style ) {
+		// 従来表示（中央揃えボックス）を維持する。
+		return $html . $text . $button . '</div>';
+	}
+	if ( 'banner' === $style ) {
+		return $html . '<div class="ksg-cta-block__main">' . $text . '</div>'
+			. ( '' !== $button ? '<div class="ksg-cta-block__action">' . $button . '</div>' : '' ) . '</div>';
+	}
+	// split: テキスト＋（画像 or ボタン）の横並び。
+	$side = '';
+	if ( $image ) {
+		$side = '<div class="ksg-cta-block__media"><img src="' . $image . '" alt="" loading="lazy" decoding="async"></div>';
+	}
+	return $html . '<div class="ksg-cta-block__main">' . $text . $button . '</div>' . $side . '</div>';
+}
+
+function kisaragi_render_review( $attributes ) {
+	$rating = isset( $attributes['rating'] ) ? (int) $attributes['rating'] : 5;
+	$rating = max( 1, min( 5, $rating ) );
+	$stars  = str_repeat( '★', $rating ) . str_repeat( '☆', 5 - $rating );
+	$btn    = kisaragi_block_str( $attributes, 'btnText' );
+	$html   = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-review' ) ) . '">';
+	$html  .= '<div class="ksg-review__name">' . kisaragi_block_inline( kisaragi_block_str( $attributes, 'name' ) ) . '</div>';
+	$html  .= '<div class="ksg-review__stars">' . esc_html( $stars ) . '<span class="ksg-review__score">' . esc_html( number_format_i18n( $rating, 1 ) ) . '</span></div>';
+	$html  .= '<div class="ksg-review__cols">'
+		. '<div class="ksg-review__col ksg-review__col--good"><div class="ksg-review__col-title">' . esc_html__( '良い点', 'kisaragi' ) . '</div>'
+		. '<div class="ksg-review__col-body">' . kisaragi_block_rich( kisaragi_block_str( $attributes, 'good' ) ) . '</div></div>'
+		. '<div class="ksg-review__col ksg-review__col--bad"><div class="ksg-review__col-title">' . esc_html__( '気になる点', 'kisaragi' ) . '</div>'
+		. '<div class="ksg-review__col-body">' . kisaragi_block_rich( kisaragi_block_str( $attributes, 'bad' ) ) . '</div></div></div>';
+	if ( kisaragi_block_has_text( $btn ) ) {
+		$html .= '<a class="ksg-btn ksg-btn--block" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btnUrl' ) ) . '" rel="nofollow sponsored noopener" target="_blank">' . kisaragi_block_inline( $btn ) . '</a>';
+	}
+	return $html . '</div>';
+}
+
+function kisaragi_render_faq( $attributes ) {
+	return '<details class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-faq' ) ) . '">'
+		. '<summary>' . kisaragi_block_inline( kisaragi_block_str( $attributes, 'question' ) ) . '</summary>'
+		. '<div class="ksg-faq__a">' . kisaragi_block_rich( kisaragi_block_str( $attributes, 'answer' ) ) . '</div></details>';
+}
+
+function kisaragi_render_step( $attributes ) {
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-step' ) ) . '">'
+		. '<div class="ksg-step__num">' . kisaragi_block_inline( kisaragi_block_str( $attributes, 'number' ) ) . '</div>'
+		. '<div><div class="ksg-step__title">' . kisaragi_block_inline( kisaragi_block_str( $attributes, 'title' ) ) . '</div>'
+		. '<div class="ksg-step__body">' . kisaragi_block_rich( kisaragi_block_str( $attributes, 'body' ) ) . '</div></div></div>';
+}
+
+function kisaragi_render_balloon( $attributes ) {
+	$side    = kisaragi_block_enum( kisaragi_block_str( $attributes, 'side' ), array( 'left', 'right' ), 'left' );
+	$name    = kisaragi_block_str( $attributes, 'name' );
+	$image   = esc_url( kisaragi_block_str( $attributes, 'image' ) );
+	$initial = kisaragi_block_has_text( $name ) ? mb_substr( wp_strip_all_tags( $name ), 0, 1 ) : 'K';
+	$base    = 'ksg-balloon' . ( 'right' === $side ? ' ksg-balloon--right' : '' );
+	$avatar  = $image ? '<img src="' . $image . '" alt="">' : esc_html( $initial );
+	$color   = kisaragi_block_color( kisaragi_block_str( $attributes, 'color' ) );
+	$style   = $color ? ' style="' . esc_attr( 'background:' . $color ) . '"' : '';
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, $base ) ) . '">'
+		. '<div class="ksg-balloon__avatar"' . $style . '>' . $avatar . '</div>'
+		. '<div><div class="ksg-balloon__name">' . kisaragi_block_inline( $name ) . '</div>'
+		. '<div class="ksg-balloon__body">' . kisaragi_block_rich( kisaragi_block_str( $attributes, 'body' ) ) . '</div></div></div>';
+}
+
+/**
+ * ヒーロー記事モードの対象記事を取得する。
+ * 公開済み・パスワードなしの通常投稿のみ。見つからなければ null。
+ */
+function kisaragi_hero_article_post( $source, $post_id ) {
+	if ( 'article' === $source ) {
+		$post = $post_id ? get_post( $post_id ) : null;
+		if ( $post && 'post' === $post->post_type && 'publish' === $post->post_status && '' === $post->post_password ) {
+			return $post;
+		}
+		return null;
+	}
+	$args = array(
+		'post_type'           => 'post',
+		'post_status'         => 'publish',
+		'posts_per_page'      => 1,
+		'ignore_sticky_posts' => true,
+		'no_found_rows'       => true,
+		'has_password'        => false,
+		'orderby'             => 'date',
+		'order'               => 'DESC',
+	);
+	if ( 'sticky' === $source ) {
+		$sticky = get_option( 'sticky_posts' );
+		if ( empty( $sticky ) || ! is_array( $sticky ) ) {
+			return null;
+		}
+		$args['post__in'] = array_map( 'absint', $sticky );
+	} elseif ( 'popular' === $source ) {
+		// 人気順はランキングと同じ閲覧数メタ（_ksg_views）で並べる。
+		$args['meta_key'] = '_ksg_views'; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- 人気順に必要。
+		$args['orderby']  = 'meta_value_num';
+	}
+	$posts = get_posts( $args );
+	if ( ! $posts && 'popular' === $source ) {
+		// 閲覧数メタがまだ無いサイトでは最新記事にフォールバック（ランキングと同じ挙動）。
+		unset( $args['meta_key'] );
+		$args['orderby'] = 'date';
+		$posts = get_posts( $args );
+	}
+	return $posts ? $posts[0] : null;
+}
+
+function kisaragi_render_hero( $attributes ) {
+	$height   = kisaragi_block_enum( kisaragi_block_str( $attributes, 'height' ), array( 'small', 'medium', 'large', 'full' ), 'medium' );
+	$align    = kisaragi_block_enum( kisaragi_block_str( $attributes, 'textAlign' ), array( 'center', 'left' ), 'center' );
+	$layout   = kisaragi_block_enum( kisaragi_block_str( $attributes, 'layout' ), array( 'center', 'split' ), 'center' );
+	$bg_style = kisaragi_block_enum( kisaragi_block_str( $attributes, 'bgStyle' ), array( 'solid', 'gradient' ), 'solid' );
+	$source   = kisaragi_block_enum( kisaragi_block_str( $attributes, 'source' ), array( 'custom', 'article', 'latest', 'popular', 'sticky' ), 'custom' );
+	$overlay  = isset( $attributes['overlay'] ) ? (float) $attributes['overlay'] : 35;
+	$overlay  = max( 0, min( 90, $overlay ) ) / 100;
+	$bg_image = esc_url( kisaragi_block_str( $attributes, 'bgImage' ) );
+	$bg_color = kisaragi_block_color( kisaragi_block_str( $attributes, 'bgColor' ) );
+	$tx_color = kisaragi_block_color( kisaragi_block_str( $attributes, 'textColor' ) );
+	$styles   = array();
+	if ( $bg_color && 'gradient' !== $bg_style ) {
+		$styles[] = 'background-color:' . $bg_color;
+	}
+	if ( $bg_image ) {
+		$styles[] = 'background-image:url(' . $bg_image . ')';
+	}
+	if ( $tx_color ) {
+		$styles[] = 'color:' . $tx_color;
+	}
+	$badge   = kisaragi_block_str( $attributes, 'badge' );
+	$eyebrow = kisaragi_block_str( $attributes, 'eyebrow' );
+	$title   = kisaragi_block_str( $attributes, 'title' );
+	$sub     = kisaragi_block_str( $attributes, 'sub' );
+	$btn1    = kisaragi_block_str( $attributes, 'btn1Text' );
+	$btn2    = kisaragi_block_str( $attributes, 'btn2Text' );
+	$base    = 'ksg-hero is-height-' . $height . ' align-' . ( 'split' === $layout ? 'left' : $align )
+		. ' is-layout-' . $layout . ( 'gradient' === $bg_style ? ' is-bg-gradient' : '' );
+
+	/* --- 記事モード: 記事のアイキャッチ＋カテゴリ／タイトル／日付をFV表示 --- */
+	if ( 'custom' !== $source ) {
+		$post_id = isset( $attributes['postId'] ) ? absint( $attributes['postId'] ) : 0;
+		$post    = kisaragi_hero_article_post( $source, $post_id );
+		if ( ! $post ) {
+			// 訪問者には何も出さず、編集できるユーザーにだけ控えめに知らせる。
+			if ( ! current_user_can( 'edit_posts' ) ) {
+				return '';
+			}
+			return '<section class="' . esc_attr( kisaragi_block_classes( $attributes, $base . ' is-article is-article-empty' ) ) . '">'
+				. '<div class="ksg-hero__inner"><p class="ksg-hero__empty-note">'
+				. esc_html__( 'ヒーロー（記事モード）: 表示する記事が見つかりません。表示タイプ・記事ID・先頭固定の設定を確認してください。', 'kisaragi' )
+				. '</p></div></section>';
+		}
+		$permalink = esc_url( get_permalink( $post ) );
+		$thumb     = esc_url( kisaragi_post_thumb_url( $post, 'full', 'maxresdefault' ) );
+		$show_cat  = ! isset( $attributes['showCategory'] ) || ! empty( $attributes['showCategory'] );
+		$show_date = ! isset( $attributes['showDate'] ) || ! empty( $attributes['showDate'] );
+		$show_exc  = ! empty( $attributes['showExcerpt'] );
+		$btn_text  = kisaragi_block_str( $attributes, 'articleBtnText' );
+		if ( '' === trim( wp_strip_all_tags( $btn_text ) ) ) {
+			$btn_text = __( '記事を読む', 'kisaragi' );
+		}
+		$styles = array();
+		if ( $bg_color && 'gradient' !== $bg_style ) {
+			$styles[] = 'background-color:' . $bg_color;
+		}
+		if ( 'split' !== $layout ) {
+			// アイキャッチ全面背景。無ければ設定背景画像、それも無ければグラデーション。
+			if ( $thumb ) {
+				$styles[] = 'background-image:url(' . $thumb . ')';
+			} elseif ( $bg_image ) {
+				$styles[] = 'background-image:url(' . $bg_image . ')';
+			} elseif ( 'gradient' !== $bg_style ) {
+				$base .= ' is-bg-gradient';
+			}
+		}
+		if ( $tx_color ) {
+			$styles[] = 'color:' . $tx_color;
+		}
+		$html = '<section class="' . esc_attr( kisaragi_block_classes( $attributes, $base . ' is-article' ) ) . '"'
+			. ( $styles ? ' style="' . esc_attr( implode( ';', $styles ) ) . '"' : '' ) . '>';
+		if ( 'split' !== $layout ) {
+			// 下部グラデーションオーバーレイ（濃さは overlay 設定で調整）。
+			$html .= '<div class="ksg-hero__overlay" style="opacity:' . esc_attr( rtrim( rtrim( number_format( $overlay, 2, '.', '' ), '0' ), '.' ) ) . '"></div>';
+		}
+		// 全体クリック用ストレッチリンク（ボタンは前面で通常リンクとして効く）。
+		$html .= '<a class="ksg-hero__stretched" href="' . $permalink . '" aria-label="'
+			. esc_attr( sprintf( __( '記事「%s」を読む', 'kisaragi' ), get_the_title( $post ) ) ) . '"></a>';
+		$text = '';
+		$meta = '';
+		if ( $show_cat ) {
+			$cats = get_the_category( $post->ID );
+			if ( $cats ) {
+				$cat_color = function_exists( 'kisaragi_term_color' ) ? kisaragi_term_color( $cats[0]->term_id ) : '';
+				$meta .= '<span class="ksg-hero__badge ksg-hero__cat"'
+					. ( $cat_color ? ' style="' . esc_attr( 'background:' . $cat_color . ';border-color:transparent' ) . '"' : '' )
+					. '>' . esc_html( $cats[0]->name ) . '</span>';
+			}
+		}
+		if ( $show_date ) {
+			$meta .= '<time class="ksg-hero__date" datetime="' . esc_attr( get_the_date( 'c', $post ) ) . '">'
+				. esc_html( get_the_date( '', $post ) ) . '</time>';
+		}
+		if ( '' !== $meta ) {
+			$text .= '<p class="ksg-hero__meta">' . $meta . '</p>';
+		}
+		// 全体クリックはストレッチリンク、タイトルとボタンも通常リンク。
+		$text .= '<h2 class="ksg-hero__title"><a class="ksg-hero__article-link" href="' . $permalink . '">'
+			. esc_html( get_the_title( $post ) ) . '</a></h2>';
+		if ( $show_exc ) {
+			$manual  = trim( (string) $post->post_excerpt );
+			$excerpt = $manual
+				? wp_strip_all_tags( strip_shortcodes( $manual ) )
+				: wp_strip_all_tags( strip_shortcodes( (string) $post->post_content ) );
+			$excerpt = trim( preg_replace( '/\s+/u', ' ', $excerpt ) );
+			if ( ! $manual && mb_strlen( $excerpt ) > 40 ) {
+				$excerpt = mb_substr( $excerpt, 0, 40 ) . '…';
+			}
+			if ( '' !== $excerpt ) {
+				$text .= '<p class="ksg-hero__sub">' . esc_html( $excerpt ) . '</p>';
+			}
+		}
+		$text .= '<div class="ksg-hero__buttons"><a class="ksg-btn ksg-btn--primary ksg-btn--arrow ksg-hero__btn1" href="'
+			. $permalink . '">' . kisaragi_block_inline( $btn_text ) . '</a></div>';
+		if ( 'split' === $layout ) {
+			$html .= '<div class="ksg-hero__inner ksg-hero__inner--split"><div class="ksg-hero__text">' . $text . '</div>'
+				. '<div class="ksg-hero__visual">'
+				. kisaragi_media_frame( $thumb, get_the_title( $post ), kisaragi_block_str( $attributes, 'frame' ), '' )
+				. '</div></div></section>';
+			return $html;
+		}
+		return $html . '<div class="ksg-hero__inner">' . $text . '</div></section>';
+	}
+
+	$html    = '<section class="' . esc_attr( kisaragi_block_classes( $attributes, $base ) ) . '"'
+		. ( $styles ? ' style="' . esc_attr( implode( ';', $styles ) ) . '"' : '' ) . '>';
+	$html   .= '<div class="ksg-hero__overlay" style="opacity:' . esc_attr( rtrim( rtrim( number_format( $overlay, 2, '.', '' ), '0' ), '.' ) ) . '"></div>';
+	$text    = '';
+	if ( kisaragi_block_has_text( $badge ) ) {
+		$text .= '<p class="ksg-hero__badge">' . kisaragi_block_inline( $badge ) . '</p>';
+	}
+	if ( kisaragi_block_has_text( $eyebrow ) ) {
+		$text .= '<p class="ksg-hero__eyebrow">' . kisaragi_block_inline( $eyebrow ) . '</p>';
+	}
+	$text .= '<h2 class="ksg-hero__title">' . kisaragi_block_inline( $title ) . '</h2>';
+	if ( kisaragi_block_has_text( $sub ) ) {
+		$text .= '<p class="ksg-hero__sub">' . kisaragi_block_inline( $sub ) . '</p>';
+	}
+	$buttons = '';
+	if ( kisaragi_block_has_text( $btn1 ) ) {
+		$buttons .= '<a class="ksg-btn ksg-btn--primary ksg-btn--arrow ksg-hero__btn1" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btn1Url' ) ) . '">' . kisaragi_block_inline( $btn1 ) . '</a>';
+	}
+	if ( kisaragi_block_has_text( $btn2 ) ) {
+		$buttons .= '<a class="ksg-btn ksg-btn--outline-white ksg-btn--arrow ksg-hero__btn2" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btn2Url' ) ) . '">' . kisaragi_block_inline( $btn2 ) . '</a>';
+	}
+	if ( '' !== $buttons ) {
+		$text .= '<div class="ksg-hero__buttons">' . $buttons . '</div>';
+	}
+	if ( 'split' === $layout ) {
+		$html .= '<div class="ksg-hero__inner ksg-hero__inner--split"><div class="ksg-hero__text">' . $text . '</div>'
+			. '<div class="ksg-hero__visual">'
+			. kisaragi_media_frame( kisaragi_block_str( $attributes, 'image' ), '', kisaragi_block_str( $attributes, 'frame' ), $eyebrow )
+			. '</div></div></section>';
+		return $html;
+	}
+	return $html . '<div class="ksg-hero__inner">' . $text . '</div></section>';
+}
+
+function kisaragi_render_section( $attributes, $content ) {
+	$bg            = kisaragi_block_enum( kisaragi_block_str( $attributes, 'bg' ), array( 'none', 'gray', 'dark', 'main', 'gradient' ), 'none' );
+	$pad           = kisaragi_block_enum( kisaragi_block_str( $attributes, 'pad' ), array( 'small', 'medium', 'large' ), 'medium' );
+	$heading_align = kisaragi_block_enum( kisaragi_block_str( $attributes, 'headingAlign' ), array( 'center', 'left' ), 'center' );
+	$bg_image      = esc_url( kisaragi_block_str( $attributes, 'bgImage' ) );
+	$eyebrow       = kisaragi_block_str( $attributes, 'eyebrow' );
+	$heading       = kisaragi_block_str( $attributes, 'heading' );
+	$sub           = kisaragi_block_str( $attributes, 'sub' );
+	$base          = 'ksg-section is-pad-' . $pad . ( 'none' === $bg ? '' : ' is-bg-' . $bg )
+		. ( 'left' === $heading_align ? ' is-heading-left' : '' );
+	$html          = '<section class="' . esc_attr( kisaragi_block_classes( $attributes, $base ) ) . '"'
+		. ( $bg_image ? ' style="' . esc_attr( 'background-image:url(' . $bg_image . ');background-size:cover;background-position:center' ) . '"' : '' ) . '>';
+	$html         .= '<div class="ksg-section__inner">';
+	if ( kisaragi_block_has_text( $eyebrow ) || kisaragi_block_has_text( $heading ) || kisaragi_block_has_text( $sub ) ) {
+		$html .= '<div class="ksg-section__head">';
+		if ( kisaragi_block_has_text( $eyebrow ) ) {
+			$html .= '<p class="ksg-section__eyebrow">' . kisaragi_block_inline( $eyebrow ) . '</p>';
+		}
+		if ( kisaragi_block_has_text( $heading ) ) {
+			$html .= '<h2 class="ksg-section__title">' . kisaragi_block_inline( $heading ) . '</h2>';
+		}
+		if ( kisaragi_block_has_text( $sub ) ) {
+			$html .= '<p class="ksg-section__sub">' . kisaragi_block_inline( $sub ) . '</p>';
+		}
+		$html .= '</div>';
+	}
+	$html .= $content . '</div></section>';
+	return $html;
+}
+
+function kisaragi_render_profile( $attributes ) {
+	$image = esc_url( kisaragi_block_str( $attributes, 'image' ) );
+	$links = array(
+		'X'         => kisaragi_block_str( $attributes, 'xUrl' ),
+		'Instagram' => kisaragi_block_str( $attributes, 'instagramUrl' ),
+		'YouTube'   => kisaragi_block_str( $attributes, 'youtubeUrl' ),
+		'note'      => kisaragi_block_str( $attributes, 'noteUrl' ),
+	);
+	$html = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-profile-block' ) ) . '">';
+	if ( $image ) {
+		$html .= '<img class="ksg-profile-block__img" src="' . $image . '" alt="">';
+	}
+	$html .= '<div class="ksg-profile-block__name">' . kisaragi_block_inline( kisaragi_block_str( $attributes, 'name' ) ) . '</div>';
+	$html .= '<div class="ksg-profile-block__bio">' . kisaragi_block_rich( kisaragi_block_str( $attributes, 'bio' ) ) . '</div>';
+	$link_html = '';
+	foreach ( $links as $label => $url ) {
+		$url = esc_url( $url );
+		if ( $url ) {
+			$link_html .= '<a href="' . $url . '" target="_blank" rel="noopener">' . esc_html( $label ) . '</a>';
+		}
+	}
+	if ( '' !== $link_html ) {
+		$html .= '<div class="ksg-sns">' . $link_html . '</div>';
+	}
+	return $html . '</div>';
+}
+
+/** 記事リスト／スライダー共通のクエリ。$overrides で並び順・カテゴリーを上書きできる。 */
+function kisaragi_post_list_query( $attributes, $overrides = array() ) {
+	$post_type = isset( $attributes['postType'] ) ? sanitize_key( (string) $attributes['postType'] ) : 'post';
+	// お知らせ指定で機能がオフ（未登録）の場合は、通常投稿で代替せず空にする。
+	if ( kisaragi_news_post_type() === $post_type && ! post_type_exists( $post_type ) ) {
+		return new WP_Query( array( 'post__in' => array( 0 ), 'no_found_rows' => true ) );
+	}
+	if ( ! post_type_exists( $post_type ) || 'attachment' === $post_type ) {
+		$post_type = 'post';
+	}
+	$order_by = isset( $overrides['orderBy'] ) ? $overrides['orderBy'] : ( isset( $attributes['orderBy'] ) ? $attributes['orderBy'] : 'date' );
+	$category = array_key_exists( 'category', $overrides ) ? (int) $overrides['category'] : ( isset( $attributes['category'] ) ? (int) $attributes['category'] : 0 );
+	$paged    = isset( $overrides['paged'] ) ? max( 1, (int) $overrides['paged'] ) : 1;
+	$args     = array(
+		'post_type'           => $post_type,
+		'posts_per_page'      => max( 1, min( 24, isset( $attributes['count'] ) ? (int) $attributes['count'] : 6 ) ),
+		'paged'               => $paged,
+		'ignore_sticky_posts' => true,
+		// ページ送り時は総ページ数が必要なため found_rows を数える。
+		'no_found_rows'       => empty( $overrides['paged'] ),
+	);
+	// カテゴリー絞り込み。通常投稿は category、お知らせは
+	// お知らせカテゴリー（ksg_news_cat）のタームIDとして扱う。
+	if ( kisaragi_news_post_type() === $post_type && taxonomy_exists( kisaragi_news_taxonomy() ) ) {
+		$tax_query = array();
+		if ( $category ) {
+			$tax_query[] = array(
+				'taxonomy' => kisaragi_news_taxonomy(),
+				'field'    => 'term_id',
+				'terms'    => array( $category ),
+			);
+		}
+		$exclude = kisaragi_parse_id_list( isset( $attributes['excludeCategories'] ) ? $attributes['excludeCategories'] : '' );
+		if ( $exclude ) {
+			$tax_query[] = array(
+				'taxonomy' => kisaragi_news_taxonomy(),
+				'field'    => 'term_id',
+				'terms'    => $exclude,
+				'operator' => 'NOT IN',
+			);
+		}
+		if ( $tax_query ) {
+			$args['tax_query'] = $tax_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- カテゴリー絞り込みに必要。
+		}
+	} elseif ( is_object_in_taxonomy( $post_type, 'category' ) ) {
+		if ( $category ) {
+			$args['cat'] = $category;
+		}
+		$exclude = kisaragi_parse_id_list( isset( $attributes['excludeCategories'] ) ? $attributes['excludeCategories'] : '' );
+		if ( $exclude ) {
+			$args['category__not_in'] = $exclude;
+		}
+	}
+	if ( 'popular' === $order_by ) {
+		$args['meta_key'] = '_ksg_views';
+		$args['orderby']  = 'meta_value_num';
+		$args['order']    = 'DESC';
+	} elseif ( 'random' === $order_by ) {
+		$args['orderby'] = 'rand';
+	} elseif ( 'modified' === $order_by ) {
+		$args['orderby'] = 'modified';
+		$args['order']   = 'DESC';
+	} else {
+		$args['orderby'] = 'date';
+		$args['order']   = 'DESC';
+	}
+	$query = new WP_Query( $args );
+	if ( ! $query->have_posts() && 'popular' === $order_by ) {
+		unset( $args['meta_key'] );
+		$args['orderby'] = 'date';
+		$query = new WP_Query( $args );
+	}
+	return $query;
+}
+
+/**
+ * ランキングデザイン設定（人気順のときだけ有効）。
+ *
+ * rankDesign: standard（従来の丸バッジ）/ podium（表彰台）/ medal（金銀銅メダル）
+ *             / magazine（特大アウトライン数字）/ bar（閲覧数バー付きリスト）
+ *             / dark（ダーク背景カード）/ editorial（特大アウトライン数字＋横並びリスト行）
+ * rankBadge:  auto（デザイン標準）/ circle / square / medal / number / outline / none
+ * rankFeature: auto（表彰台のみ大）/ none / medium / large（1位フィーチャー）
+ *
+ * 既存ブロック（属性なし）は standard/auto/auto となり、従来表示のまま。
+ * 明示バッジ要素を描画するのは standard 以外、またはバッジ形を
+ * 上書きした場合だけ（standard は従来通り CSS カウンターの ::before）。
+ *
+ * @return array|null 人気順でなければ null。
+ */
+function kisaragi_rank_settings( $attributes, $effective_order ) {
+	if ( 'popular' !== $effective_order ) {
+		return null;
+	}
+	$design  = kisaragi_block_enum(
+		isset( $attributes['rankDesign'] ) ? $attributes['rankDesign'] : 'standard',
+		array( 'standard', 'podium', 'medal', 'magazine', 'bar', 'dark', 'editorial' ),
+		'standard'
+	);
+	$badge   = kisaragi_block_enum(
+		isset( $attributes['rankBadge'] ) ? $attributes['rankBadge'] : 'auto',
+		array( 'auto', 'circle', 'square', 'medal', 'number', 'outline', 'none' ),
+		'auto'
+	);
+	$feature = kisaragi_block_enum(
+		isset( $attributes['rankFeature'] ) ? $attributes['rankFeature'] : 'auto',
+		array( 'auto', 'none', 'medium', 'large' ),
+		'auto'
+	);
+	if ( 'auto' === $feature ) {
+		$feature = ( 'podium' === $design ) ? 'large' : 'none';
+	}
+	// エディトリアルは横並びリスト行そのものがデザインのため、
+	// 1位フィーチャー（カード拡大）は適用しない。
+	if ( 'editorial' === $design ) {
+		$feature = 'none';
+	}
+	// バッジ形の解決（auto はデザインごとの標準形）。
+	$badge_shape = $badge;
+	if ( 'auto' === $badge_shape ) {
+		$defaults    = array(
+			'standard' => 'circle',
+			'podium'   => 'medal',
+			'medal'    => 'medal',
+			'magazine' => 'number',
+			'bar'      => 'number',
+			'dark'     => 'square',
+			'editorial' => 'outline',
+		);
+		$badge_shape = $defaults[ $design ];
+	}
+	return array(
+		'design'   => $design,
+		'badge'    => $badge_shape,
+		'feature'  => $feature,
+		// 明示バッジ要素を出すか（standard＋auto は従来の ::before のまま）。
+		'explicit' => ( 'standard' !== $design || 'auto' !== $badge ),
+	);
+}
+
+/** ランキング用クラス群（既定値のときは空＝従来のクラス文字列のまま）。 */
+function kisaragi_rank_classes( $rank ) {
+	if ( ! $rank ) {
+		return '';
+	}
+	$classes = '';
+	if ( 'standard' !== $rank['design'] ) {
+		$classes .= ' ksg-rank--' . $rank['design'];
+	}
+	if ( $rank['explicit'] ) {
+		$classes .= ' ksg-rank--explicit';
+	}
+	if ( 'none' !== $rank['feature'] ) {
+		$classes .= ' ksg-rank-feature--' . $rank['feature'];
+	}
+	return $classes;
+}
+
+/** 記事カード群のHTML。 */
+function kisaragi_post_cards_html( $query, $attributes, $order_by = null, $rank_offset = 0 ) {
+	$layout  = kisaragi_block_enum( isset( $attributes['layout'] ) ? $attributes['layout'] : 'card', array( 'card', 'simple', 'list', 'blog', 'thumb-large', 'text', 'news' ), 'card' );
+	$columns = isset( $attributes['columns'] ) && 2 === (int) $attributes['columns'] ? 2 : 3;
+	$class   = 'ksg-posts ksg-posts--' . $layout;
+	// 人気順は順位バッジ表示（style.css の .ksg-posts--popular）用にクラスで示す。
+	// style.css はエディタにも読み込まれるためフロント／エディタ共通で表示される。
+	$effective_order = null !== $order_by ? $order_by : ( isset( $attributes['orderBy'] ) ? $attributes['orderBy'] : 'date' );
+	if ( 'popular' === $effective_order ) {
+		$class .= ' ksg-posts--popular';
+	}
+	// ランキングデザイン（人気順のみ。既定値はクラスを足さず従来表示）。
+	$rank = kisaragi_rank_settings( $attributes, $effective_order );
+	if ( $rank ) {
+		$class .= kisaragi_rank_classes( $rank );
+		// 表彰台／フィーチャーはカード系レイアウト専用のグリッド。
+		// リスト／テキスト／ニュースではバッジのみ反映する。
+		if ( ! in_array( $layout, array( 'card', 'thumb-large' ), true ) && 'bar' !== $rank['design'] ) {
+			$class = str_replace( ' ksg-rank-feature--' . $rank['feature'], '', $class );
+		}
+	}
+	if ( in_array( $layout, array( 'card', 'simple', 'thumb-large' ), true ) ) {
+		$class .= ' ksg-posts--cols-' . $columns;
+	}
+	// バー型の閲覧数バー割合用に最大閲覧数を先に取る。
+	$max_views = 0;
+	if ( $rank && 'bar' === $rank['design'] ) {
+		foreach ( $query->posts as $rank_post ) {
+			$max_views = max( $max_views, (int) get_post_meta( $rank_post->ID, '_ksg_views', true ) );
+		}
+	}
+	ob_start();
+	echo '<div class="' . esc_attr( $class ) . '">';
+	$rank_num = max( 0, (int) $rank_offset );
+	while ( $query->have_posts() ) {
+		$query->the_post();
+		$rank_num++;
+		$views = (int) get_post_meta( get_the_ID(), '_ksg_views', true );
+		get_template_part( 'template-parts/post-card', null, array(
+			'show_date'    => ! isset( $attributes['showDate'] ) || ! empty( $attributes['showDate'] ),
+			'show_cat'     => ! isset( $attributes['showCat'] ) || ! empty( $attributes['showCat'] ),
+			'show_excerpt' => ! isset( $attributes['showExcerpt'] ) || ! empty( $attributes['showExcerpt'] ),
+			'show_author'  => ! empty( $attributes['showAuthor'] ),
+			'show_views'   => ! empty( $attributes['showViews'] ),
+			'show_thumb'   => 'text' !== $layout || ( $rank && in_array( $rank['design'], array( 'bar', 'editorial' ), true ) ),
+			'layout'       => $layout,
+			// ランキング明示バッジ（standard＋auto のときは 0＝従来の ::before）。
+			'rank'         => ( $rank && $rank['explicit'] ) ? $rank_num : 0,
+			'rank_badge'   => $rank ? $rank['badge'] : '',
+			'rank_design'  => $rank ? $rank['design'] : '',
+			'rank_ratio'   => $max_views > 0 ? round( $views / $max_views * 100 ) : 0,
+		) );
+	}
+	echo '</div>';
+	wp_reset_postdata();
+	return ob_get_clean();
+}
+
+function kisaragi_render_post_list( $attributes ) {
+	// タブ切替モード: 新着／人気／カテゴリー別タブ（JSで切替、無効時は全表示）。
+	if ( ! empty( $attributes['tabMode'] ) ) {
+		$tabs = array(
+			array( 'label' => __( '新着', 'kisaragi' ), 'orderBy' => 'date', 'category' => isset( $attributes['category'] ) ? (int) $attributes['category'] : 0 ),
+			array( 'label' => __( '人気', 'kisaragi' ), 'orderBy' => 'popular', 'category' => isset( $attributes['category'] ) ? (int) $attributes['category'] : 0 ),
+		);
+		foreach ( array_slice( kisaragi_parse_id_list( isset( $attributes['tabCategories'] ) ? $attributes['tabCategories'] : '' ), 0, 4 ) as $cat_id ) {
+			// お知らせ表示時はお知らせカテゴリー、それ以外は通常カテゴリーのターム。
+			$term = ( isset( $attributes['postType'] ) && kisaragi_news_post_type() === $attributes['postType'] )
+				? get_term( $cat_id, kisaragi_news_taxonomy() )
+				: get_category( $cat_id );
+			if ( $term && ! is_wp_error( $term ) ) {
+				$tabs[] = array( 'label' => $term->name, 'orderBy' => 'date', 'category' => $cat_id );
+			}
+		}
+		$uid  = 'ksg-post-tabs-' . substr( md5( wp_json_encode( $attributes ) . wp_unique_id() ), 0, 8 );
+		$html = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-post-tabs' ) ) . '" data-ksg-post-tabs>';
+		$html .= '<div class="ksg-tabs__nav" role="tablist">';
+		foreach ( $tabs as $i => $tab ) {
+			$html .= '<button type="button" class="ksg-tabs__tab' . ( 0 === $i ? ' is-active' : '' ) . '" role="tab"'
+				. ' aria-selected="' . ( 0 === $i ? 'true' : 'false' ) . '" aria-controls="' . esc_attr( $uid . '-' . $i ) . '"'
+				. ' data-ksg-post-tab="' . $i . '">' . esc_html( $tab['label'] ) . '</button>';
+		}
+		$html .= '</div>';
+		foreach ( $tabs as $i => $tab ) {
+			$query = kisaragi_post_list_query( $attributes, $tab );
+			// エディタプレビュー（REST）ではフロント初期表示と同じく先頭パネルだけ見せる。
+			$panel_hidden = ( $i > 0 && defined( 'REST_REQUEST' ) && REST_REQUEST ) ? ' hidden' : '';
+			$html .= '<div class="ksg-post-tabs__panel" id="' . esc_attr( $uid . '-' . $i ) . '" role="tabpanel" data-ksg-post-panel="' . $i . '"' . $panel_hidden . '>';
+			$html .= $query->have_posts()
+				? kisaragi_post_cards_html( $query, $attributes, $tab['orderBy'] )
+				: '<div class="ksg-empty">' . esc_html__( '記事がまだありません。', 'kisaragi' ) . '</div>';
+			$html .= '</div>';
+		}
+		return $html . '</div>';
+	}
+	// 続きの見せ方（タブモード時は無効）。none は従来通り先頭のみ。
+	// 未知値（旧 pagination 等）は none 扱いにして既存コンテンツを壊さない。
+	$paging = kisaragi_block_enum(
+		isset( $attributes['pagingMode'] ) ? $attributes['pagingMode'] : 'none',
+		array( 'none', 'link', 'async-button', 'async-infinite' ),
+		'none'
+	);
+	$is_async = ( 'async-button' === $paging || 'async-infinite' === $paging );
+	$query    = kisaragi_post_list_query( $attributes, $is_async ? array( 'paged' => 1 ) : array() );
+	if ( ! $query->have_posts() ) {
+		return '<div class="ksg-empty">' . esc_html__( '記事がまだありません。', 'kisaragi' ) . '</div>';
+	}
+	$html        = kisaragi_post_cards_html( $query, $attributes );
+	$total_pages = max( 1, (int) $query->max_num_pages );
+	if ( 'link' === $paging ) {
+		$more_text = isset( $attributes['moreText'] ) ? trim( (string) $attributes['moreText'] ) : '記事一覧へ';
+		if ( '' !== $more_text ) {
+			$more_url = isset( $attributes['moreUrl'] ) ? trim( (string) $attributes['moreUrl'] ) : '';
+			if ( '' === $more_url ) {
+				$category  = isset( $attributes['category'] ) ? (int) $attributes['category'] : 0;
+				$post_type = isset( $attributes['postType'] ) ? sanitize_key( (string) $attributes['postType'] ) : 'post';
+				if ( $category && kisaragi_news_post_type() === $post_type && taxonomy_exists( kisaragi_news_taxonomy() ) ) {
+					$term_link = get_term_link( $category, kisaragi_news_taxonomy() );
+					$more_url  = ( $term_link && ! is_wp_error( $term_link ) ) ? $term_link : '';
+				} elseif ( $category ) {
+					$more_url = get_category_link( $category );
+				}
+				if ( '' === $more_url ) {
+					$posts_page = (int) get_option( 'page_for_posts' );
+					$more_url   = $posts_page ? get_permalink( $posts_page ) : home_url( '/' );
+				}
+			}
+			if ( $more_url ) {
+				$more_class = 'text' === kisaragi_mod( 'more_link_style' ) ? 'ksg-post-list__more-link is-text' : 'ksg-btn ksg-btn--outline ksg-btn--arrow';
+				$html .= '<div class="ksg-post-list__more"><a class="' . esc_attr( $more_class ) . '" href="' . esc_url( $more_url ) . '">' . esc_html( $more_text ) . '</a></div>';
+			}
+		}
+	} elseif ( $is_async && $total_pages > 1 ) {
+		$html .= '<div class="ksg-load-more"><button type="button" class="ksg-load-more__btn"'
+			. ' data-ksg-post-list-more data-ksg-paging-mode="' . esc_attr( $paging ) . '"'
+			. ' data-ksg-page="1" data-ksg-total-pages="' . esc_attr( $total_pages ) . '"'
+			. ' data-ksg-attrs="' . esc_attr( wp_json_encode( kisaragi_post_list_public_attrs( $attributes ) ) ) . '">'
+			. esc_html__( 'もっと見る', 'kisaragi' ) . '</button></div>';
+	}
+	// align／カスタムクラスは外側ラッパーで受ける（カード群のクラスは固定）。
+	$wrapper = kisaragi_block_classes( $attributes, 'ksg-post-list-block' );
+	if ( 'none' !== $paging || 'ksg-post-list-block' !== $wrapper ) {
+		$html = '<div class="' . esc_attr( $wrapper ) . '">' . $html . '</div>';
+	}
+	return $html;
+}
+
+/**
+ * 非同期読み込みへ渡してよい属性だけを正規化する（ホワイトリスト）。
+ * AJAX 側でも同じ関数で再検証するため、改変されても安全な値に丸まる。
+ */
+function kisaragi_post_list_public_attrs( $attributes ) {
+	$bool = function ( $key, $default ) use ( $attributes ) {
+		if ( ! isset( $attributes[ $key ] ) ) {
+			return $default;
+		}
+		return filter_var( $attributes[ $key ], FILTER_VALIDATE_BOOLEAN );
+	};
+	return array(
+		'category'          => isset( $attributes['category'] ) ? max( 0, (int) $attributes['category'] ) : 0,
+		'count'             => max( 1, min( 24, isset( $attributes['count'] ) ? (int) $attributes['count'] : 6 ) ),
+		'layout'            => kisaragi_block_enum( isset( $attributes['layout'] ) ? $attributes['layout'] : 'card', array( 'card', 'simple', 'list', 'blog', 'thumb-large', 'text', 'news' ), 'card' ),
+		'columns'           => isset( $attributes['columns'] ) && 2 === (int) $attributes['columns'] ? 2 : 3,
+		'orderBy'           => kisaragi_block_enum( isset( $attributes['orderBy'] ) ? $attributes['orderBy'] : 'date', array( 'date', 'popular', 'random', 'modified' ), 'date' ),
+		'showDate'          => $bool( 'showDate', true ),
+		'showCat'           => $bool( 'showCat', true ),
+		'showExcerpt'       => $bool( 'showExcerpt', true ),
+		'showAuthor'        => $bool( 'showAuthor', false ),
+		'showViews'         => $bool( 'showViews', false ),
+		'excludeCategories' => isset( $attributes['excludeCategories'] ) ? implode( ',', kisaragi_parse_id_list( $attributes['excludeCategories'] ) ) : '',
+		'postType'          => isset( $attributes['postType'] ) ? sanitize_key( (string) $attributes['postType'] ) : 'post',
+		'rankDesign'        => kisaragi_block_enum( isset( $attributes['rankDesign'] ) ? $attributes['rankDesign'] : 'standard', array( 'standard', 'podium', 'medal', 'magazine', 'bar', 'dark', 'editorial' ), 'standard' ),
+		'rankBadge'         => kisaragi_block_enum( isset( $attributes['rankBadge'] ) ? $attributes['rankBadge'] : 'auto', array( 'auto', 'circle', 'square', 'medal', 'number', 'outline', 'none' ), 'auto' ),
+		'rankFeature'       => kisaragi_block_enum( isset( $attributes['rankFeature'] ) ? $attributes['rankFeature'] : 'auto', array( 'auto', 'none', 'medium', 'large' ), 'auto' ),
+	);
+}
+
+/** 記事リスト非同期読み込み: 次ページのカードHTMLを返す。 */
+function kisaragi_post_list_more_handler() {
+	check_ajax_referer( 'kisaragi_post_list_more', 'nonce' );
+	$raw   = isset( $_POST['attrs'] ) ? wp_unslash( $_POST['attrs'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- JSONをデコード後ホワイトリスト検証する。
+	$attrs = is_string( $raw ) ? json_decode( $raw, true ) : null;
+	if ( ! is_array( $attrs ) ) {
+		wp_send_json_error( array( 'message' => 'invalid attrs' ), 400 );
+	}
+	$attrs = kisaragi_post_list_public_attrs( $attrs );
+	$paged = isset( $_POST['page'] ) ? max( 2, (int) $_POST['page'] ) : 2;
+	$query = kisaragi_post_list_query( $attrs, array( 'paged' => $paged ) );
+	if ( ! $query->have_posts() ) {
+		wp_send_json_success( array( 'html' => '', 'page' => $paged, 'totalPages' => max( 1, (int) $query->max_num_pages ), 'hasMore' => false ) );
+	}
+	$html = kisaragi_post_cards_html( $query, $attrs, null, ( $paged - 1 ) * $attrs['count'] );
+	wp_send_json_success( array(
+		'html'       => $html,
+		'page'       => $paged,
+		'totalPages' => max( 1, (int) $query->max_num_pages ),
+		'hasMore'    => $paged < (int) $query->max_num_pages,
+	) );
+}
+add_action( 'wp_ajax_kisaragi_post_list_more', 'kisaragi_post_list_more_handler' );
+add_action( 'wp_ajax_nopriv_kisaragi_post_list_more', 'kisaragi_post_list_more_handler' );
+
+function kisaragi_render_post_slider( $attributes ) {
+	$query = kisaragi_post_list_query( $attributes );
+	if ( ! $query->have_posts() ) {
+		return '<div class="ksg-empty">' . esc_html__( '記事がまだありません。', 'kisaragi' ) . '</div>';
+	}
+	$autoplay = ! isset( $attributes['autoplay'] ) || ! empty( $attributes['autoplay'] );
+	$interval = isset( $attributes['interval'] ) ? max( 2, min( 30, (int) $attributes['interval'] ) ) : 5;
+	// ランキングデザイン（人気順のみ）。スライダーはスライド幅を変えると
+	// 送り量計算がずれるため、表彰台／フィーチャーは幅変更なしの
+	// メダル強調表示に読み替える（style.css の .ksg-slider 側で対応）。
+	$rank      = kisaragi_rank_settings( $attributes, isset( $attributes['orderBy'] ) ? $attributes['orderBy'] : 'date' );
+	$max_views = 0;
+	if ( $rank && 'bar' === $rank['design'] ) {
+		foreach ( $query->posts as $rank_post ) {
+			$max_views = max( $max_views, (int) get_post_meta( $rank_post->ID, '_ksg_views', true ) );
+		}
+	}
+	$slides   = array();
+	$rank_num = 0;
+	while ( $query->have_posts() ) {
+		$query->the_post();
+		$rank_num++;
+		$views = (int) get_post_meta( get_the_ID(), '_ksg_views', true );
+		ob_start();
+		get_template_part( 'template-parts/post-card', null, array(
+			'show_date'    => ! isset( $attributes['showDate'] ) || ! empty( $attributes['showDate'] ),
+			'show_cat'     => ! isset( $attributes['showCat'] ) || ! empty( $attributes['showCat'] ),
+			'show_excerpt' => ! empty( $attributes['showExcerpt'] ),
+			'show_author'  => false,
+			'show_views'   => ! empty( $attributes['showViews'] ),
+			'show_thumb'   => true,
+			'rank'         => ( $rank && $rank['explicit'] ) ? $rank_num : 0,
+			'rank_badge'   => $rank ? $rank['badge'] : '',
+			'rank_design'  => $rank ? $rank['design'] : '',
+			'rank_ratio'   => $max_views > 0 ? round( $views / $max_views * 100 ) : 0,
+		) );
+		$slides[] = '<div class="ksg-slider__slide">' . ob_get_clean() . '</div>';
+	}
+	wp_reset_postdata();
+	$slider_class = kisaragi_block_classes( $attributes, 'ksg-slider' );
+	if ( $rank && 'standard' !== $rank['design'] ) {
+		$slider_class .= ' ksg-rank--' . $rank['design'];
+	}
+	if ( $rank && $rank['explicit'] ) {
+		$slider_class .= ' ksg-rank--explicit';
+	}
+	$html = '<div class="' . esc_attr( $slider_class ) . '" data-ksg-slider'
+		. ' data-autoplay="' . ( $autoplay ? '1' : '0' ) . '" data-interval="' . esc_attr( $interval * 1000 ) . '">'
+		. '<div class="ksg-slider__viewport"><div class="ksg-slider__track">' . implode( '', $slides ) . '</div></div>';
+	if ( count( $slides ) > 1 && ( ! isset( $attributes['showArrows'] ) || ! empty( $attributes['showArrows'] ) ) ) {
+		$html .= '<button type="button" class="ksg-slider__arrow is-prev" data-ksg-slider-prev aria-label="' . esc_attr__( '前の記事', 'kisaragi' ) . '">‹</button>'
+			. '<button type="button" class="ksg-slider__arrow is-next" data-ksg-slider-next aria-label="' . esc_attr__( '次の記事', 'kisaragi' ) . '">›</button>';
+	}
+	if ( count( $slides ) > 1 && ( ! isset( $attributes['showDots'] ) || ! empty( $attributes['showDots'] ) ) ) {
+		$html .= '<div class="ksg-slider__dots" data-ksg-slider-dots>';
+		// フロントではJSがドットを生成する。エディタプレビュー（REST）では
+		// JSが動かないため、PC表示（3枚見せ）想定の静的ドットを出す。
+		if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+			$dot_count = max( 1, count( $slides ) - 2 );
+			for ( $d = 0; $d < $dot_count; $d++ ) {
+				$html .= '<span class="ksg-slider__dot' . ( 0 === $d ? ' is-active' : '' ) . '"></span>';
+			}
+		}
+		$html .= '</div>';
+	}
+	return $html . '</div>';
+}
+
+/**
+ * ABテスト: 全パターンを描画し、フロントJSがCookie＋表示割合で1つだけ表示する。
+ * キャッシュ環境でも振り分けが効くようJS方式。表示計測もJSから送る。
+ */
+function kisaragi_render_ab_test( $attributes, $content ) {
+	$test_id = substr( sanitize_key( kisaragi_block_str( $attributes, 'testId' ) ), 0, 64 );
+	if ( '' === $test_id ) {
+		$test_id = 'ab-' . substr( md5( $content ), 0, 8 );
+	}
+	$days = isset( $attributes['cookieDays'] ) ? max( 0, min( 365, (int) $attributes['cookieDays'] ) ) : 30;
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-ab-test' ) ) . '"'
+		. ' data-ksg-ab-test="' . esc_attr( $test_id ) . '" data-ksg-ab-days="' . esc_attr( $days ) . '">'
+		. $content . '</div>';
+}
+
+function kisaragi_render_ab_item( $attributes, $content ) {
+	$label  = sanitize_text_field( wp_strip_all_tags( kisaragi_block_str( $attributes, 'label' ) ) );
+	$weight = isset( $attributes['weight'] ) ? max( 1, min( 100, (int) $attributes['weight'] ) ) : 1;
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-ab-item' ) ) . '"'
+		. ' data-ksg-ab-label="' . esc_attr( $label ) . '" data-ksg-ab-weight="' . esc_attr( $weight ) . '">'
+		. $content . '</div>';
+}
+
+function kisaragi_render_news_list( $attributes ) {
+	// postType 属性が無い既存ブロックは従来通り通常投稿＋カテゴリー表示
+	// （後方互換）。ksg_news 指定時はお知らせカスタム投稿を表示する。
+	$post_type = isset( $attributes['postType'] ) ? sanitize_key( (string) $attributes['postType'] ) : 'post';
+	// お知らせ指定で機能がオフ（未登録）の場合は、通常投稿で代替せず空表示。
+	if ( kisaragi_news_post_type() === $post_type && ! post_type_exists( $post_type ) ) {
+		return '<div class="ksg-empty">' . esc_html__( 'お知らせがまだありません。', 'kisaragi' ) . '</div>';
+	}
+	if ( ! post_type_exists( $post_type ) || 'attachment' === $post_type ) {
+		$post_type = 'post';
+	}
+	$is_news = kisaragi_news_post_type() === $post_type;
+	$args    = array(
+		'post_type'           => $post_type,
+		'posts_per_page'      => max( 1, min( 30, isset( $attributes['count'] ) ? (int) $attributes['count'] : 5 ) ),
+		'ignore_sticky_posts' => true,
+		'no_found_rows'       => true,
+	);
+	if ( ! empty( $attributes['category'] ) ) {
+		if ( $is_news && taxonomy_exists( kisaragi_news_taxonomy() ) ) {
+			$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- カテゴリー絞り込みに必要。
+				array(
+					'taxonomy' => kisaragi_news_taxonomy(),
+					'field'    => 'term_id',
+					'terms'    => array( (int) $attributes['category'] ),
+				),
+			);
+		} elseif ( is_object_in_taxonomy( $post_type, 'category' ) ) {
+			$args['cat'] = (int) $attributes['category'];
+		}
+	}
+	$query = new WP_Query( $args );
+	if ( ! $query->have_posts() ) {
+		return '<div class="ksg-empty">' . esc_html__( 'お知らせがまだありません。', 'kisaragi' ) . '</div>';
+	}
+	$show_thumb = ! empty( $attributes['showThumb'] );
+	$show_cat   = ! empty( $attributes['showCat'] );
+	$html       = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-news-list-wrap' ) ) . '">';
+	$html      .= '<ul class="ksg-news-list' . ( $show_thumb ? '' : ' is-no-thumb' ) . ( $show_cat ? '' : ' is-no-cat' ) . '">';
+	while ( $query->have_posts() ) {
+		$query->the_post();
+		$html .= '<li class="ksg-news-list__item">';
+		if ( $show_thumb ) {
+			$html .= '<span class="ksg-news-list__thumb" aria-hidden="true">' . kisaragi_thumb_html( 'kisaragi-card' ) . '</span>'; // phpcs:ignore -- helper escapes fallback label.
+		}
+		$html .= '<time class="ksg-news-list__date" datetime="' . esc_attr( get_the_date( 'c' ) ) . '">' . esc_html( get_the_date( 'Y.m.d' ) ) . '</time>';
+		if ( $show_cat ) {
+			$terms = kisaragi_post_display_terms();
+			if ( $terms ) {
+				if ( $is_news ) {
+					$html .= '<a class="ksg-news-list__cat" href="' . esc_url( get_term_link( $terms[0] ) ) . '">' . esc_html( $terms[0]->name ) . '</a>';
+				} else {
+					$html .= '<span class="ksg-news-list__cat">' . esc_html( $terms[0]->name ) . '</span>';
+				}
+			} else {
+				$html .= '<span class="ksg-news-list__cat is-empty" aria-hidden="true"></span>';
+			}
+		}
+		$html .= '<a class="ksg-news-list__title" href="' . esc_url( get_permalink() ) . '">' . esc_html( get_the_title() ) . '</a>';
+		$html .= '<span class="ksg-news-list__arrow" aria-hidden="true">›</span></li>';
+	}
+	$html .= '</ul>';
+	wp_reset_postdata();
+	$more_text = isset( $attributes['moreText'] ) ? trim( (string) $attributes['moreText'] ) : 'お知らせ一覧へ';
+	if ( '' !== $more_text ) {
+		$more_url = isset( $attributes['moreUrl'] ) ? trim( (string) $attributes['moreUrl'] ) : '';
+		if ( '' === $more_url ) {
+			if ( 'post' === $post_type ) {
+				$posts_page = (int) get_option( 'page_for_posts' );
+				$more_url   = $posts_page ? get_permalink( $posts_page ) : home_url( '/' );
+			} else {
+				$more_url = get_post_type_archive_link( $post_type );
+			}
+		}
+		if ( $more_url ) {
+			$more_class = 'text' === kisaragi_mod( 'more_link_style' ) ? 'ksg-news-list__more-link is-text' : 'ksg-btn ksg-btn--outline ksg-btn--arrow';
+			$html .= '<div class="ksg-news-list__more"><a class="' . esc_attr( $more_class ) . '" href="' . esc_url( $more_url ) . '">' . esc_html( $more_text ) . '</a></div>';
+		}
+	}
+	$html .= '</div>';
+	return $html;
+}
+
+function kisaragi_render_part_block( $attributes ) {
+	$html = kisaragi_render_part( isset( $attributes['partId'] ) ? $attributes['partId'] : 0 );
+	$custom = kisaragi_block_str( $attributes, 'className' );
+	if ( '' !== $html && '' !== trim( $custom ) ) {
+		$html = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-part-block' ) ) . '">' . $html . '</div>';
+	}
+	if ( '' === $html && current_user_can( 'edit_posts' ) ) {
+		return '<div class="ksg-editor-note">' . esc_html__( 'ブロックパーツが選択されていません（右側の設定から選んでください）。', 'kisaragi' ) . '</div>';
+	}
+	return $html;
+}
+
+function kisaragi_render_ad_block( $attributes ) {
+	$html = kisaragi_render_ad( isset( $attributes['adId'] ) ? $attributes['adId'] : 0 );
+	$custom = kisaragi_block_str( $attributes, 'className' );
+	if ( '' !== $html && '' !== trim( $custom ) ) {
+		$html = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-ad-block' ) ) . '">' . $html . '</div>';
+	}
+	if ( '' === $html && current_user_can( 'edit_posts' ) ) {
+		return '<div class="ksg-editor-note">' . esc_html__( '広告タグが選択されていません（右側の設定から選んでください）。広告タグは管理画面「広告タグ」で作成できます。', 'kisaragi' ) . '</div>';
+	}
+	return $html;
+}
+
+function kisaragi_render_accordion( $attributes, $content ) {
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-accordion' ) ) . '">' . $content . '</div>';
+}
+
+function kisaragi_render_accordion_item( $attributes, $content ) {
+	$open = ! empty( $attributes['open'] ) ? ' open' : '';
+	return '<details class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-accordion__item' ) ) . '"' . $open . '>'
+		. '<summary class="ksg-accordion__title">' . kisaragi_block_inline( kisaragi_block_str( $attributes, 'title' ) ) . '</summary>'
+		. '<div class="ksg-accordion__body">' . $content . '</div></details>';
+}
+
+function kisaragi_render_tabs( $attributes, $content ) {
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-tabs' ) ) . '" data-ksg-tabs>' . $content . '</div>';
+}
+
+function kisaragi_render_tab_item( $attributes, $content ) {
+	$label = kisaragi_block_str( $attributes, 'label' );
+	// JS無効時は見出し付きで縦並び表示。JS有効時はタブUIに変換される。
+	return '<section class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-tab-item' ) ) . '" data-ksg-tab-label="' . esc_attr( wp_strip_all_tags( $label ) ) . '">'
+		. '<h3 class="ksg-tab-item__title">' . kisaragi_block_inline( $label ) . '</h3>'
+		. '<div class="ksg-tab-item__body">' . $content . '</div></section>';
+}
+
+function kisaragi_render_fullwidth( $attributes, $content ) {
+	$bg_color = kisaragi_block_color( kisaragi_block_str( $attributes, 'bgColor' ) );
+	$bg_image = esc_url( kisaragi_block_str( $attributes, 'bgImage' ) );
+	$tx_color = kisaragi_block_color( kisaragi_block_str( $attributes, 'textColor' ) );
+	$overlay  = isset( $attributes['overlay'] ) ? (float) $attributes['overlay'] : 0;
+	$overlay  = max( 0, min( 90, $overlay ) ) / 100;
+	$pad_top  = isset( $attributes['paddingTop'] ) ? max( 0, min( 10, (float) $attributes['paddingTop'] ) ) : 4;
+	$pad_bot  = isset( $attributes['paddingBottom'] ) ? max( 0, min( 10, (float) $attributes['paddingBottom'] ) ) : 4;
+	$styles   = array(
+		'padding-top:' . rtrim( rtrim( number_format( $pad_top, 1, '.', '' ), '0' ), '.' ) . 'em',
+		'padding-bottom:' . rtrim( rtrim( number_format( $pad_bot, 1, '.', '' ), '0' ), '.' ) . 'em',
+	);
+	if ( $bg_color ) {
+		$styles[] = 'background-color:' . $bg_color;
+	}
+	if ( $bg_image ) {
+		$styles[] = 'background-image:url(' . $bg_image . ')';
+	}
+	if ( $tx_color ) {
+		$styles[] = 'color:' . $tx_color;
+	}
+	$html  = '<section class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-fullwidth' ) ) . '" style="' . esc_attr( implode( ';', $styles ) ) . '">';
+	if ( $overlay > 0 ) {
+		$html .= '<div class="ksg-fullwidth__overlay" style="opacity:' . esc_attr( rtrim( rtrim( number_format( $overlay, 2, '.', '' ), '0' ), '.' ) ) . '"></div>';
+	}
+	$html .= '<div class="ksg-fullwidth__inner">' . $content . '</div></section>';
+	return $html;
+}
+
+function kisaragi_render_banner_link( $attributes ) {
+	$image = esc_url( kisaragi_block_str( $attributes, 'image' ) );
+	$title = kisaragi_block_str( $attributes, 'title' );
+	$body  = kisaragi_block_str( $attributes, 'body' );
+	$link  = kisaragi_block_str( $attributes, 'linkText' );
+	$html  = '<a class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-banner-link' ) ) . '" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'url' ) ) . '">';
+	if ( $image ) {
+		$html .= '<span class="ksg-banner-link__img"><img src="' . $image . '" alt="" loading="lazy" decoding="async"></span>';
+	}
+	$html .= '<span class="ksg-banner-link__body">';
+	if ( kisaragi_block_has_text( $title ) ) {
+		$html .= '<span class="ksg-banner-link__title">' . kisaragi_block_inline( $title ) . '</span>';
+	}
+	if ( kisaragi_block_has_text( $body ) ) {
+		$html .= '<span class="ksg-banner-link__text">' . kisaragi_block_inline( $body ) . '</span>';
+	}
+	if ( kisaragi_block_has_text( $link ) ) {
+		$html .= '<span class="ksg-banner-link__more">' . kisaragi_block_inline( $link ) . ' →</span>';
+	}
+	$html .= '</span></a>';
+	return $html;
+}
+
+
+function kisaragi_render_rich_columns( $attributes, $content ) {
+	$pc     = isset( $attributes['columnsPc'] ) ? max( 1, min( 6, (int) $attributes['columnsPc'] ) ) : 3;
+	$tablet = isset( $attributes['columnsTablet'] ) ? max( 1, min( 6, (int) $attributes['columnsTablet'] ) ) : 2;
+	$mobile = isset( $attributes['columnsMobile'] ) ? max( 1, min( 4, (int) $attributes['columnsMobile'] ) ) : 1;
+	$ratio  = kisaragi_block_enum( kisaragi_block_str( $attributes, 'ratio' ), array( 'equal', '2-1', '1-2', '3-1', '1-3', '2-1-1', '1-2-1', '1-1-2' ), 'equal' );
+	$gap    = isset( $attributes['gap'] ) ? max( 0, min( 80, (int) $attributes['gap'] ) ) : 24;
+	$valign = kisaragi_block_enum( kisaragi_block_str( $attributes, 'verticalAlign' ), array( 'stretch', 'start', 'center', 'end' ), 'stretch' );
+	$style  = '--ksg-rc-pc:' . $pc . ';--ksg-rc-tablet:' . $tablet . ';--ksg-rc-mobile:' . $mobile
+		. ';--ksg-rc-gap:' . $gap . 'px;align-items:' . $valign;
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-rich-columns is-ratio-' . $ratio ) ) . '" style="' . esc_attr( $style ) . '">'
+		. $content . '</div>';
+}
+
+function kisaragi_render_rich_column( $attributes, $content ) {
+	$bg      = kisaragi_block_color( kisaragi_block_str( $attributes, 'bgColor' ) );
+	$tx      = kisaragi_block_color( kisaragi_block_str( $attributes, 'textColor' ) );
+	$padding = isset( $attributes['padding'] ) ? max( 0, min( 80, (int) $attributes['padding'] ) ) : 24;
+	$radius  = isset( $attributes['radius'] ) ? max( 0, min( 48, (int) $attributes['radius'] ) ) : 12;
+	$styles  = array();
+	// 背景色が無いカラムは余白・角丸を付けず、素のカラムとして扱う。
+	if ( $bg ) {
+		$styles[] = 'background-color:' . $bg;
+		$styles[] = 'padding:' . $padding . 'px';
+		$styles[] = 'border-radius:' . $radius . 'px';
+	}
+	if ( $tx ) {
+		$styles[] = 'color:' . $tx;
+	}
+	$base = 'ksg-rich-column' . ( $tx ? ' has-text-color' : '' );
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, $base ) ) . '"'
+		. ( $styles ? ' style="' . esc_attr( implode( ';', $styles ) ) . '"' : '' ) . '>'
+		. $content . '</div>';
+}
+
+/**
+ * RSSブロック: 外部フィードを取得して一覧表示する。
+ * 取得結果は transient にキャッシュし、失敗時はフォールバック文言を出す。
+ */
+function kisaragi_render_rss( $attributes ) {
+	$url = esc_url_raw( kisaragi_block_str( $attributes, 'feedUrl' ) );
+	$scheme = $url ? wp_parse_url( $url, PHP_URL_SCHEME ) : '';
+	if ( ! $url || ! in_array( $scheme, array( 'http', 'https' ), true ) || ! wp_http_validate_url( $url ) ) {
+		if ( current_user_can( 'edit_posts' ) ) {
+			return '<div class="ksg-editor-note">' . esc_html__( 'RSSフィードのURLが未設定か、正しくありません（右側の設定で http/https のフィードURLを入力してください）。', 'kisaragi' ) . '</div>';
+		}
+		return '';
+	}
+	$count       = isset( $attributes['count'] ) ? max( 1, min( 30, (int) $attributes['count'] ) ) : 5;
+	$cache_hours = isset( $attributes['cacheHours'] ) ? max( 0, min( 168, (int) $attributes['cacheHours'] ) ) : 12;
+	$layout      = kisaragi_block_enum( kisaragi_block_str( $attributes, 'layout' ), array( 'list', 'card' ), 'list' );
+	$show_date   = ! isset( $attributes['showDate'] ) || ! empty( $attributes['showDate'] );
+	$show_site   = ! isset( $attributes['showSite'] ) || ! empty( $attributes['showSite'] );
+	$show_excerpt = ! empty( $attributes['showExcerpt'] );
+
+	$cache_key = 'ksg_rss_' . md5( $url . '|' . $count );
+	$items     = $cache_hours > 0 ? get_transient( $cache_key ) : false;
+	if ( ! is_array( $items ) ) {
+		$items = array();
+		if ( ! function_exists( 'fetch_feed' ) ) {
+			include_once ABSPATH . WPINC . '/feed.php';
+		}
+		$feed = fetch_feed( $url );
+		if ( ! is_wp_error( $feed ) ) {
+			$site_name = (string) $feed->get_title();
+			foreach ( $feed->get_items( 0, $count ) as $item ) {
+				$date = $item->get_date( 'U' );
+				$items[] = array(
+					'title'   => (string) $item->get_title(),
+					'link'    => (string) $item->get_permalink(),
+					'date'    => $date ? (int) $date : 0,
+					'site'    => $site_name,
+					'excerpt' => wp_trim_words( wp_strip_all_tags( (string) $item->get_description() ), 40, '…' ),
+				);
+			}
+		}
+		if ( $items && $cache_hours > 0 ) {
+			set_transient( $cache_key, $items, $cache_hours * HOUR_IN_SECONDS );
+		}
+	}
+
+	if ( ! $items ) {
+		return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-rss ksg-rss--empty' ) ) . '">'
+			. '<p>' . esc_html__( 'フィードを取得できませんでした。時間をおいて再度お試しください。', 'kisaragi' ) . '</p></div>';
+	}
+
+	$html = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-rss ksg-rss--' . $layout ) ) . '"><ul class="ksg-rss__list">';
+	foreach ( $items as $item ) {
+		$link = esc_url( $item['link'] );
+		$html .= '<li class="ksg-rss__item">';
+		$html .= $link
+			? '<a class="ksg-rss__title" href="' . $link . '" target="_blank" rel="noopener">' . esc_html( $item['title'] ) . '</a>'
+			: '<span class="ksg-rss__title">' . esc_html( $item['title'] ) . '</span>';
+		$meta = array();
+		if ( $show_date && ! empty( $item['date'] ) ) {
+			$meta[] = '<time datetime="' . esc_attr( gmdate( 'c', $item['date'] ) ) . '">' . esc_html( wp_date( get_option( 'date_format' ), $item['date'] ) ) . '</time>';
+		}
+		if ( $show_site && ! empty( $item['site'] ) ) {
+			$meta[] = '<span class="ksg-rss__site">' . esc_html( $item['site'] ) . '</span>';
+		}
+		if ( $meta ) {
+			$html .= '<span class="ksg-rss__meta">' . implode( '<span class="ksg-rss__sep">·</span>', $meta ) . '</span>';
+		}
+		if ( $show_excerpt && ! empty( $item['excerpt'] ) ) {
+			$html .= '<span class="ksg-rss__excerpt">' . esc_html( $item['excerpt'] ) . '</span>';
+		}
+		$html .= '</li>';
+	}
+	return $html . '</ul></div>';
+}
+
+/**
+ * 制限エリア: 表示条件をサーバー側で判定する。
+ * 管理者（manage_options）は確認のため常に表示する。
+ */
+function kisaragi_render_restricted( $attributes, $content ) {
+	$mode = kisaragi_block_enum( kisaragi_block_str( $attributes, 'mode' ), array( 'logged-in', 'roles', 'logged-out' ), 'logged-in' );
+	$allowed = false;
+	if ( current_user_can( 'manage_options' ) ) {
+		$allowed = true;
+	} elseif ( 'logged-in' === $mode ) {
+		$allowed = is_user_logged_in();
+	} elseif ( 'logged-out' === $mode ) {
+		$allowed = ! is_user_logged_in();
+	} elseif ( 'roles' === $mode && is_user_logged_in() ) {
+		$roles = array_filter( array_map( 'sanitize_key', preg_split( '/[,\s]+/', kisaragi_block_str( $attributes, 'roles' ) ) ) );
+		$user  = wp_get_current_user();
+		$allowed = $roles && array_intersect( $roles, (array) $user->roles );
+	}
+	if ( $allowed ) {
+		return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-restricted' ) ) . '">' . $content . '</div>';
+	}
+	$message = kisaragi_block_str( $attributes, 'message' );
+	if ( ! kisaragi_block_has_text( $message ) ) {
+		$message = ( 'logged-out' === $mode )
+			? __( 'このコンテンツは、ログインしていない方だけに表示しています。', 'kisaragi' )
+			: __( 'このコンテンツは会員限定です。ログインするとご覧いただけます。', 'kisaragi' );
+	}
+	$html = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-restricted ksg-restricted--locked' ) ) . '">'
+		. '<p class="ksg-restricted__message">' . kisaragi_block_rich( $message ) . '</p>';
+	if ( 'logged-out' !== $mode && ( ! isset( $attributes['showLogin'] ) || ! empty( $attributes['showLogin'] ) ) ) {
+		$redirect = get_permalink() ? get_permalink() : home_url( '/' );
+		$label    = kisaragi_block_str( $attributes, 'loginText' );
+		$html .= '<a class="ksg-btn" href="' . esc_url( wp_login_url( $redirect ) ) . '">'
+			. kisaragi_block_inline( kisaragi_block_has_text( $label ) ? $label : __( 'ログインする', 'kisaragi' ) ) . '</a>';
+	}
+	return $html . '</div>';
+}
+
+/* -------------------------------------------------------------------------
+ * LP・公式サイト向けブロック（v1.8.0）
+ * セクションごとに「器」を変えられるよう、画像＋テキスト／アイコン
+ * グリッド／チェックリスト／数字／料金／声／タイムライン／カード
+ * リンク／メニューを用意する。強調は背景・影・バッジ・タイポグラフィ
+ * で行い、片側だけの太い色線は使わない。
+ * ---------------------------------------------------------------------- */
+
+/* アイコン定義・描画は inc/icons.php（kisaragi_icon_paths / kisaragi_icon_svg / kisaragi_icon_html）。 */
+
+/** 改行区切りテキストを項目配列にする（空行除去）。 */
+function kisaragi_block_lines( $text ) {
+	$lines = preg_split( '/\r\n|\r|\n/', (string) $text );
+	$out   = array();
+	foreach ( (array) $lines as $line ) {
+		$line = trim( $line );
+		if ( '' !== $line ) {
+			$out[] = $line;
+		}
+	}
+	return $out;
+}
+
+function kisaragi_block_stars( $rating ) {
+	$rating = max( 0, min( 5, (int) $rating ) );
+	if ( 0 === $rating ) {
+		return '';
+	}
+	return '<span class="ksg-stars" aria-label="' . esc_attr( sprintf( __( '5段階中%d', 'kisaragi' ), $rating ) ) . '">'
+		. esc_html( str_repeat( '★', $rating ) . str_repeat( '☆', 5 - $rating ) ) . '</span>';
+}
+
+/**
+ * 画像フレーム。frame: none / shadow / browser（信号機ドット付き）。
+ * 画像が無い場合はグラデーションのプレースホルダで成立させる。
+ */
+function kisaragi_media_frame( $image, $alt, $frame, $label = '' ) {
+	$frame = kisaragi_block_enum( (string) $frame, array( 'none', 'shadow', 'browser' ), 'shadow' );
+	$image = esc_url( (string) $image );
+	if ( $image ) {
+		$media = '<img src="' . $image . '" alt="' . esc_attr( (string) $alt ) . '" loading="lazy" decoding="async">';
+	} else {
+		$media = '<span class="ksg-media-placeholder" aria-hidden="true">'
+			. kisaragi_icon_svg( 'layout', 'ksg-media-placeholder__icon' )
+			. ( kisaragi_block_has_text( $label ) ? '<span class="ksg-media-placeholder__label">' . kisaragi_block_inline( $label ) . '</span>' : '' )
+			. '</span>';
+	}
+	if ( 'browser' === $frame ) {
+		return '<figure class="ksg-frame ksg-frame--browser"><span class="ksg-frame__bar" aria-hidden="true">'
+			. '<span class="ksg-frame__dot is-red"></span><span class="ksg-frame__dot is-yellow"></span><span class="ksg-frame__dot is-green"></span>'
+			. '<span class="ksg-frame__url"></span></span><span class="ksg-frame__body">' . $media . '</span></figure>';
+	}
+	return '<figure class="ksg-frame ksg-frame--' . $frame . '">' . $media . '</figure>';
+}
+
+function kisaragi_render_media_text( $attributes ) {
+	$bg      = kisaragi_block_enum( kisaragi_block_str( $attributes, 'bg' ), array( 'none', 'gray', 'dark' ), 'none' );
+	$reverse = ! empty( $attributes['reverse'] );
+	$eyebrow = kisaragi_block_str( $attributes, 'eyebrow' );
+	$title   = kisaragi_block_str( $attributes, 'title' );
+	$body    = kisaragi_block_str( $attributes, 'body' );
+	$btn     = kisaragi_block_str( $attributes, 'btnText' );
+	$base    = 'ksg-media-text' . ( 'none' === $bg ? '' : ' is-bg-' . $bg ) . ( $reverse ? ' is-reverse' : '' );
+	$html    = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, $base ) ) . '"><div class="ksg-media-text__inner">';
+	$html   .= '<div class="ksg-media-text__media">'
+		. kisaragi_media_frame( kisaragi_block_str( $attributes, 'image' ), kisaragi_block_str( $attributes, 'imageAlt' ), kisaragi_block_str( $attributes, 'frame' ), $eyebrow )
+		. '</div>';
+	$html   .= '<div class="ksg-media-text__body">';
+	if ( kisaragi_block_has_text( $eyebrow ) ) {
+		$html .= '<p class="ksg-media-text__eyebrow">' . kisaragi_block_inline( $eyebrow ) . '</p>';
+	}
+	if ( kisaragi_block_has_text( $title ) ) {
+		$html .= '<h2 class="ksg-media-text__title">' . kisaragi_block_inline( $title ) . '</h2>';
+	}
+	if ( kisaragi_block_has_text( $body ) ) {
+		$html .= '<div class="ksg-media-text__text">' . kisaragi_block_rich( $body ) . '</div>';
+	}
+	if ( kisaragi_block_has_text( $btn ) ) {
+		$html .= '<a class="ksg-btn ksg-btn--primary ksg-btn--arrow" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btnUrl' ) ) . '">' . kisaragi_block_inline( $btn ) . '</a>';
+	}
+	return $html . '</div></div></div>';
+}
+
+function kisaragi_render_feature_grid( $attributes, $content ) {
+	$columns = isset( $attributes['columns'] ) ? max( 2, min( 4, (int) $attributes['columns'] ) ) : 3;
+	$style   = kisaragi_block_enum( kisaragi_block_str( $attributes, 'style' ), array( 'card', 'plain' ), 'card' );
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-feature-grid is-cols-' . $columns . ' is-style-' . $style ) ) . '">'
+		. $content . '</div>';
+}
+
+function kisaragi_render_feature_item( $attributes ) {
+	$icon  = kisaragi_block_str( $attributes, 'icon' );
+	$title = kisaragi_block_str( $attributes, 'title' );
+	$body  = kisaragi_block_str( $attributes, 'body' );
+	$url   = esc_url( kisaragi_block_str( $attributes, 'url' ) );
+	$icon_html = kisaragi_icon_html( $icon, kisaragi_block_str( $attributes, 'customSvg' ), kisaragi_block_str( $attributes, 'iconColor' ) );
+	$inner = $icon_html ? '<span class="ksg-feature-item__icon">' . $icon_html . '</span>' : '';
+	if ( kisaragi_block_has_text( $title ) ) {
+		$inner .= '<h3 class="ksg-feature-item__title">' . kisaragi_block_inline( $title ) . '</h3>';
+	}
+	if ( kisaragi_block_has_text( $body ) ) {
+		$inner .= '<div class="ksg-feature-item__body">' . kisaragi_block_rich( $body ) . '</div>';
+	}
+	if ( $url ) {
+		$inner .= '<span class="ksg-feature-item__more">' . esc_html__( '詳しく見る', 'kisaragi' ) . ' <span aria-hidden="true">→</span></span>';
+		return '<a class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-feature-item is-link' ) ) . '" href="' . $url . '">' . $inner . '</a>';
+	}
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-feature-item' ) ) . '">' . $inner . '</div>';
+}
+
+function kisaragi_render_check_list( $attributes ) {
+	$items   = kisaragi_block_lines( kisaragi_block_str( $attributes, 'items' ) );
+	$title   = kisaragi_block_str( $attributes, 'title' );
+	$style   = kisaragi_block_enum( kisaragi_block_str( $attributes, 'style' ), array( 'check', 'cross' ), 'check' );
+	$columns = isset( $attributes['columns'] ) && 2 === (int) $attributes['columns'] ? 2 : 1;
+	if ( ! $items && ! kisaragi_block_has_text( $title ) ) {
+		return '';
+	}
+	$html = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-check-list is-style-' . $style ) ) . '">';
+	if ( kisaragi_block_has_text( $title ) ) {
+		$html .= '<div class="ksg-check-list__title">' . kisaragi_block_inline( $title ) . '</div>';
+	}
+	$html .= '<ul class="ksg-check-list__items is-cols-' . $columns . '">';
+	foreach ( $items as $item ) {
+		$html .= '<li><span class="ksg-check-list__mark">' . kisaragi_icon_svg( 'cross' === $style ? 'cross' : 'check' ) . '</span>'
+			. '<span>' . kisaragi_block_inline( $item ) . '</span></li>';
+	}
+	return $html . '</ul></div>';
+}
+
+function kisaragi_render_stats( $attributes, $content ) {
+	$columns = isset( $attributes['columns'] ) ? max( 2, min( 4, (int) $attributes['columns'] ) ) : 4;
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-stats is-cols-' . $columns ) ) . '">' . $content . '</div>';
+}
+
+function kisaragi_render_stat_item( $attributes ) {
+	$value = kisaragi_block_str( $attributes, 'value' );
+	$unit  = kisaragi_block_str( $attributes, 'unit' );
+	$label = kisaragi_block_str( $attributes, 'label' );
+	$html  = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-stat-item' ) ) . '">';
+	$html .= '<div class="ksg-stat-item__value">' . kisaragi_block_inline( $value );
+	if ( kisaragi_block_has_text( $unit ) ) {
+		$html .= '<span class="ksg-stat-item__unit">' . kisaragi_block_inline( $unit ) . '</span>';
+	}
+	$html .= '</div>';
+	if ( kisaragi_block_has_text( $label ) ) {
+		$html .= '<div class="ksg-stat-item__label">' . kisaragi_block_inline( $label ) . '</div>';
+	}
+	return $html . '</div>';
+}
+
+function kisaragi_render_pricing( $attributes, $content ) {
+	$columns = isset( $attributes['columns'] ) ? max( 2, min( 4, (int) $attributes['columns'] ) ) : 3;
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-pricing is-cols-' . $columns ) ) . '">' . $content . '</div>';
+}
+
+function kisaragi_render_pricing_item( $attributes ) {
+	$highlight = ! empty( $attributes['highlight'] );
+	$badge     = kisaragi_block_str( $attributes, 'badge' );
+	$name      = kisaragi_block_str( $attributes, 'name' );
+	$price     = kisaragi_block_str( $attributes, 'price' );
+	$period    = kisaragi_block_str( $attributes, 'period' );
+	$features  = kisaragi_block_lines( kisaragi_block_str( $attributes, 'features' ) );
+	$btn       = kisaragi_block_str( $attributes, 'btnText' );
+	$html      = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-pricing-item' . ( $highlight ? ' is-highlight' : '' ) ) ) . '">';
+	if ( kisaragi_block_has_text( $badge ) ) {
+		$html .= '<span class="ksg-pricing-item__badge">' . kisaragi_block_inline( $badge ) . '</span>';
+	}
+	if ( kisaragi_block_has_text( $name ) ) {
+		$html .= '<h3 class="ksg-pricing-item__name">' . kisaragi_block_inline( $name ) . '</h3>';
+	}
+	if ( kisaragi_block_has_text( $price ) ) {
+		$html .= '<div class="ksg-pricing-item__price">' . kisaragi_block_inline( $price );
+		if ( kisaragi_block_has_text( $period ) ) {
+			$html .= '<span class="ksg-pricing-item__period">' . kisaragi_block_inline( $period ) . '</span>';
+		}
+		$html .= '</div>';
+	}
+	if ( $features ) {
+		$html .= '<ul class="ksg-pricing-item__features">';
+		foreach ( $features as $feature ) {
+			$html .= '<li><span class="ksg-pricing-item__check">' . kisaragi_icon_svg( 'check' ) . '</span><span>' . kisaragi_block_inline( $feature ) . '</span></li>';
+		}
+		$html .= '</ul>';
+	}
+	if ( kisaragi_block_has_text( $btn ) ) {
+		$btn_class = $highlight ? 'ksg-btn ksg-btn--primary ksg-btn--arrow ksg-btn--block' : 'ksg-btn ksg-btn--outline ksg-btn--arrow ksg-btn--block';
+		$html .= '<a class="' . $btn_class . '" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btnUrl' ) ) . '">' . kisaragi_block_inline( $btn ) . '</a>';
+	}
+	return $html . '</div>';
+}
+
+function kisaragi_render_voice( $attributes ) {
+	$quote  = kisaragi_block_str( $attributes, 'quote' );
+	$name   = kisaragi_block_str( $attributes, 'name' );
+	$role   = kisaragi_block_str( $attributes, 'role' );
+	$image  = esc_url( kisaragi_block_str( $attributes, 'image' ) );
+	$rating = isset( $attributes['rating'] ) ? (int) $attributes['rating'] : 5;
+	$initial = kisaragi_block_has_text( $name ) ? mb_substr( wp_strip_all_tags( $name ), 0, 1 ) : 'K';
+	$html = '<figure class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-voice-card' ) ) . '">';
+	$stars = kisaragi_block_stars( $rating );
+	if ( '' !== $stars ) {
+		$html .= '<div class="ksg-voice-card__stars">' . $stars . '</div>';
+	}
+	if ( kisaragi_block_has_text( $quote ) ) {
+		$html .= '<blockquote class="ksg-voice-card__quote">' . kisaragi_block_rich( $quote ) . '</blockquote>';
+	}
+	$html .= '<figcaption class="ksg-voice-card__person">';
+	$html .= '<span class="ksg-voice-card__avatar">' . ( $image ? '<img src="' . $image . '" alt="" loading="lazy" decoding="async">' : esc_html( $initial ) ) . '</span>';
+	$html .= '<span class="ksg-voice-card__meta">';
+	if ( kisaragi_block_has_text( $name ) ) {
+		$html .= '<span class="ksg-voice-card__name">' . kisaragi_block_inline( $name ) . '</span>';
+	}
+	if ( kisaragi_block_has_text( $role ) ) {
+		$html .= '<span class="ksg-voice-card__role">' . kisaragi_block_inline( $role ) . '</span>';
+	}
+	return $html . '</span></figcaption></figure>';
+}
+
+function kisaragi_render_timeline( $attributes, $content ) {
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-timeline' ) ) . '">' . $content . '</div>';
+}
+
+function kisaragi_render_timeline_item( $attributes ) {
+	$date  = kisaragi_block_str( $attributes, 'date' );
+	$title = kisaragi_block_str( $attributes, 'title' );
+	$body  = kisaragi_block_str( $attributes, 'body' );
+	$html  = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-timeline-item' ) ) . '">';
+	$html .= '<span class="ksg-timeline-item__dot" aria-hidden="true"></span>';
+	if ( kisaragi_block_has_text( $date ) ) {
+		$html .= '<div class="ksg-timeline-item__date">' . kisaragi_block_inline( $date ) . '</div>';
+	}
+	if ( kisaragi_block_has_text( $title ) ) {
+		$html .= '<h3 class="ksg-timeline-item__title">' . kisaragi_block_inline( $title ) . '</h3>';
+	}
+	if ( kisaragi_block_has_text( $body ) ) {
+		$html .= '<div class="ksg-timeline-item__body">' . kisaragi_block_rich( $body ) . '</div>';
+	}
+	return $html . '</div>';
+}
+
+function kisaragi_render_card_link( $attributes ) {
+	$image = esc_url( kisaragi_block_str( $attributes, 'image' ) );
+	$badge = kisaragi_block_str( $attributes, 'badge' );
+	$title = kisaragi_block_str( $attributes, 'title' );
+	$body  = kisaragi_block_str( $attributes, 'body' );
+	$link  = kisaragi_block_str( $attributes, 'linkText' );
+	$html  = '<a class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-card-link' ) ) . '" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'url' ) ) . '">';
+	$html .= '<span class="ksg-card-link__media">';
+	if ( $image ) {
+		$html .= '<img src="' . $image . '" alt="" loading="lazy" decoding="async">';
+	} else {
+		$html .= '<span class="ksg-media-placeholder" aria-hidden="true">' . kisaragi_icon_svg( 'layout', 'ksg-media-placeholder__icon' ) . '</span>';
+	}
+	if ( kisaragi_block_has_text( $badge ) ) {
+		$html .= '<span class="ksg-card-link__badge">' . kisaragi_block_inline( $badge ) . '</span>';
+	}
+	$html .= '</span><span class="ksg-card-link__body">';
+	if ( kisaragi_block_has_text( $title ) ) {
+		$html .= '<span class="ksg-card-link__title">' . kisaragi_block_inline( $title ) . '</span>';
+	}
+	if ( kisaragi_block_has_text( $body ) ) {
+		$html .= '<span class="ksg-card-link__text">' . kisaragi_block_inline( $body ) . '</span>';
+	}
+	if ( kisaragi_block_has_text( $link ) ) {
+		$html .= '<span class="ksg-card-link__more">' . kisaragi_block_inline( $link ) . ' <span aria-hidden="true">→</span></span>';
+	}
+	return $html . '</span></a>';
+}
+
+function kisaragi_render_menu_list( $attributes, $content ) {
+	$columns = isset( $attributes['columns'] ) && 2 === (int) $attributes['columns'] ? 2 : 1;
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-menu-list is-cols-' . $columns ) ) . '">' . $content . '</div>';
+}
+
+function kisaragi_render_menu_item( $attributes ) {
+	$name  = kisaragi_block_str( $attributes, 'name' );
+	$price = kisaragi_block_str( $attributes, 'price' );
+	$body  = kisaragi_block_str( $attributes, 'body' );
+	$image = esc_url( kisaragi_block_str( $attributes, 'image' ) );
+	$badge = kisaragi_block_str( $attributes, 'badge' );
+	$html  = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-menu-item' ) ) . '">';
+	if ( $image ) {
+		$html .= '<span class="ksg-menu-item__thumb"><img src="' . $image . '" alt="" loading="lazy" decoding="async"></span>';
+	}
+	$html .= '<div class="ksg-menu-item__main">';
+	$html .= '<div class="ksg-menu-item__head">';
+	if ( kisaragi_block_has_text( $name ) ) {
+		$html .= '<h3 class="ksg-menu-item__name">' . kisaragi_block_inline( $name ) . '</h3>';
+	}
+	if ( kisaragi_block_has_text( $badge ) ) {
+		$html .= '<span class="ksg-menu-item__badge">' . kisaragi_block_inline( $badge ) . '</span>';
+	}
+	$html .= '<span class="ksg-menu-item__leader" aria-hidden="true"></span>';
+	if ( kisaragi_block_has_text( $price ) ) {
+		$html .= '<span class="ksg-menu-item__price">' . kisaragi_block_inline( $price ) . '</span>';
+	}
+	$html .= '</div>';
+	if ( kisaragi_block_has_text( $body ) ) {
+		$html .= '<div class="ksg-menu-item__body">' . kisaragi_block_rich( $body ) . '</div>';
+	}
+	return $html . '</div></div>';
+}
+
+/* -------------------------------------------------------------------------
+ * 全ブロック共通: デバイス表示制限＋下余白
+ * 属性は assets/js/editor-extensions.js が全ブロックに追加する。
+ * 保存HTMLは変えず、描画時にクラス／styleを注入する（既存コンテンツ安全）。
+ * ---------------------------------------------------------------------- */
+function kisaragi_block_display_filter( $block_content, $block ) {
+	// block-renderer REST（エディタ内プレビュー）では適用しない。
+	// デバイス制限クラスが付くとプレビューが消えて見えるため。
+	if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+		return $block_content;
+	}
+	if ( '' === trim( (string) $block_content ) ) {
+		return $block_content;
+	}
+	if ( empty( $block['attrs'] ) || ! is_array( $block['attrs'] ) ) {
+		$block['attrs'] = array();
+	}
+	$device = isset( $block['attrs']['ksgDevice'] ) ? $block['attrs']['ksgDevice'] : 'all';
+	$margin = isset( $block['attrs']['ksgMarginBottom'] ) ? (string) $block['attrs']['ksgMarginBottom'] : '';
+	if ( '' === $margin ) {
+		// 管理画面「エディター」で設定したデフォルト下余白（対象ブロックのみ）。
+		$default_margin = kisaragi_default_block_margin();
+		$block_name     = isset( $block['blockName'] ) ? (string) $block['blockName'] : '';
+		$margin_targets = array( 'core/paragraph', 'core/heading', 'core/list', 'core/quote', 'core/table', 'core/image', 'core/group', 'core/columns', 'core/buttons' );
+		if ( '' !== $default_margin && ( 0 === strpos( $block_name, 'kisaragi/' ) || in_array( $block_name, $margin_targets, true ) )
+			&& ! in_array( $block_name, array( 'kisaragi/accordion-item', 'kisaragi/tab-item', 'kisaragi/ab-item', 'kisaragi/rich-column', 'kisaragi/feature-item', 'kisaragi/stat-item', 'kisaragi/pricing-item', 'kisaragi/timeline-item', 'kisaragi/menu-item' ), true ) ) {
+			$margin = $default_margin;
+		}
+	}
+	$class  = '';
+	// 見出しブロック個別デザイン（属性 ksgHeadingStyle）。
+	if ( isset( $block['blockName'] ) && 'core/heading' === $block['blockName']
+		&& isset( $block['attrs']['ksgHeadingStyle'] )
+		&& isset( kisaragi_heading_styles()[ $block['attrs']['ksgHeadingStyle'] ] ) ) {
+		$class = 'ksg-hstyle-' . $block['attrs']['ksgHeadingStyle'];
+	}
+	if ( 'pc' === $device ) {
+		$class = trim( $class . ' ksg-only-pc' );
+	} elseif ( 'sp' === $device ) {
+		$class = trim( $class . ' ksg-only-sp' );
+	}
+	$style = '';
+	if ( in_array( $margin, array( '0', '0.5', '1', '1.5', '2', '3', '4', '6' ), true ) ) {
+		$style = 'margin-bottom:' . $margin . 'em';
+	}
+	if ( '' === $class && '' === $style ) {
+		return $block_content;
+	}
+	// 再利用ブロックは中身が複数要素のため、全体をdivで包んで適用する。
+	if ( isset( $block['blockName'] ) && 'core/block' === $block['blockName'] ) {
+		return '<div class="' . esc_attr( $class ) . '"'
+			. ( $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . '>' . $block_content . '</div>';
+	}
+	// 先頭の開始タグに注入する。タグが無ければdivで包む。
+	if ( ! preg_match( '/^(\s*)<([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^<>]*?)?)(\/?)>/s', $block_content, $match ) ) {
+		return '<div class="' . esc_attr( $class ) . '"'
+			. ( $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . '>' . $block_content . '</div>';
+	}
+	$attrs = $match[3];
+	if ( '' !== $class ) {
+		if ( preg_match( '/\sclass\s*=\s*"([^"]*)"/', $attrs ) ) {
+			$attrs = preg_replace( '/(\sclass\s*=\s*")([^"]*)(")/', '$1$2 ' . $class . '$3', $attrs, 1 );
+		} elseif ( preg_match( "/\\sclass\\s*=\\s*'([^']*)'/", $attrs ) ) {
+			$attrs = preg_replace( "/(\\sclass\\s*=\\s*')([^']*)(')/", '$1$2 ' . $class . '$3', $attrs, 1 );
+		} else {
+			$attrs .= ' class="' . $class . '"';
+		}
+	}
+	if ( '' !== $style ) {
+		if ( preg_match( '/\sstyle\s*=\s*"([^"]*)"/', $attrs, $style_match ) ) {
+			$separator = ( '' !== trim( $style_match[1] ) && ';' !== substr( trim( $style_match[1] ), -1 ) ) ? ';' : '';
+			$attrs = preg_replace( '/(\sstyle\s*=\s*")([^"]*)(")/', '$1$2' . $separator . $style . '$3', $attrs, 1 );
+		} else {
+			$attrs .= ' style="' . $style . '"';
+		}
+	}
+	$rebuilt = $match[1] . '<' . $match[2] . $attrs . $match[4] . '>';
+	return $rebuilt . substr( $block_content, strlen( $match[0] ) );
+}
+add_filter( 'render_block', 'kisaragi_block_display_filter', 20, 2 );
+
+/* -------------------------------------------------------------------------
+ * Block styles
+ * ---------------------------------------------------------------------- */
+function kisaragi_block_styles() {
+	register_block_style( 'core/button', array( 'name' => 'ksg-shadow', 'label' => __( '影付き', 'kisaragi' ) ) );
+	register_block_style( 'core/button', array( 'name' => 'ksg-outline', 'label' => __( 'アウトライン', 'kisaragi' ) ) );
+	register_block_style( 'core/heading', array( 'name' => 'ksg-heading-underline', 'label' => __( '下線', 'kisaragi' ) ) );
+	register_block_style( 'core/heading', array( 'name' => 'ksg-heading-border', 'label' => __( '左ボーダー', 'kisaragi' ) ) );
+	register_block_style( 'core/quote', array( 'name' => 'ksg-quote', 'label' => __( 'グレー背景', 'kisaragi' ) ) );
+	register_block_style( 'core/table', array( 'name' => 'ksg-table-stripe', 'label' => __( 'ストライプ', 'kisaragi' ) ) );
+	register_block_style( 'core/table', array( 'name' => 'ksg-table-main', 'label' => __( 'メインカラー見出し', 'kisaragi' ) ) );
+	register_block_style( 'core/list', array( 'name' => 'ksg-list-check', 'label' => __( 'チェックリスト', 'kisaragi' ) ) );
+	register_block_style( 'core/image', array( 'name' => 'ksg-shadow', 'label' => __( '影付き', 'kisaragi' ) ) );
+	// 管理画面「エディター」で登録したボーダーボックス／アイコンボックス。
+	foreach ( array( 'border', 'icon' ) as $kind ) {
+		foreach ( kisaragi_editor_box_styles( $kind ) as $box ) {
+			register_block_style( 'kisaragi/box', array( 'name' => $box['slug'], 'label' => $box['name'] ) );
+		}
+	}
+}
+add_action( 'init', 'kisaragi_block_styles' );
+
+
+/** アイコン単体ブロック（ライブラリ／カスタムSVG・画像、色・サイズ・背景形状・リンク）。 */
+function kisaragi_render_icon_block( $attributes ) {
+	$icon   = kisaragi_block_str( $attributes, 'icon' );
+	$custom = kisaragi_block_str( $attributes, 'customSvg' );
+	$color  = kisaragi_block_str( $attributes, 'color' );
+	$bg     = kisaragi_block_str( $attributes, 'bgColor' );
+	$size   = isset( $attributes['size'] ) ? max( 16, min( 160, (int) $attributes['size'] ) ) : 48;
+	$shape  = kisaragi_block_enum( kisaragi_block_str( $attributes, 'shape' ), array( 'none', 'circle', 'square' ), 'none' );
+	$align  = kisaragi_block_enum( kisaragi_block_str( $attributes, 'align' ), array( 'left', 'center', 'right' ), 'center' );
+	$url    = esc_url( kisaragi_block_str( $attributes, 'url' ) );
+	$html   = kisaragi_icon_html( $icon, $custom, $color );
+	if ( '' === $html ) {
+		return '';
+	}
+	$box = 'none' === $shape ? $size : (int) round( $size * 1.9 );
+	$style = 'width:' . $box . 'px;height:' . $box . 'px;--ksg-icon-size:' . $size . 'px;';
+	if ( 'none' !== $shape && $bg && sanitize_hex_color( $bg ) ) {
+		$style .= 'background:' . sanitize_hex_color( $bg ) . ';';
+	}
+	$inner = '<span class="ksg-icon-block__box is-shape-' . esc_attr( $shape ) . '" style="' . esc_attr( $style ) . '">' . $html . '</span>';
+	$class = kisaragi_block_classes( $attributes, 'ksg-icon-block is-align-' . $align );
+	if ( $url ) {
+		return '<div class="' . esc_attr( $class ) . '"><a class="ksg-icon-block__link" href="' . $url . '">' . $inner . '</a></div>';
+	}
+	return '<div class="' . esc_attr( $class ) . '">' . $inner . '</div>';
+}

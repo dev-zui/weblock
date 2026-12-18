@@ -1,0 +1,151 @@
+<?php
+/**
+* Core: post types, settings, field definitions, helpers.
+*/
+
+if (! defined( 'ABSPATH')) {
+exit;
+}
+
+function weblock_contact_register_types() {
+register_post_type(
+'wbc_form',
+array(
+'labels' => array(
+'name' => __( 'コンタクト', 'weblock-contact'),
+'singular_name' => __( 'フォーム', 'weblock-contact'),
+'add_new_item' => __( 'フォームを追加', 'weblock-contact'),
+'edit_item' => __( 'フォームを編集', 'weblock-contact'),
+),
+'public' => false,
+'show_ui' => true,
+'show_in_menu' => true,
+'menu_icon' => 'dashicons-email-alt',
+'menu_position' => 26,
+'supports' => array( 'title'),
+'capability_type' => 'post',
+'map_meta_cap' => true,
+)
+);
+register_post_type(
+'wbc_entry',
+array(
+'labels' => array(
+'name' => __( '送信履歴', 'weblock-contact'),
+'singular_name' => __( '送信履歴', 'weblock-contact'),
+),
+'public' => false,
+'show_ui' => false,
+'supports' => array( 'title'),
+'capabilities' => array(
+'create_posts' => 'do_not_allow',
+),
+'map_meta_cap' => true,
+)
+);
+}
+add_action( 'init', 'weblock_contact_register_types');
+
+function weblock_contact_field_types() {
+return array(
+'text' => __( 'テキスト', 'weblock-contact'),
+'email' => __( 'メールアドレス', 'weblock-contact'),
+'tel' => __( '電話番号', 'weblock-contact'),
+'textarea' => __( 'テキストエリア', 'weblock-contact'),
+'select' => __( '選択（プルダウン）', 'weblock-contact'),
+'checkbox' => __( 'チェックボックス（複数選択）', 'weblock-contact'),
+'radio' => __( 'ラジオボタン', 'weblock-contact'),
+'date' => __( '日付', 'weblock-contact'),
+'file' => __( 'ファイル添付', 'weblock-contact'),
+'consent' => __( '同意チェック', 'weblock-contact'),
+);
+}
+
+function weblock_contact_default_settings() {
+return array(
+'from_name' => get_bloginfo( 'name'),
+'from_email' => get_option( 'admin_email'),
+'accent' => '#c80100',
+'turnstile_site_key' => '',
+'turnstile_secret' => '',
+'recaptcha_site_key' => '',
+'recaptcha_secret' => '',
+'rate_limit_seconds' => 30,
+'max_file_mb' => 5,
+);
+}
+
+function weblock_contact_settings() {
+$saved = get_option( 'weblock_contact_settings', array());
+return wp_parse_args( is_array( $saved)? $saved: array(), weblock_contact_default_settings());
+}
+
+function weblock_contact_default_fields() {
+return array(
+array( 'name' => 'your_name', 'label' => __( 'お名前', 'weblock-contact'), 'type' => 'text', 'required' => 1, 'placeholder' => __( '例：山田 太郎', 'weblock-contact'), 'options' => ''),
+array( 'name' => 'your_email', 'label' => __( 'メールアドレス', 'weblock-contact'), 'type' => 'email', 'required' => 1, 'placeholder' => 'example@example.com', 'options' => ''),
+array( 'name' => 'subject', 'label' => __( '件名', 'weblock-contact'), 'type' => 'text', 'required' => 0, 'placeholder' => '', 'options' => ''),
+array( 'name' => 'message', 'label' => __( 'お問い合わせ内容', 'weblock-contact'), 'type' => 'textarea', 'required' => 1, 'placeholder' => __( 'お問い合わせ内容をご入力ください', 'weblock-contact'), 'options' => ''),
+);
+}
+
+function weblock_contact_default_form_settings() {
+return array(
+'confirm' => 1,
+'captcha' => 'none', // none | turnstile | recaptcha_v2 | recaptcha_v3
+'mail_to' => get_option( 'admin_email'),
+'mail_subject' => __( 'お問い合わせがありました', 'weblock-contact'),
+'mail_body' => "{all_fields}\n\n--\n{site_name}\n{date}",
+'autoreply' => 1,
+'autoreply_subject' => __( 'お問い合わせを受け付けました', 'weblock-contact'),
+'autoreply_body' => __( "お問い合わせありがとうございます。以下の内容で受け付けました。\n\n{all_fields}\n\n内容を確認のうえ、担当者よりご連絡いたします。\n\n--\n{site_name}", 'weblock-contact'),
+'complete_message' => __( 'お問い合わせありがとうございました。内容を確認のうえ、ご連絡いたします。', 'weblock-contact'),
+'submit_label' => __( '送信する', 'weblock-contact'),
+);
+}
+
+function weblock_contact_form_fields( $form_id) {
+$fields = get_post_meta( $form_id, '_wbc_fields', true);
+return is_array( $fields) && $fields? $fields: weblock_contact_default_fields();
+}
+
+function weblock_contact_form_settings( $form_id) {
+$saved = get_post_meta( $form_id, '_wbc_form_settings', true);
+return wp_parse_args( is_array( $saved)? $saved: array(), weblock_contact_default_form_settings());
+}
+
+function weblock_contact_field_options( $field) {
+$raw = isset( $field['options'])? (string) $field['options']: '';
+$lines = array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', $raw)));
+return array_values( $lines);
+}
+
+function weblock_contact_allowed_extensions() {
+return array( 'jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'txt', 'zip', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx');
+}
+
+function weblock_contact_client_ip() {
+$ip = isset( $_SERVER['REMOTE_ADDR'])? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'])): '';
+return $ip;
+}
+
+/**
+* Replace {field_name}, {all_fields}, {form_title}, {site_name}, {date}.
+*/
+function weblock_contact_replace_tags( $template, $form, $fields, $values) {
+$all = array();
+foreach ( $fields as $field) {
+$name = $field['name'];
+$value = isset( $values[ $name])? $values[ $name]: '';
+if ( is_array( $value)) {
+$value = implode( '、', $value);
+}
+$all[] = $field['label']. '：'. $value;
+$template = str_replace( '{'. $name. '}', (string) $value, $template);
+}
+$template = str_replace( '{all_fields}', implode( "\n", $all), $template);
+$template = str_replace( '{form_title}', $form->post_title, $template);
+$template = str_replace( '{site_name}', get_bloginfo( 'name'), $template);
+$template = str_replace( '{date}', date_i18n( 'Y年n月j日 H:i'), $template);
+return $template;
+}

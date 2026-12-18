@@ -1,0 +1,394 @@
+<?php
+/**
+ * ACF-compatible template functions + shortcode.
+ *
+ * Only defined when ACF itself is not providing them, so this plugin
+ * can coexist with ACF without fatal errors.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Format a raw value for output based on field type.
+ *
+ * @param array $field Field definition (may be empty).
+ * @param mixed $value Raw value.
+ * @return mixed
+ */
+function weblock_cf_format_value( $field, $value ) {
+	if ( null === $value || '' === $value ) {
+		return null;
+	}
+	$type = isset( $field['type'] ) ? $field['type'] : 'text';
+	switch ( $type ) {
+		case 'image':
+		case 'file':
+			$id = absint( $value );
+			if ( ! $id ) {
+				return null;
+			}
+			if ( isset( $field['return_format'] ) && 'url' === $field['return_format'] ) {
+				return wp_get_attachment_url( $id );
+			}
+			if ( isset( $field['return_format'] ) && 'id' === $field['return_format'] ) {
+				return $id;
+			}
+			return weblock_cf_attachment_array( $id );
+		case 'gallery':
+			$out = array();
+			foreach ( (array) $value as $id ) {
+				$id = absint( $id );
+				if ( $id ) {
+					$out[] = ( isset( $field['return_format'] ) && 'id' === $field['return_format'] )
+						? $id
+						: weblock_cf_attachment_array( $id );
+				}
+			}
+			return $out;
+		case 'post_object':
+			$post = get_post( absint( $value ) );
+			if ( isset( $field['return_format'] ) && 'id' === $field['return_format'] ) {
+				return $post ? (int) $post->ID : null;
+			}
+			return $post;
+		case 'relationship':
+			$out = array();
+			foreach ( (array) $value as $id ) {
+				$post = get_post( absint( $id ) );
+				if ( $post ) {
+					$out[] = ( isset( $field['return_format'] ) && 'id' === $field['return_format'] ) ? (int) $post->ID : $post;
+				}
+			}
+			return $out;
+		case 'true_false':
+			return ! empty( $value );
+		case 'wysiwyg':
+			return apply_filters( 'the_content', (string) $value ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		case 'group':
+		case 'clone':
+			$out = array();
+			foreach ( weblock_cf_clone_sub_fields( $field ) as $sub ) {
+				$out[ $sub['name'] ] = weblock_cf_format_value( $sub, isset( $value[ $sub['name'] ] ) ? $value[ $sub['name'] ] : null );
+			}
+			return $out;
+		case 'repeater':
+			$out = array();
+			foreach ( (array) $value as $row ) {
+				$clean = array();
+				foreach ( (array) $field['sub_fields'] as $sub ) {
+					$clean[ $sub['name'] ] = weblock_cf_format_value( $sub, isset( $row[ $sub['name'] ] ) ? $row[ $sub['name'] ] : null );
+				}
+				$out[] = $clean;
+			}
+			return $out;
+		case 'flexible_content':
+			$layouts = array();
+			foreach ( (array) $field['layouts'] as $layout ) {
+				$layouts[ $layout['name'] ] = $layout;
+			}
+			$out = array();
+			foreach ( (array) $value as $row ) {
+				if ( ! is_array( $row ) || empty( $row['acf_fc_layout'] ) || ! isset( $layouts[ $row['acf_fc_layout'] ] ) ) {
+					continue;
+				}
+				$clean = array( 'acf_fc_layout' => $row['acf_fc_layout'] );
+				foreach ( (array) $layouts[ $row['acf_fc_layout'] ]['sub_fields'] as $sub ) {
+					$clean[ $sub['name'] ] = weblock_cf_format_value( $sub, isset( $row[ $sub['name'] ] ) ? $row[ $sub['name'] ] : null );
+				}
+				$out[] = $clean;
+			}
+			return $out;
+		default:
+			return $value;
+	}
+}
+
+/**
+ * ACF-style attachment array.
+ *
+ * @param int $id Attachment ID.
+ * @return array
+ */
+function weblock_cf_attachment_array( $id ) {
+	$meta = wp_get_attachment_metadata( $id );
+	return array(
+		'ID'          => $id,
+		'id'          => $id,
+		'url'         => wp_get_attachment_url( $id ),
+		'alt'         => get_post_meta( $id, '_wp_attachment_image_alt', true ),
+		'title'       => get_the_title( $id ),
+		'caption'     => wp_get_attachment_caption( $id ),
+		'description' => get_post_field( 'post_content', $id ),
+		'mime_type'   => get_post_mime_type( $id ),
+		'width'       => isset( $meta['width'] ) ? $meta['width'] : null,
+		'height'      => isset( $meta['height'] ) ? $meta['height'] : null,
+		'sizes'       => isset( $meta['sizes'] ) ? $meta['sizes'] : array(),
+	);
+}
+
+/**
+ * Internal get_field implementation.
+ *
+ * @param string     $selector Field name or key.
+ * @param int|string $post_id Post ID or 'option'.
+ * @return mixed
+ */
+function weblock_cf_get_field( $selector, $post_id = false ) {
+	$field = weblock_cf_find_field( $selector );
+	$name  = $field ? $field['name'] : $selector;
+	$value = weblock_cf_raw_value( $name, $post_id ? $post_id : get_the_ID() );
+	if ( null === $value && $field && '' !== $field['default'] ) {
+		$value = $field['default'];
+	}
+	return weblock_cf_format_value( $field ? $field : array(), $value );
+}
+
+/**
+ * Internal update_field implementation.
+ *
+ * @param string     $selector Field name or key.
+ * @param mixed      $value Value.
+ * @param int|string $post_id Post ID or 'option'.
+ * @return bool
+ */
+function weblock_cf_update_field( $selector, $value, $post_id = false ) {
+	$field = weblock_cf_find_field( $selector );
+	if ( ! $field ) {
+		$field = array(
+			'key'  => $selector,
+			'name' => $selector,
+			'type' => 'text',
+		);
+	}
+	$target = $post_id ? $post_id : get_the_ID();
+	if ( ! $target ) {
+		return false;
+	}
+	weblock_cf_store_value( $field, weblock_cf_sanitize_value( $field, $value ), $target );
+	return true;
+}
+
+/* -------------------------------------------------------------------------
+ * Loop state for have_rows() / the_row() / get_sub_field()
+ * ---------------------------------------------------------------------- */
+$GLOBALS['wbcf_loop_stack'] = array();
+
+/**
+ * Push a rows loop.
+ *
+ * @param string $selector Field name.
+ * @param array  $rows Rows.
+ */
+function weblock_cf_loop_push( $selector, $rows ) {
+	$GLOBALS['wbcf_loop_stack'][] = array(
+		'selector' => $selector,
+		'rows'     => array_values( (array) $rows ),
+		'index'    => -1,
+	);
+}
+
+/**
+ * Current loop (by reference index).
+ *
+ * @return int|null Stack index.
+ */
+function weblock_cf_loop_current() {
+	$count = count( $GLOBALS['wbcf_loop_stack'] );
+	return $count ? $count - 1 : null;
+}
+
+if ( ! function_exists( 'get_field' ) ) {
+	/**
+	 * ACF-compatible get_field().
+	 *
+	 * @param string     $selector Field name or key.
+	 * @param int|string $post_id Post ID or 'option'.
+	 * @return mixed
+	 */
+	function get_field( $selector, $post_id = false ) {
+		return weblock_cf_get_field( $selector, $post_id );
+	}
+}
+
+if ( ! function_exists( 'the_field' ) ) {
+	/**
+	 * ACF-compatible the_field().
+	 *
+	 * @param string     $selector Field name or key.
+	 * @param int|string $post_id Post ID or 'option'.
+	 */
+	function the_field( $selector, $post_id = false ) {
+		$value = weblock_cf_get_field( $selector, $post_id );
+		if ( is_scalar( $value ) ) {
+			echo wp_kses_post( (string) $value );
+		}
+	}
+}
+
+if ( ! function_exists( 'get_field_object' ) ) {
+	/**
+	 * ACF-compatible get_field_object().
+	 *
+	 * @param string     $selector Field name or key.
+	 * @param int|string $post_id Post ID or 'option'.
+	 * @return array|false
+	 */
+	function get_field_object( $selector, $post_id = false ) {
+		$field = weblock_cf_find_field( $selector );
+		if ( ! $field ) {
+			return false;
+		}
+		$field['value'] = weblock_cf_get_field( $selector, $post_id );
+		return $field;
+	}
+}
+
+if ( ! function_exists( 'update_field' ) ) {
+	/**
+	 * ACF-compatible update_field().
+	 *
+	 * @param string     $selector Field name or key.
+	 * @param mixed      $value Value.
+	 * @param int|string $post_id Post ID or 'option'.
+	 * @return bool
+	 */
+	function update_field( $selector, $value, $post_id = false ) {
+		return weblock_cf_update_field( $selector, $value, $post_id );
+	}
+}
+
+if ( ! function_exists( 'have_rows' ) ) {
+	/**
+	 * ACF-compatible have_rows() for repeater / flexible content.
+	 *
+	 * @param string     $selector Field name (or sub field name when nested).
+	 * @param int|string $post_id Post ID or 'option'.
+	 * @return bool
+	 */
+	function have_rows( $selector, $post_id = false ) {
+		$current = weblock_cf_loop_current();
+		// Continuing an existing loop for this selector?
+		if ( null !== $current && $GLOBALS['wbcf_loop_stack'][ $current ]['selector'] === $selector ) {
+			$loop = $GLOBALS['wbcf_loop_stack'][ $current ];
+			if ( $loop['index'] + 1 < count( $loop['rows'] ) ) {
+				return true;
+			}
+			array_pop( $GLOBALS['wbcf_loop_stack'] );
+			return false;
+		}
+		// Nested: rows inside the current row.
+		if ( null !== $current ) {
+			$loop = $GLOBALS['wbcf_loop_stack'][ $current ];
+			$row  = isset( $loop['rows'][ $loop['index'] ] ) ? $loop['rows'][ $loop['index'] ] : null;
+			if ( is_array( $row ) && isset( $row[ $selector ] ) && is_array( $row[ $selector ] ) && $row[ $selector ] ) {
+				weblock_cf_loop_push( $selector, $row[ $selector ] );
+				return true;
+			}
+		}
+		$value = weblock_cf_get_field( $selector, $post_id );
+		if ( is_array( $value ) && $value ) {
+			weblock_cf_loop_push( $selector, $value );
+			return true;
+		}
+		return false;
+	}
+}
+
+if ( ! function_exists( 'the_row' ) ) {
+	/**
+	 * ACF-compatible the_row().
+	 *
+	 * @return array|false Current row.
+	 */
+	function the_row() {
+		$current = weblock_cf_loop_current();
+		if ( null === $current ) {
+			return false;
+		}
+		$GLOBALS['wbcf_loop_stack'][ $current ]['index']++;
+		$loop = $GLOBALS['wbcf_loop_stack'][ $current ];
+		return isset( $loop['rows'][ $loop['index'] ] ) ? $loop['rows'][ $loop['index'] ] : false;
+	}
+}
+
+if ( ! function_exists( 'get_sub_field' ) ) {
+	/**
+	 * ACF-compatible get_sub_field().
+	 *
+	 * @param string $selector Sub field name.
+	 * @return mixed
+	 */
+	function get_sub_field( $selector ) {
+		$current = weblock_cf_loop_current();
+		if ( null === $current ) {
+			return null;
+		}
+		$loop = $GLOBALS['wbcf_loop_stack'][ $current ];
+		$row  = isset( $loop['rows'][ $loop['index'] ] ) ? $loop['rows'][ $loop['index'] ] : null;
+		return is_array( $row ) && isset( $row[ $selector ] ) ? $row[ $selector ] : null;
+	}
+}
+
+if ( ! function_exists( 'the_sub_field' ) ) {
+	/**
+	 * ACF-compatible the_sub_field().
+	 *
+	 * @param string $selector Sub field name.
+	 */
+	function the_sub_field( $selector ) {
+		$value = function_exists( 'get_sub_field' ) ? get_sub_field( $selector ) : null;
+		if ( is_scalar( $value ) ) {
+			echo wp_kses_post( (string) $value );
+		}
+	}
+}
+
+if ( ! function_exists( 'get_row_layout' ) ) {
+	/**
+	 * ACF-compatible get_row_layout() for flexible content.
+	 *
+	 * @return string|false
+	 */
+	function get_row_layout() {
+		$layout = function_exists( 'get_sub_field' ) ? get_sub_field( 'acf_fc_layout' ) : null;
+		return $layout ? $layout : false;
+	}
+}
+
+/**
+ * Shortcode: [weblock_field name="field_name" post_id="123|option"]
+ *
+ * @param array $atts Attributes.
+ * @return string
+ */
+function weblock_cf_shortcode( $atts ) {
+	$atts = shortcode_atts(
+		array(
+			'name'    => '',
+			'post_id' => '',
+		),
+		$atts,
+		'weblock_field'
+	);
+	if ( '' === $atts['name'] ) {
+		return '';
+	}
+	$post_id = '' !== $atts['post_id'] ? $atts['post_id'] : false;
+	$value   = weblock_cf_get_field( $atts['name'], $post_id );
+	if ( is_array( $value ) ) {
+		if ( isset( $value['url'] ) ) {
+			return esc_url( $value['url'] );
+		}
+		return esc_html( implode( ', ', array_filter( array_map( 'strval', $value ), 'is_scalar' ) ) );
+	}
+	if ( $value instanceof WP_Post ) {
+		return esc_html( get_the_title( $value ) );
+	}
+	if ( is_bool( $value ) ) {
+		return $value ? esc_html__( 'はい', 'weblock-custom-fields' ) : esc_html__( 'いいえ', 'weblock-custom-fields' );
+	}
+	return wp_kses_post( (string) $value );
+}
+add_shortcode( 'weblock_field', 'weblock_cf_shortcode' );
