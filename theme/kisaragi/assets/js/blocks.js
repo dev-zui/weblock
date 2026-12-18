@@ -341,6 +341,19 @@
       }
     });
   }
+  /* ボタン左右アイコン（エディタプレビュー）。右未設定=既定の右矢印、''明示=なし。 */
+  function btnIconEl(name, side) {
+    if (!name || !ICON_PATHS[name]) { return null; }
+    return el('span', { className: 'ksg-btn__icon is-' + side, 'aria-hidden': true }, iconSvg(name));
+  }
+  function btnPreview(props, textAttr, className, placeholder, leftAttr, rightAttr) {
+    var a = props.attributes;
+    var right = a[rightAttr] === undefined ? 'arrow-right' : a[rightAttr];
+    return el('span', { className: className },
+      btnIconEl(a[leftAttr], 'left'),
+      rich(props, textAttr, 'span', 'ksg-btn__text', placeholder),
+      btnIconEl(right, 'right'));
+  }
   function colorControl(props, attr, label) {
     var value = props.attributes[attr] || '';
     return el('div', { className: 'ksg-color-control' },
@@ -659,6 +672,8 @@
       body: { type: 'string', default: '' },
       btnText: { type: 'string', default: '詳しく見る' },
       btnUrl: { type: 'string', default: '' },
+      iconLeft: { type: 'string', default: '' },
+      iconRight: { type: 'string', default: 'arrow-right' },
       trackId: { type: 'string', default: '' }
     },
     edit: function (props) {
@@ -677,6 +692,8 @@
             { label: 'ブラック', value: 'dark' }
           ]),
           text(props, 'btnUrl', 'ボタンのURL'),
+          iconPickerControl(props, 'iconLeft', 'ボタン左アイコン'),
+          iconPickerControl(props, 'iconRight', 'ボタン右アイコン'),
           el(TextControl, {
             label: '計測ID（任意）',
             help: '設定すると表示回数・クリック数を計測します。半角英数字とハイフン（例: top-cta）。結果は管理画面「KISARAGI > 広告・計測」で確認できます。',
@@ -688,13 +705,13 @@
           var text = el('div', { className: 'ksg-cta-block__main' },
             rich(props, 'title', 'div', 'ksg-cta-block__title', 'タイトル'),
             rich(props, 'body', 'div', 'ksg-cta-block__text', '説明文'),
-            a.style === 'banner' ? null : rich(props, 'btnText', 'span', 'ksg-btn ksg-btn--primary ksg-btn--arrow', 'ボタン')
+            a.style === 'banner' ? null : btnPreview(props, 'btnText', 'ksg-btn ksg-btn--primary', 'ボタン', 'iconLeft', 'iconRight')
           );
           var cls = 'ksg-cta-block is-style-' + a.style + (a.color === 'light' ? '' : ' is-' + a.color);
           if (a.style === 'banner') {
             return el('div', useBlockProps({ className: cls }), text,
               el('div', { className: 'ksg-cta-block__action' },
-                rich(props, 'btnText', 'span', 'ksg-btn ksg-btn--primary ksg-btn--arrow', 'ボタン')));
+                btnPreview(props, 'btnText', 'ksg-btn ksg-btn--primary', 'ボタン', 'iconLeft', 'iconRight')));
           }
           if (a.style === 'split') {
             return el('div', useBlockProps({ className: cls }), text,
@@ -703,7 +720,7 @@
           return el('div', useBlockProps({ className: cls }),
             rich(props, 'title', 'div', 'ksg-cta-block__title', 'タイトル'),
             rich(props, 'body', 'div', 'ksg-cta-block__text', '説明文'),
-            rich(props, 'btnText', 'span', 'ksg-btn ksg-btn--primary ksg-btn--arrow', 'ボタン'));
+            btnPreview(props, 'btnText', 'ksg-btn ksg-btn--primary', 'ボタン', 'iconLeft', 'iconRight'));
         })()
       );
     },
@@ -903,6 +920,10 @@
       sub: { type: 'string', default: '' },
       btn1Text: { type: 'string', default: '' },
       btn2Text: { type: 'string', default: '' },
+      btn1IconLeft: { type: 'string', default: '' },
+      btn1IconRight: { type: 'string', default: 'arrow-right' },
+      btn2IconLeft: { type: 'string', default: '' },
+      btn2IconRight: { type: 'string', default: 'arrow-right' },
       source: { type: 'string', default: 'custom' },
       postId: { type: 'number', default: 0 },
       showCategory: { type: 'boolean', default: true },
@@ -977,7 +998,11 @@
             { label: '左', value: 'left' }
           ]),
           isArticle ? null : text(props, 'btn1Url', 'ボタン1のURL'),
-          isArticle ? null : text(props, 'btn2Url', 'ボタン2のURL')
+          isArticle ? null : iconPickerControl(props, 'btn1IconLeft', 'ボタン1左アイコン'),
+          isArticle ? null : iconPickerControl(props, 'btn1IconRight', 'ボタン1右アイコン'),
+          isArticle ? null : text(props, 'btn2Url', 'ボタン2のURL'),
+          isArticle ? null : iconPickerControl(props, 'btn2IconLeft', 'ボタン2左アイコン'),
+          isArticle ? null : iconPickerControl(props, 'btn2IconRight', 'ボタン2右アイコン')
         ]),
         isArticle
           ? el('div', useBlockProps({ className: 'ksg-dynamic-block' }), dynamicPreview('kisaragi/hero', a, heroError, heroEmpty))
@@ -988,8 +1013,8 @@
             rich(props, 'title', 'h2', 'ksg-hero__title', '大きなタイトル'),
             rich(props, 'sub', 'p', 'ksg-hero__sub', 'サブテキスト'),
             el('div', { className: 'ksg-hero__buttons' },
-              rich(props, 'btn1Text', 'span', 'ksg-btn ksg-btn--primary ksg-btn--arrow ksg-hero__btn1', 'ボタン1'),
-              rich(props, 'btn2Text', 'span', 'ksg-btn ksg-btn--outline-white ksg-btn--arrow ksg-hero__btn2', 'ボタン2')
+              btnPreview(props, 'btn1Text', 'ksg-btn ksg-btn--primary ksg-hero__btn1', 'ボタン1', 'btn1IconLeft', 'btn1IconRight'),
+              btnPreview(props, 'btn2Text', 'ksg-btn ksg-btn--outline-white ksg-hero__btn2', 'ボタン2', 'btn2IconLeft', 'btn2IconRight')
             )
           );
           return el('section', useBlockProps({ className: heroClass(view), style: heroStyle(a) }),
@@ -1337,18 +1362,22 @@
     icon: 'editor-ul',
     category: 'kisaragi',
     attributes: {
-      className: { type: 'string', default: '' }
+      className: { type: 'string', default: '' },
+      faqSchema: { type: 'boolean', default: false }
     },
-    edit: function () {
-      return el('div', useBlockProps({ className: 'ksg-accordion' }),
-        el(InnerBlocks, {
-          allowedBlocks: ['kisaragi/accordion-item'],
-          template: [
-            ['kisaragi/accordion-item', { title: '項目1' }, [['core/paragraph', { placeholder: '内容を入力…' }]]],
-            ['kisaragi/accordion-item', { title: '項目2' }, [['core/paragraph', { placeholder: '内容を入力…' }]]]
-          ],
-          templateLock: false
-        })
+    edit: function (props) {
+      return el(Fragment, null,
+        inspector(toggle(props, 'faqSchema', 'FAQ構造化データを出力')),
+        el('div', useBlockProps({ className: 'ksg-accordion' }),
+          el(InnerBlocks, {
+            allowedBlocks: ['kisaragi/accordion-item'],
+            template: [
+              ['kisaragi/accordion-item', { title: '項目1' }, [['core/paragraph', { placeholder: '内容を入力…' }]]],
+              ['kisaragi/accordion-item', { title: '項目2' }, [['core/paragraph', { placeholder: '内容を入力…' }]]]
+            ],
+            templateLock: false
+          })
+        )
       );
     },
     save: function () {
@@ -1965,6 +1994,8 @@
       body: { type: 'string', default: '' },
       btnText: { type: 'string', default: '' },
       btnUrl: { type: 'string', default: '' },
+      iconLeft: { type: 'string', default: '' },
+      iconRight: { type: 'string', default: 'arrow-right' },
       reverse: { type: 'boolean', default: false },
       frame: { type: 'string', default: 'shadow' },
       bg: { type: 'string', default: 'none' }
@@ -1983,7 +2014,9 @@
             { label: 'グレー', value: 'gray' },
             { label: 'ブラック', value: 'dark' }
           ]),
-          text(props, 'btnUrl', 'ボタンのURL')
+          text(props, 'btnUrl', 'ボタンのURL'),
+          iconPickerControl(props, 'iconLeft', 'ボタン左アイコン'),
+          iconPickerControl(props, 'iconRight', 'ボタン右アイコン')
         ]),
         el('div', useBlockProps({ className: cls }),
           el('div', { className: 'ksg-media-text__inner' },
@@ -1992,7 +2025,7 @@
               rich(props, 'eyebrow', 'p', 'ksg-media-text__eyebrow', '小見出し（英字等）'),
               rich(props, 'title', 'h2', 'ksg-media-text__title', 'タイトル'),
               rich(props, 'body', 'div', 'ksg-media-text__text', '本文を入力…'),
-              rich(props, 'btnText', 'span', 'ksg-btn ksg-btn--primary ksg-btn--arrow', 'ボタン（任意）')
+              btnPreview(props, 'btnText', 'ksg-btn ksg-btn--primary', 'ボタン（任意）', 'iconLeft', 'iconRight')
             )
           )
         )
@@ -2231,6 +2264,8 @@
       features: { type: 'string', default: '' },
       btnText: { type: 'string', default: '' },
       btnUrl: { type: 'string', default: '' },
+      iconLeft: { type: 'string', default: '' },
+      iconRight: { type: 'string', default: 'arrow-right' },
       highlight: { type: 'boolean', default: false },
       badge: { type: 'string', default: '' }
     },
@@ -2242,7 +2277,9 @@
           toggle(props, 'highlight', '強調表示（ダーク背景）'),
           text(props, 'badge', 'バッジ（例: おすすめ）'),
           textarea(props, 'features', '含まれる内容（1行に1項目）'),
-          text(props, 'btnUrl', 'ボタンのURL')
+          text(props, 'btnUrl', 'ボタンのURL'),
+          iconPickerControl(props, 'iconLeft', 'ボタン左アイコン'),
+          iconPickerControl(props, 'iconRight', 'ボタン右アイコン')
         ]),
         el('div', useBlockProps({ className: 'ksg-pricing-item' + (a.highlight ? ' is-highlight' : '') }),
           hasText(a.badge) ? el('span', { className: 'ksg-pricing-item__badge' },
@@ -2258,9 +2295,9 @@
                 el('span', { className: 'ksg-pricing-item__check' }, iconSvg('check')),
                 el('span', null, feature));
             })) : null,
-          rich(props, 'btnText', 'span',
-            'ksg-btn ksg-btn--arrow ksg-btn--block ' + (a.highlight ? 'ksg-btn--primary' : 'ksg-btn--outline'),
-            'ボタン（任意）')
+          btnPreview(props, 'btnText',
+            'ksg-btn ksg-btn--block ' + (a.highlight ? 'ksg-btn--primary' : 'ksg-btn--outline'),
+            'ボタン（任意）', 'iconLeft', 'iconRight')
         )
       );
     },

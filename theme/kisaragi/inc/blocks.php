@@ -37,10 +37,21 @@ function kisaragi_blocks_editor_assets() {
 	foreach ( kisaragi_heading_styles() as $slug => $label ) {
 		$heading_styles[] = array( 'value' => $slug, 'label' => $label );
 	}
+	// コアボタンの左右アイコン用（editor-extensions.js のピッカー／プレビュー）。
+	$icon_labels  = kisaragi_icon_labels();
+	$button_icons = array();
+	foreach ( kisaragi_icon_paths() as $slug => $path ) {
+		$button_icons[] = array(
+			'value' => $slug,
+			'label' => isset( $icon_labels[ $slug ] ) ? $icon_labels[ $slug ] : $slug,
+			'path'  => $path,
+		);
+	}
 	wp_localize_script( 'kisaragi-editor-extensions', 'kisaragiEditor', array(
 		'customFormats' => kisaragi_custom_formats(),
 		'defaultMargin' => kisaragi_default_block_margin(),
 		'headingStyles' => $heading_styles,
+		'buttonIcons'   => $button_icons,
 	) );
 	wp_enqueue_script(
 		'kisaragi-blocks',
@@ -166,9 +177,11 @@ function kisaragi_block_schemas() {
 			'color'   => $str( 'light' ),
 			'title'   => $str(),
 			'body'    => $str(),
-			'btnText' => $str( '詳しく見る' ),
-			'btnUrl'  => $str(),
-			'trackId' => $str(),
+			'btnText'   => $str( '詳しく見る' ),
+			'btnUrl'    => $str(),
+			'iconLeft'  => $str(),
+			'iconRight' => $str( 'arrow-right' ),
+			'trackId'   => $str(),
 		) ),
 		'kisaragi/review'    => array_merge( $class_name, array(
 			'rating'  => $num( 5 ),
@@ -213,8 +226,12 @@ function kisaragi_block_schemas() {
 			'eyebrow'   => $str(),
 			'title'     => $str(),
 			'sub'       => $str(),
-			'btn1Text'  => $str(),
-			'btn2Text'  => $str(),
+			'btn1Text'      => $str(),
+			'btn2Text'      => $str(),
+			'btn1IconLeft'  => $str(),
+			'btn1IconRight' => $str( 'arrow-right' ),
+			'btn2IconLeft'  => $str(),
+			'btn2IconRight' => $str( 'arrow-right' ),
 			// 記事モード（source が custom 以外のとき記事をFV表示）。
 			'source'         => $str( 'custom' ),
 			'postId'         => $num( 0 ),
@@ -311,7 +328,9 @@ function kisaragi_block_schemas() {
 		'kisaragi/ad'        => array_merge( $class_name, array(
 			'adId' => $num( 0 ),
 		) ),
-		'kisaragi/accordion' => $class_name,
+		'kisaragi/accordion' => array_merge( $class_name, array(
+			'faqSchema' => $bool( false ),
+		) ),
 		'kisaragi/accordion-item' => array_merge( $class_name, array(
 			'title' => $str(),
 			'open'  => $bool( false ),
@@ -375,9 +394,11 @@ function kisaragi_block_schemas() {
 			'eyebrow'  => $str(),
 			'title'    => $str(),
 			'body'     => $str(),
-			'btnText'  => $str(),
-			'btnUrl'   => $str(),
-			'reverse'  => $bool( false ),
+			'btnText'   => $str(),
+			'btnUrl'    => $str(),
+			'iconLeft'  => $str(),
+			'iconRight' => $str( 'arrow-right' ),
+			'reverse'   => $bool( false ),
 			'frame'    => $str( 'shadow' ),
 			'bg'       => $str( 'none' ),
 		) ),
@@ -420,6 +441,8 @@ function kisaragi_block_schemas() {
 			'features'  => $str(),
 			'btnText'   => $str(),
 			'btnUrl'    => $str(),
+			'iconLeft'  => $str(),
+			'iconRight' => $str( 'arrow-right' ),
 			'highlight' => $bool( false ),
 			'badge'     => $str(),
 		) ),
@@ -613,6 +636,35 @@ function kisaragi_block_url( $value ) {
 	$url = esc_url( (string) $value );
 	return '' !== $url ? $url : '#';
 }
+/**
+ * ボタンアイコン名を検証して返す。
+ * 属性未設定（既存コンテンツ）なら $default、明示的に '' なら「なし」。
+ * 未定義のアイコン名は「なし」に丸める。
+ */
+function kisaragi_btn_icon_name( $attributes, $key, $default = '' ) {
+	if ( ! is_array( $attributes ) || ! array_key_exists( $key, $attributes ) ) {
+		return $default;
+	}
+	$name = is_string( $attributes[ $key ] ) ? trim( $attributes[ $key ] ) : '';
+	return isset( kisaragi_icon_paths()[ $name ] ) ? $name : '';
+}
+/** ボタン内アイコンHTML（空なら空文字）。 */
+function kisaragi_btn_icon_html( $name, $side ) {
+	if ( '' === $name ) {
+		return '';
+	}
+	return '<span class="ksg-btn__icon is-' . ( 'left' === $side ? 'left' : 'right' ) . '" aria-hidden="true">'
+		. kisaragi_icon_svg( $name ) . '</span>';
+}
+/**
+ * ボタン内側HTML（左アイコン＋テキスト＋右アイコン）。
+ * 右アイコンの既定は従来の「→」相当の arrow-right。'' 明示でテキストのみ。
+ */
+function kisaragi_btn_inner( $attributes, $left_key, $right_key, $text_html, $right_default = 'arrow-right' ) {
+	return kisaragi_btn_icon_html( kisaragi_btn_icon_name( $attributes, $left_key, '' ), 'left' )
+		. $text_html
+		. kisaragi_btn_icon_html( kisaragi_btn_icon_name( $attributes, $right_key, $right_default ), 'right' );
+}
 
 /* --- render callbacks --- */
 function kisaragi_render_box( $attributes ) {
@@ -639,7 +691,8 @@ function kisaragi_render_cta( $attributes ) {
 	$track    = ( '' !== $track_id ) ? kisaragi_track_attrs( 'cta', $track_id ) : '';
 	$button   = '';
 	if ( kisaragi_block_has_text( $btn ) ) {
-		$button = '<a class="ksg-btn ksg-btn--primary ksg-btn--arrow" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btnUrl' ) ) . '">' . kisaragi_block_inline( $btn ) . '</a>';
+		$button = '<a class="ksg-btn ksg-btn--primary" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btnUrl' ) ) . '">'
+			. kisaragi_btn_inner( $attributes, 'iconLeft', 'iconRight', kisaragi_block_inline( $btn ) ) . '</a>';
 	}
 	$text = '';
 	if ( kisaragi_block_has_text( $title ) ) {
@@ -868,8 +921,9 @@ function kisaragi_render_hero( $attributes ) {
 				$text .= '<p class="ksg-hero__sub">' . esc_html( $excerpt ) . '</p>';
 			}
 		}
-		$text .= '<div class="ksg-hero__buttons"><a class="ksg-btn ksg-btn--primary ksg-btn--arrow ksg-hero__btn1" href="'
-			. $permalink . '">' . kisaragi_block_inline( $btn_text ) . '</a></div>';
+		// 記事モードのボタンは属性で制御できない固定ボタン。従来通り右矢印を出す。
+		$text .= '<div class="ksg-hero__buttons"><a class="ksg-btn ksg-btn--primary ksg-hero__btn1" href="'
+			. $permalink . '">' . kisaragi_block_inline( $btn_text ) . kisaragi_btn_icon_html( 'arrow-right', 'right' ) . '</a></div>';
 		if ( 'split' === $layout ) {
 			$html .= '<div class="ksg-hero__inner ksg-hero__inner--split"><div class="ksg-hero__text">' . $text . '</div>'
 				. '<div class="ksg-hero__visual">'
@@ -896,10 +950,12 @@ function kisaragi_render_hero( $attributes ) {
 	}
 	$buttons = '';
 	if ( kisaragi_block_has_text( $btn1 ) ) {
-		$buttons .= '<a class="ksg-btn ksg-btn--primary ksg-btn--arrow ksg-hero__btn1" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btn1Url' ) ) . '">' . kisaragi_block_inline( $btn1 ) . '</a>';
+		$buttons .= '<a class="ksg-btn ksg-btn--primary ksg-hero__btn1" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btn1Url' ) ) . '">'
+			. kisaragi_btn_inner( $attributes, 'btn1IconLeft', 'btn1IconRight', kisaragi_block_inline( $btn1 ) ) . '</a>';
 	}
 	if ( kisaragi_block_has_text( $btn2 ) ) {
-		$buttons .= '<a class="ksg-btn ksg-btn--outline-white ksg-btn--arrow ksg-hero__btn2" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btn2Url' ) ) . '">' . kisaragi_block_inline( $btn2 ) . '</a>';
+		$buttons .= '<a class="ksg-btn ksg-btn--outline-white ksg-hero__btn2" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btn2Url' ) ) . '">'
+			. kisaragi_btn_inner( $attributes, 'btn2IconLeft', 'btn2IconRight', kisaragi_block_inline( $btn2 ) ) . '</a>';
 	}
 	if ( '' !== $buttons ) {
 		$text .= '<div class="ksg-hero__buttons">' . $buttons . '</div>';
@@ -1257,8 +1313,11 @@ function kisaragi_render_post_list( $attributes ) {
 				}
 			}
 			if ( $more_url ) {
-				$more_class = 'text' === kisaragi_mod( 'more_link_style' ) ? 'ksg-post-list__more-link is-text' : 'ksg-btn ksg-btn--outline ksg-btn--arrow';
-				$html .= '<div class="ksg-post-list__more"><a class="' . esc_attr( $more_class ) . '" href="' . esc_url( $more_url ) . '">' . esc_html( $more_text ) . '</a></div>';
+				$is_text    = 'text' === kisaragi_mod( 'more_link_style' );
+				$more_class = $is_text ? 'ksg-post-list__more-link is-text' : 'ksg-btn ksg-btn--outline';
+				// 固定ボタン。ボタン表示のときだけ従来通り右矢印（SVG）を出す。
+				$more_icon  = $is_text ? '' : kisaragi_btn_icon_html( 'arrow-right', 'right' );
+				$html .= '<div class="ksg-post-list__more"><a class="' . esc_attr( $more_class ) . '" href="' . esc_url( $more_url ) . '">' . esc_html( $more_text ) . $more_icon . '</a></div>';
 			}
 		}
 	} elseif ( $is_async && $total_pages > 1 ) {
@@ -1497,8 +1556,11 @@ function kisaragi_render_news_list( $attributes ) {
 			}
 		}
 		if ( $more_url ) {
-			$more_class = 'text' === kisaragi_mod( 'more_link_style' ) ? 'ksg-news-list__more-link is-text' : 'ksg-btn ksg-btn--outline ksg-btn--arrow';
-			$html .= '<div class="ksg-news-list__more"><a class="' . esc_attr( $more_class ) . '" href="' . esc_url( $more_url ) . '">' . esc_html( $more_text ) . '</a></div>';
+			$is_text    = 'text' === kisaragi_mod( 'more_link_style' );
+			$more_class = $is_text ? 'ksg-news-list__more-link is-text' : 'ksg-btn ksg-btn--outline';
+			// 固定ボタン。ボタン表示のときだけ従来通り右矢印（SVG）を出す。
+			$more_icon  = $is_text ? '' : kisaragi_btn_icon_html( 'arrow-right', 'right' );
+			$html .= '<div class="ksg-news-list__more"><a class="' . esc_attr( $more_class ) . '" href="' . esc_url( $more_url ) . '">' . esc_html( $more_text ) . $more_icon . '</a></div>';
 		}
 	}
 	$html .= '</div>';
@@ -1529,8 +1591,12 @@ function kisaragi_render_ad_block( $attributes ) {
 	return $html;
 }
 
-function kisaragi_render_accordion( $attributes, $content ) {
-	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-accordion' ) ) . '">' . $content . '</div>';
+function kisaragi_render_accordion( $attributes, $content, $block = null ) {
+	$faq = '';
+	if ( ! empty( $attributes['faqSchema'] ) && function_exists( 'kisaragi_schema_faq_jsonld' ) ) {
+		$faq = kisaragi_schema_faq_jsonld( $block );
+	}
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-accordion' ) ) . '">' . $content . '</div>' . $faq;
 }
 
 function kisaragi_render_accordion_item( $attributes, $content ) {
@@ -1831,7 +1897,8 @@ function kisaragi_render_media_text( $attributes ) {
 		$html .= '<div class="ksg-media-text__text">' . kisaragi_block_rich( $body ) . '</div>';
 	}
 	if ( kisaragi_block_has_text( $btn ) ) {
-		$html .= '<a class="ksg-btn ksg-btn--primary ksg-btn--arrow" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btnUrl' ) ) . '">' . kisaragi_block_inline( $btn ) . '</a>';
+		$html .= '<a class="ksg-btn ksg-btn--primary" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btnUrl' ) ) . '">'
+			. kisaragi_btn_inner( $attributes, 'iconLeft', 'iconRight', kisaragi_block_inline( $btn ) ) . '</a>';
 	}
 	return $html . '</div></div></div>';
 }
@@ -1939,8 +2006,9 @@ function kisaragi_render_pricing_item( $attributes ) {
 		$html .= '</ul>';
 	}
 	if ( kisaragi_block_has_text( $btn ) ) {
-		$btn_class = $highlight ? 'ksg-btn ksg-btn--primary ksg-btn--arrow ksg-btn--block' : 'ksg-btn ksg-btn--outline ksg-btn--arrow ksg-btn--block';
-		$html .= '<a class="' . $btn_class . '" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btnUrl' ) ) . '">' . kisaragi_block_inline( $btn ) . '</a>';
+		$btn_class = $highlight ? 'ksg-btn ksg-btn--primary ksg-btn--block' : 'ksg-btn ksg-btn--outline ksg-btn--block';
+		$html .= '<a class="' . $btn_class . '" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btnUrl' ) ) . '">'
+			. kisaragi_btn_inner( $attributes, 'iconLeft', 'iconRight', kisaragi_block_inline( $btn ) ) . '</a>';
 	}
 	return $html . '</div>';
 }
@@ -2063,16 +2131,38 @@ function kisaragi_render_menu_item( $attributes ) {
  * 保存HTMLは変えず、描画時にクラス／styleを注入する（既存コンテンツ安全）。
  * ---------------------------------------------------------------------- */
 function kisaragi_block_display_filter( $block_content, $block ) {
-	// block-renderer REST（エディタ内プレビュー）では適用しない。
-	// デバイス制限クラスが付くとプレビューが消えて見えるため。
-	if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
-		return $block_content;
-	}
 	if ( '' === trim( (string) $block_content ) ) {
 		return $block_content;
 	}
 	if ( empty( $block['attrs'] ) || ! is_array( $block['attrs'] ) ) {
 		$block['attrs'] = array();
+	}
+	// コアボタンの左右アイコン（属性 ksgIconLeft / ksgIconRight、既定は両方なし）。
+	// 保存HTMLは変えず、描画時にリンク内テキストの前後へSVGを注入する。
+	if ( isset( $block['blockName'] ) && 'core/button' === $block['blockName'] ) {
+		$icon_left  = kisaragi_btn_icon_name( $block['attrs'], 'ksgIconLeft', '' );
+		$icon_right = kisaragi_btn_icon_name( $block['attrs'], 'ksgIconRight', '' );
+		if ( '' !== $icon_left || '' !== $icon_right ) {
+			$left_html  = kisaragi_btn_icon_html( $icon_left, 'left' );
+			$right_html = kisaragi_btn_icon_html( $icon_right, 'right' );
+			$injected   = preg_replace_callback(
+				'#(<(a|button)\\b[^>]*\\bclass="[^"]*\\bwp-block-button__link\\b[^"]*"[^>]*>)(.*?)(</\\2>)#s',
+				function ( $match ) use ( $left_html, $right_html ) {
+					$open = preg_replace( '/\\bclass="([^"]*)"/', 'class="$1 ksg-has-btn-icon"', $match[1], 1 );
+					return $open . $left_html . $match[3] . $right_html . $match[4];
+				},
+				$block_content,
+				1
+			);
+			if ( is_string( $injected ) ) {
+				$block_content = $injected;
+			}
+		}
+	}
+	// block-renderer REST（エディタ内プレビュー）では適用しない。
+	// デバイス制限クラスが付くとプレビューが消えて見えるため。
+	if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+		return $block_content;
 	}
 	$device = isset( $block['attrs']['ksgDevice'] ) ? $block['attrs']['ksgDevice'] : 'all';
 	$margin = isset( $block['attrs']['ksgMarginBottom'] ) ? (string) $block['attrs']['ksgMarginBottom'] : '';

@@ -8,6 +8,9 @@
 if ( post_password_required() ) {
 	return;
 }
+if ( kisaragi_setting( 'stop_comments' ) ) {
+	return;
+}
 ?>
 <section class="ksg-comments" id="comments">
 	<?php if ( have_comments() ) : ?>
@@ -28,5 +31,7 @@ if ( post_password_required() ) {
 		</ol>
 		<?php the_comments_pagination(); ?>
 	<?php endif; ?>
-	<?php comment_form(); ?>
+	<?php if ( comments_open() ) : ?>
+		<?php comment_form(); ?>
+	<?php endif; ?>
 </section>

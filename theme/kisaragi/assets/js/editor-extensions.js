@@ -4,7 +4,8 @@
  *    属性を追加するだけなので既存コンテンツの保存HTMLは壊れない。
  *    フロント描画は inc/blocks.php の render_block フィルタが行う。
  * 2) 見出しデザイン個別設定（core/heading のみ。初期値はカスタマイザー H1〜H6）
- * 3) マーカー／カスタム書式（管理画面「KISARAGI設定 > エディター」）
+ * 3) ボタンアイコン個別設定（core/button のみ。左右とも既定はなし）
+ * 4) マーカー／カスタム書式（管理画面「KISARAGI設定 > エディター」）
  */
 (function (wp) {
   'use strict';
@@ -15,7 +16,9 @@
   var InspectorControls = wp.blockEditor.InspectorControls;
   var PanelBody = wp.components.PanelBody;
   var SelectControl = wp.components.SelectControl;
-  var data = window.kisaragiEditor || { customFormats: [], headingStyles: [] };
+  var TextControl = wp.components.TextControl;
+  var Button = wp.components.Button;
+  var data = window.kisaragiEditor || { customFormats: [], headingStyles: [], buttonIcons: [] };
 
   /* ---------------- 表示設定 ---------------- */
   addFilter('blocks.registerBlockType', 'kisaragi/display-settings-attributes', function (settings) {
@@ -126,6 +129,134 @@
     };
   }, 'withKisaragiHeadingStyleClass');
   addFilter('editor.BlockListBlock', 'kisaragi/heading-style-class', withHeadingStyleClass);
+
+  /* ---------------- ボタンアイコン個別設定（core/button） ----------------
+     属性 ksgIconLeft / ksgIconRight（既定 ''=なし）。
+     フロント描画は inc/blocks.php の render_block フィルタがSVGを注入する。
+     エディタ内プレビューはラッパークラス＋editor.css のマスク表示。 */
+  var buttonIcons = data.buttonIcons || [];
+  function buttonIconKnown(slug) {
+    return !!slug && buttonIcons.some(function (icon) { return icon.value === slug; });
+  }
+  function buttonIconSvg(icon) {
+    return el('svg', {
+      className: 'ksg-icon',
+      viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+      strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round',
+      'aria-hidden': true, focusable: false
+    }, el('path', { d: icon.path }));
+  }
+  function buttonIconLabel(slug) {
+    for (var i = 0; i < buttonIcons.length; i++) {
+      if (buttonIcons[i].value === slug) { return buttonIcons[i].label; }
+    }
+    return slug || 'なし';
+  }
+  /* アイコンピッカー（blocks.js の IconPicker と同じ見た目・挙動。「なし」は ''）。 */
+  function KsgButtonIconPicker(props) {
+    var state = wp.element.useState('');
+    var query = state[0], setQuery = state[1];
+    var openState = wp.element.useState(false);
+    var open = openState[0], setOpen = openState[1];
+    var value = props.value || '';
+    var q = query.trim().toLowerCase();
+    var filtered = buttonIcons.filter(function (icon) {
+      return !q || icon.label.toLowerCase().indexOf(q) !== -1 || icon.value.indexOf(q) !== -1;
+    });
+    var current = null;
+    buttonIcons.forEach(function (icon) { if (icon.value === value) { current = icon; } });
+    return el('div', { className: 'ksg-icon-picker' },
+      el('p', { className: 'ksg-icon-picker__label' }, props.label),
+      el('div', { className: 'ksg-icon-picker__current' },
+        current ? el('span', { className: 'ksg-icon-picker__preview' }, buttonIconSvg(current)) : null,
+        el('span', { className: 'ksg-icon-picker__name' }, buttonIconLabel(value)),
+        el(Button, { variant: 'secondary', onClick: function () { setOpen(!open); } }, open ? '閉じる' : 'アイコンを選ぶ'),
+        value ? el(Button, { variant: 'link', isDestructive: true, onClick: function () { props.onChange(''); } }, 'なし') : null
+      ),
+      open ? el('div', { className: 'ksg-icon-picker__panel' },
+        el(TextControl, {
+          label: 'アイコンを検索',
+          hideLabelFromVision: true,
+          placeholder: 'アイコンを検索（例: 電話、home）',
+          value: query,
+          onChange: setQuery
+        }),
+        el('div', { className: 'ksg-icon-picker__grid' },
+          filtered.map(function (icon) {
+            return el('button', {
+              key: icon.value,
+              type: 'button',
+              className: 'ksg-icon-picker__item' + (value === icon.value ? ' is-selected' : ''),
+              title: icon.label + '（' + icon.value + '）',
+              'aria-label': icon.label,
+              onClick: function () { props.onChange(icon.value); setOpen(false); }
+            }, buttonIconSvg(icon));
+          }),
+          filtered.length ? null : el('p', { className: 'ksg-icon-picker__empty' }, '該当するアイコンがありません')
+        )
+      ) : null
+    );
+  }
+  addFilter('blocks.registerBlockType', 'kisaragi/button-icon-attributes', function (settings, name) {
+    if (name !== 'core/button') {
+      return settings;
+    }
+    settings.attributes = Object.assign({}, settings.attributes, {
+      ksgIconLeft: { type: 'string', default: '' },
+      ksgIconRight: { type: 'string', default: '' }
+    });
+    return settings;
+  });
+
+  var withButtonIcons = createHigherOrderComponent(function (BlockEdit) {
+    return function KisaragiButtonIcons(props) {
+      if (props.name !== 'core/button' || !props.isSelected) {
+        return el(BlockEdit, props);
+      }
+      var a = props.attributes || {};
+      return el(Fragment, null,
+        el(BlockEdit, props),
+        el(InspectorControls, null,
+          el(PanelBody, { title: 'ボタンアイコン（KISARAGI）', initialOpen: false },
+            el(KsgButtonIconPicker, {
+              label: '左アイコン',
+              value: a.ksgIconLeft || '',
+              onChange: function (value) { props.setAttributes({ ksgIconLeft: value }); }
+            }),
+            el(KsgButtonIconPicker, {
+              label: '右アイコン',
+              value: a.ksgIconRight || '',
+              onChange: function (value) { props.setAttributes({ ksgIconRight: value }); }
+            })
+          )
+        )
+      );
+    };
+  }, 'withKisaragiButtonIcons');
+  addFilter('editor.BlockEdit', 'kisaragi/button-icon-panel', withButtonIcons);
+
+  /* エディタ内プレビュー: 左右アイコンのクラスをラッパーへ付ける（editor.css が描画） */
+  var withButtonIconClass = createHigherOrderComponent(function (BlockListBlock) {
+    return function KisaragiButtonIconClass(props) {
+      if (props.name !== 'core/button' || !props.attributes) {
+        return el(BlockListBlock, props);
+      }
+      var classes = [];
+      if (buttonIconKnown(props.attributes.ksgIconLeft)) {
+        classes.push('ksg-btn-icon-left--' + props.attributes.ksgIconLeft);
+      }
+      if (buttonIconKnown(props.attributes.ksgIconRight)) {
+        classes.push('ksg-btn-icon-right--' + props.attributes.ksgIconRight);
+      }
+      if (!classes.length) {
+        return el(BlockListBlock, props);
+      }
+      var wrapperProps = Object.assign({}, props.wrapperProps);
+      wrapperProps.className = ((wrapperProps.className || '') + ' ' + classes.join(' ')).trim();
+      return el(BlockListBlock, Object.assign({}, props, { wrapperProps: wrapperProps }));
+    };
+  }, 'withKisaragiButtonIconClass');
+  addFilter('editor.BlockListBlock', 'kisaragi/button-icon-class', withButtonIconClass);
 
   /* ---------------- マーカー／カスタム書式 ---------------- */
   if (wp.richText && wp.richText.registerFormatType && wp.richText.toggleFormat) {
