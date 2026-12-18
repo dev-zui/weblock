@@ -69,7 +69,7 @@
 /* Topic list */
 .wbf-search { display: flex; gap: 10px; margin-bottom: 20px; }
 .wbf-search input[type="search"] {
-	flex: 1; min-width: 0; padding: 10px 16px; font: inherit;
+	flex: 1; min-width: 0; padding: 10px 16px; font: inherit; font-size: 16px;
 	border: 1px solid var(--wbf-line); border-radius: 999px; background: #fff;
 }
 .wbf-topic-list {
@@ -147,7 +147,7 @@
 .wbf-field { display: grid; gap: 7px; font-size: 14px; font-weight: 700; }
 .wbf-field input[type="text"], .wbf-field textarea {
 	width: 100%; box-sizing: border-box; padding: 12px 14px;
-	font: inherit; font-weight: 400; line-height: 1.7;
+	font: inherit; font-size: 16px; font-weight: 400; line-height: 1.7;
 	border: 1px solid var(--wbf-line); border-radius: 12px; background: #fff;
 }
 .wbf-field input:focus, .wbf-field textarea:focus, .wbf-search input:focus {

@@ -17,17 +17,18 @@
 .wbm-field { display: grid; gap: 7px; font-size: 14px; font-weight: 700; }
 .wbm-field input[type="text"], .wbm-field input[type="email"],
 .wbm-field input[type="password"], .wbm-field input[type="file"] {
-	width: 100%; padding: 12px 14px; font: inherit; font-weight: 400;
+	width: 100%; padding: 12px 14px; font: inherit; font-size: 16px; font-weight: 400;
 	border: 1px solid #e6e8ee; border-radius: 12px; background: #fff;
 	box-sizing: border-box;
 }
 .wbm-field input:focus { outline: 2px solid rgba(200, 1, 0, .3); border-color: var(--wbm-accent); }
 .wbm-password { position: relative; display: block; }
-.wbm-password input { padding-right: 64px !important; }
+.wbm-password input { padding-right: 52px !important; }
 .wbm-password__toggle {
 	position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
-	padding: 5px 10px; border: 0; border-radius: 999px; cursor: pointer;
-	background: #f2f3f7; color: #5b6472; font: inherit; font-size: 12px; font-weight: 700;
+	display: inline-flex; align-items: center; justify-content: center;
+	width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+	background: transparent; color: #5b6472;
 }
 .wbm-check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 
@@ -124,3 +125,7 @@ a.wbm-btn--ghost, .wbm-member-only a.wbm-btn--ghost { color: #171a21; }
 .wbm-switch.is-on .wbm-switch__knob{left:25px}
 .wbm-switch:disabled{opacity:.6;cursor:not-allowed}
 .wbm-logout{margin-top:44px !important;padding-top:8px}
+
+.wbm-password__toggle:hover { background: #f2f3f7; color: #16181d; }
+
+.wbm-card__title { border: 0 !important; padding-left: 0 !important; }

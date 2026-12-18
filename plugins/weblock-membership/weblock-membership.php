@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       会員登録・ログイン・マイページ・会員限定コンテンツをショートコードで追加できる、シンプルな会員機能プラグイン。
  * Update URI:        https://weblock.works
- * Version:           0.0.2
+ * Version:           0.0.3
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_MEMBERSHIP_VERSION', '0.0.2' );
+define( 'WEBLOCK_MEMBERSHIP_VERSION', '0.0.3' );
 define( 'WEBLOCK_MEMBERSHIP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_MEMBERSHIP_URL', plugin_dir_url( __FILE__ ) );
 
@@ -141,4 +141,4 @@ function weblock_membership_page_url( $slug ) {
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'membership', __FILE__, '0.0.2', 'WeBlock Membership' );
+weblock_update_checker_init( 'membership', __FILE__, '0.0.3', 'WeBlock Membership' );

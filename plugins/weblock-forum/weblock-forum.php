@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       シンプルで軽いフォーラムプラグイン。不具合報告・質問・要望などのコミュニティを、インストールだけでサイトに追加できます。
  * Update URI:        https://weblock.works
- * Version:           0.0.2
+ * Version:           0.0.3
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_FORUM_VERSION', '0.0.2' );
+define( 'WEBLOCK_FORUM_VERSION', '0.0.3' );
 define( 'WEBLOCK_FORUM_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_FORUM_URL', plugin_dir_url( __FILE__ ) );
 define( 'WEBLOCK_FORUM_OPTION', 'weblock_forum_settings' );
@@ -1120,4 +1120,4 @@ add_action( 'save_post', 'weblock_forum_save_topic_meta', 10, 2 );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'forum', __FILE__, '0.0.2', 'WeBlock Forum' );
+weblock_update_checker_init( 'forum', __FILE__, '0.0.3', 'WeBlock Forum' );
