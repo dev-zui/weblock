@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_VERSION', '1.11.59' );
+define( 'WEBLOCK_VERSION', '1.11.60' );
 
 /* -------------------------------------------------------------------------
  * Theme setup
