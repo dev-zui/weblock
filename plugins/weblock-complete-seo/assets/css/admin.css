@@ -1,4 +1,20 @@
-.wbcs-wrap .nav-tab-active { border-top: 3px solid #c80100; }
+/*
+ * WeBlock SEO — plugin-specific admin styles.
+ * Shared design lives in assets/admin-ui.css (wb-ui-*); this file only
+ * adds SEO-screen specifics on top of it.
+ */
+
+/* Settings screen */
+.wbcs-wrap .form-table input[type="url"] { width: min(520px, 100%); }
+.wbcs-wrap .form-table textarea.large-text { width: 100%; }
+.wbcs-wrap .notice.inline { margin: 0; }
+.wbcs-media { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wbcs-media input[type="url"] { flex: 1 1 280px; }
+.wbcs-inline-form { margin-top: 0; }
+.wbcs-inline-arrow { color: #646970; font-weight: 700; }
+.wbcs-clear-form { margin: 0 0 16px; }
+
+/* Post meta box (wrapper only; stays inside the meta box) */
 .wbcs-metabox .wbcs-field label { display: block; margin-bottom: 6px; }
 .wbcs-count { margin-left: 8px; color: #646970; font-weight: 400; font-size: 12px; }
 .wbcs-count.is-over { color: #c80100; font-weight: 700; }
@@ -9,9 +25,10 @@
 .wbcs-preview__url { margin: 0 0 2px; color: #202124; font-size: 13px; }
 .wbcs-preview__title { margin: 0 0 4px; color: #1a0dab; font-size: 19px; line-height: 1.35; }
 .wbcs-preview__desc { margin: 0; color: #4d5156; font-size: 13px; line-height: 1.5; }
-.wbcs-media { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .wbcs-checks label { margin-right: 24px; }
-.wbcs-inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 24px; }
-.wbcs-inline-form input[type="text"] { min-width: 240px; }
 
-input, select, textarea { font-size: max(16px, 1em); }
+/* Inputs stay at least 16px (admin-ui.css also guarantees this). */
+.wbcs-wrap input, .wbcs-wrap select, .wbcs-wrap textarea,
+.wbcs-metabox input, .wbcs-metabox select, .wbcs-metabox textarea {
+	font-size: max(16px, 1em);
+}

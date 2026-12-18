@@ -1,0 +1,29 @@
+/*
+ * WeBlock Rich Table — plugin-specific admin tweaks.
+ * Shared design lives in assets/admin-ui.css (wb-ui-*); keep this file minimal.
+ */
+
+/* Symbol colour row: icon + colour picker + hex value on one line. */
+.wb-ui .wbrt-color-field {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+.wb-ui .wbrt-color-field .wbrt-icon {
+	flex: none;
+	display: block;
+}
+.wb-ui input[type="color"].wbrt-color-input {
+	width: 64px;
+	height: 44px;
+	padding: 4px;
+	border: 1px solid var(--wb-ui-border);
+	border-radius: var(--wb-ui-radius-sm);
+	background: #fff;
+	cursor: pointer;
+}
+.wb-ui .form-table td input.wbrt-color-hex {
+	width: 120px;
+	margin-top: 0;
+}

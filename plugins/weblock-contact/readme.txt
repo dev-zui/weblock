@@ -4,7 +4,7 @@ Tags: contact form, form, turnstile, recaptcha, mail
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 0.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 4. Turnstile / reCAPTCHAを使う場合は「コンタクト → 設定」にキーを登録し、各フォームで有効化します。
 
 == Changelog ==
+
+= 0.0.3 =
+* 管理画面をWeBlock共通UIデザイン（黒ヘッダーバー＋白カード）に刷新。
 
 = 1.0.0 =
 * 初回リリース。

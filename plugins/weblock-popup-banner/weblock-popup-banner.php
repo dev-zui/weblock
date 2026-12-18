@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Popup Banner
  * Description:       ポップアップバナーを複数作成し、遅延・スクロール・離脱意図などのトリガー、表示頻度、表示ページ条件を設定できる完全無料プラグイン。
- * Version:           1.0.0
+ * Version:           0.0.2
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/popup-banner/
@@ -14,7 +14,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WEBLOCK_POPUP_VERSION', '1.0.0' );
+define( 'WEBLOCK_POPUP_VERSION', '0.0.2' );
+define( 'WEBLOCK_POPUP_URL', plugin_dir_url( __FILE__ ) );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
 weblock_popup_update_checker_init( 'popup-banner', __FILE__, WEBLOCK_POPUP_VERSION, 'WeBlock Popup Banner' );
 
@@ -23,8 +24,10 @@ add_action( 'init', function () {
 		'labels'       => array(
 			'name'          => 'ポップアップ',
 			'singular_name' => 'ポップアップ',
+			'add_new'       => '新規追加',
 			'add_new_item'  => 'ポップアップを追加',
 			'edit_item'     => 'ポップアップを編集',
+			'all_items'     => 'ポップアップ一覧',
 		),
 		'public'       => false,
 		'show_ui'      => true,
@@ -32,6 +35,89 @@ add_action( 'init', function () {
 		'menu_icon'    => 'dashicons-megaphone',
 		'supports'     => array( 'title', 'editor', 'thumbnail' ),
 	) );
+} );
+
+/**
+ * Whether the current admin screen is a popup list / edit screen.
+ *
+ * @return bool
+ */
+function wbpopup_is_admin_screen() {
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	return $screen && 'wb_popup' === $screen->post_type;
+}
+
+/**
+ * Admin assets (shared WeBlock admin UI + plugin tweaks).
+ *
+ * @param string $hook Current admin page hook.
+ */
+add_action( 'admin_enqueue_scripts', function ( $hook ) {
+	if ( ! in_array( $hook, array( 'edit.php', 'post.php', 'post-new.php' ), true ) || ! wbpopup_is_admin_screen() ) {
+		return;
+	}
+	wp_enqueue_style(
+		'weblock-admin-ui',
+		WEBLOCK_POPUP_URL . 'assets/admin-ui.css',
+		array(),
+		WEBLOCK_POPUP_VERSION
+	);
+	wp_enqueue_style(
+		'weblock-popup-banner-admin',
+		WEBLOCK_POPUP_URL . 'assets/admin.css',
+		array( 'weblock-admin-ui' ),
+		WEBLOCK_POPUP_VERSION
+	);
+} );
+
+/**
+ * Put the CPT screens under the shared wb-ui scope so the list table,
+ * metabox and buttons pick up the common design.
+ *
+ * @param string $classes Space-separated body classes.
+ * @return string
+ */
+add_filter( 'admin_body_class', function ( $classes ) {
+	if ( wbpopup_is_admin_screen() ) {
+		$classes .= ' wb-ui wbpopup-admin';
+	}
+	return $classes;
+} );
+
+/**
+ * Shared admin header: brand bar with navigation.
+ * Printed above the standard CPT screen (WordPress keeps its own
+ * page title below), so no title row is duplicated here.
+ */
+add_action( 'in_admin_header', function () {
+	if ( ! wbpopup_is_admin_screen() ) {
+		return;
+	}
+	$screen = get_current_screen();
+	$active = 'post' === $screen->base && 'add' === $screen->action ? 'new' : 'list';
+	$nav    = array(
+		'list' => array( 'ポップアップ一覧', 'edit.php?post_type=wb_popup' ),
+		'new'  => array( '新規追加', 'post-new.php?post_type=wb_popup' ),
+	);
+	?>
+	<div class="wrap wbpopup-admin wb-ui">
+		<div class="wb-ui-header">
+			<div class="wb-ui-topbar">
+				<div class="wb-ui-brand">
+					<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_POPUP_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+					<span class="wb-ui-brand__sep"></span>
+					<span class="wb-ui-brand__name">WeBlock Popup Banner</span>
+					<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_POPUP_VERSION ); ?></span>
+				</div>
+				<nav class="wb-ui-nav" aria-label="WeBlock Popup Banner">
+					<?php foreach ( $nav as $key => $item ) : ?>
+						<a class="wb-ui-nav__link<?php echo $key === $active ? ' is-active' : ''; ?>" href="<?php echo esc_url( admin_url( $item[1] ) ); ?>"<?php echo $key === $active ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $item[0] ); ?></a>
+					<?php endforeach; ?>
+				</nav>
+			</div>
+		</div>
+	</div>
+	<?php
 } );
 
 function wbpopup_meta( $post_id ) {
@@ -60,19 +146,25 @@ function wbpopup_meta_box( $post ) {
 	$m = wbpopup_meta( $post->ID );
 	wp_nonce_field( 'wbpopup_save', 'wbpopup_nonce' );
 	?>
+	<div class="wb-ui wbpopup-metabox">
 	<table class="form-table">
 		<tr><th>表示トリガー</th><td>
-			<select name="wbpopup[trigger]" style="font-size:16px">
-				<option value="delay" <?php selected( $m['trigger'], 'delay' ); ?>>時間経過後</option>
-				<option value="scroll" <?php selected( $m['trigger'], 'scroll' ); ?>>スクロール率</option>
-				<option value="exit" <?php selected( $m['trigger'], 'exit' ); ?>>離脱意図（マウスが画面上部へ）</option>
-				<option value="immediate" <?php selected( $m['trigger'], 'immediate' ); ?>>すぐ表示</option>
-			</select>
-			遅延 <input type="number" style="width:70px;font-size:16px" name="wbpopup[delay_sec]" value="<?php echo esc_attr( $m['delay_sec'] ); ?>" min="0"> 秒 /
-			スクロール <input type="number" style="width:70px;font-size:16px" name="wbpopup[scroll_percent]" value="<?php echo esc_attr( $m['scroll_percent'] ); ?>" min="1" max="100"> %
+			<div class="wbpopup-inline">
+				<select name="wbpopup[trigger]">
+					<option value="delay" <?php selected( $m['trigger'], 'delay' ); ?>>時間経過後</option>
+					<option value="scroll" <?php selected( $m['trigger'], 'scroll' ); ?>>スクロール率</option>
+					<option value="exit" <?php selected( $m['trigger'], 'exit' ); ?>>離脱意図（マウスが画面上部へ）</option>
+					<option value="immediate" <?php selected( $m['trigger'], 'immediate' ); ?>>すぐ表示</option>
+				</select>
+				<span class="wbpopup-inline__label">遅延</span>
+				<input type="number" name="wbpopup[delay_sec]" value="<?php echo esc_attr( $m['delay_sec'] ); ?>" min="0">
+				<span class="wbpopup-inline__label">秒 / スクロール</span>
+				<input type="number" name="wbpopup[scroll_percent]" value="<?php echo esc_attr( $m['scroll_percent'] ); ?>" min="1" max="100">
+				<span class="wbpopup-inline__label">%</span>
+			</div>
 		</td></tr>
 		<tr><th>表示頻度</th><td>
-			<select name="wbpopup[frequency]" style="font-size:16px">
+			<select name="wbpopup[frequency]">
 				<option value="always" <?php selected( $m['frequency'], 'always' ); ?>>毎回</option>
 				<option value="once_session" <?php selected( $m['frequency'], 'once_session' ); ?>>セッションに1回</option>
 				<option value="once_day" <?php selected( $m['frequency'], 'once_day' ); ?>>1日に1回</option>
@@ -81,7 +173,7 @@ function wbpopup_meta_box( $post ) {
 			</select>
 		</td></tr>
 		<tr><th>表示位置</th><td>
-			<select name="wbpopup[position]" style="font-size:16px">
+			<select name="wbpopup[position]">
 				<option value="center" <?php selected( $m['position'], 'center' ); ?>>中央モーダル</option>
 				<option value="bottom" <?php selected( $m['position'], 'bottom' ); ?>>下部バー</option>
 				<option value="bottom-right" <?php selected( $m['position'], 'bottom-right' ); ?>>右下ボックス</option>
@@ -89,38 +181,53 @@ function wbpopup_meta_box( $post ) {
 			</select>
 		</td></tr>
 		<tr><th>ボタン</th><td>
-			文言 <input type="text" style="font-size:16px" name="wbpopup[button_label]" value="<?php echo esc_attr( $m['button_label'] ); ?>">
-			URL <input type="text" class="regular-text" style="font-size:16px" name="wbpopup[button_url]" value="<?php echo esc_attr( $m['button_url'] ); ?>">
+			<div class="wbpopup-inline">
+				<span class="wbpopup-inline__label">文言</span>
+				<input type="text" name="wbpopup[button_label]" value="<?php echo esc_attr( $m['button_label'] ); ?>">
+			</div>
+			<div class="wbpopup-inline">
+				<span class="wbpopup-inline__label">URL</span>
+				<input type="text" class="regular-text" name="wbpopup[button_url]" value="<?php echo esc_attr( $m['button_url'] ); ?>">
+			</div>
 		</td></tr>
 		<tr><th>表示ページ</th><td>
-			<select name="wbpopup[show_on]" style="font-size:16px">
-				<option value="all" <?php selected( $m['show_on'], 'all' ); ?>>すべてのページ</option>
-				<option value="front" <?php selected( $m['show_on'], 'front' ); ?>>トップページのみ</option>
-				<option value="pages" <?php selected( $m['show_on'], 'pages' ); ?>>指定ページのみ</option>
-				<option value="exclude" <?php selected( $m['show_on'], 'exclude' ); ?>>指定ページを除外</option>
-			</select>
-			ページID（カンマ区切り） <input type="text" style="font-size:16px" name="wbpopup[page_ids]" value="<?php echo esc_attr( $m['page_ids'] ); ?>">
+			<div class="wbpopup-inline">
+				<select name="wbpopup[show_on]">
+					<option value="all" <?php selected( $m['show_on'], 'all' ); ?>>すべてのページ</option>
+					<option value="front" <?php selected( $m['show_on'], 'front' ); ?>>トップページのみ</option>
+					<option value="pages" <?php selected( $m['show_on'], 'pages' ); ?>>指定ページのみ</option>
+					<option value="exclude" <?php selected( $m['show_on'], 'exclude' ); ?>>指定ページを除外</option>
+				</select>
+				<span class="wbpopup-inline__label">ページID（カンマ区切り）</span>
+				<input type="text" name="wbpopup[page_ids]" value="<?php echo esc_attr( $m['page_ids'] ); ?>">
+			</div>
 		</td></tr>
 		<tr><th>対象</th><td>
-			デバイス
-			<select name="wbpopup[device]" style="font-size:16px">
-				<option value="all" <?php selected( $m['device'], 'all' ); ?>>すべて</option>
-				<option value="pc" <?php selected( $m['device'], 'pc' ); ?>>PCのみ</option>
-				<option value="mobile" <?php selected( $m['device'], 'mobile' ); ?>>スマホのみ</option>
-			</select>
-			ログイン状態
-			<select name="wbpopup[logged_in]" style="font-size:16px">
-				<option value="all" <?php selected( $m['logged_in'], 'all' ); ?>>すべて</option>
-				<option value="in" <?php selected( $m['logged_in'], 'in' ); ?>>ログイン中のみ</option>
-				<option value="out" <?php selected( $m['logged_in'], 'out' ); ?>>未ログインのみ</option>
-			</select>
+			<div class="wbpopup-inline">
+				<span class="wbpopup-inline__label">デバイス</span>
+				<select name="wbpopup[device]">
+					<option value="all" <?php selected( $m['device'], 'all' ); ?>>すべて</option>
+					<option value="pc" <?php selected( $m['device'], 'pc' ); ?>>PCのみ</option>
+					<option value="mobile" <?php selected( $m['device'], 'mobile' ); ?>>スマホのみ</option>
+				</select>
+				<span class="wbpopup-inline__label">ログイン状態</span>
+				<select name="wbpopup[logged_in]">
+					<option value="all" <?php selected( $m['logged_in'], 'all' ); ?>>すべて</option>
+					<option value="in" <?php selected( $m['logged_in'], 'in' ); ?>>ログイン中のみ</option>
+					<option value="out" <?php selected( $m['logged_in'], 'out' ); ?>>未ログインのみ</option>
+				</select>
+			</div>
 		</td></tr>
 		<tr><th>その他</th><td>
-			アクセントカラー <input type="color" name="wbpopup[accent]" value="<?php echo esc_attr( $m['accent'] ); ?>">
-			<label><input type="checkbox" name="wbpopup[close_on_bg]" value="1" <?php checked( $m['close_on_bg'] ); ?>> 背景クリックで閉じる</label>
+			<div class="wbpopup-inline">
+				<span class="wbpopup-inline__label">アクセントカラー</span>
+				<input type="color" name="wbpopup[accent]" value="<?php echo esc_attr( $m['accent'] ); ?>">
+				<label class="wb-ui-toggle"><input type="checkbox" name="wbpopup[close_on_bg]" value="1" <?php checked( $m['close_on_bg'] ); ?>> <span>背景クリックで閉じる</span></label>
+			</div>
 		</td></tr>
 	</table>
 	<p class="description">本文はポップアップの中身、アイキャッチ画像は上部画像として表示されます。公開状態のポップアップだけが表示されます。</p>
+	</div>
 	<?php
 }
 

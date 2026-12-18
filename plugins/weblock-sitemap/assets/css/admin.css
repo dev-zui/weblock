@@ -1,0 +1,33 @@
+/*
+ * WeBlock XML Sitemap — plugin-specific admin tweaks.
+ * Shared design lives in admin-ui.css (wb-ui-*); only the few
+ * layout adjustments this screen needs are kept here.
+ */
+
+/* Post type rows: chip + changefreq/priority on one line. */
+.wb-ui .wbsm-type-row {
+	display: flex; flex-wrap: wrap; align-items: center;
+	gap: 10px 18px; margin: 0 0 12px;
+}
+.wb-ui .wbsm-type-row:last-of-type { margin-bottom: 0; }
+.wb-ui .wbsm-inline-field {
+	display: inline-flex; align-items: center; gap: 8px;
+	color: var(--wb-ui-muted); font-size: 13px; font-weight: 700;
+}
+/* Undo the form-table full-width select for inline fields. */
+.wb-ui .form-table .wbsm-inline-field select { width: auto; }
+.wb-ui .form-table .wbsm-inline-field input[type="number"] { width: 84px; }
+
+/* Stacked toggle rows (home/archives, display options). */
+.wb-ui .wbsm-toggle-row { margin: 0 0 12px; }
+.wb-ui .wbsm-toggle-row:last-child { margin-bottom: 0; }
+
+/* Group-by radio chips. */
+.wb-ui .wbsm-radio-chips { margin-top: 12px; }
+
+/* Colour picker sized like the other inputs. */
+.wb-ui input[type="color"] {
+	width: 72px; height: 44px; padding: 4px;
+	background: #fff; border: 1px solid var(--wb-ui-border);
+	border-radius: var(--wb-ui-radius-sm); cursor: pointer;
+}

@@ -32,6 +32,57 @@ function weblock_seo_tabs() {
 }
 
 /**
+ * Shared admin header: brand bar with tab navigation + page title.
+ * Markup/classes mirror weblock_cf_admin_header() (WeBlock common UI).
+ *
+ * @param string $tab Active tab key (see weblock_seo_tabs()).
+ */
+function weblock_seo_admin_header( $tab ) {
+	$tabs   = weblock_seo_tabs();
+	$titles = array(
+		'basic'     => '基本設定',
+		'ogp'       => 'OGP・SNS',
+		'sitemap'   => 'サイトマップ',
+		'tracking'  => '計測・認証',
+		'redirects' => 'リダイレクト',
+		'monitor'   => '404モニター',
+	);
+	$descriptions = array(
+		'basic'     => 'タイトル・メタディスクリプション・noindexなど、サイト全体の基本設定です。',
+		'ogp'       => 'OGP・Twitterカードと構造化データ（JSON-LD）の設定です。',
+		'sitemap'   => 'XMLサイトマップの生成とrobots.txtへの追記の設定です。',
+		'tracking'  => 'GTM・GA4・所有権確認コードとカスタムコードの設定です。',
+		'redirects' => '旧URLから新URLへの301/302リダイレクトを管理します。',
+		'monitor'   => '404になったURLと回数を記録・確認できます。',
+	);
+	?>
+	<div class="wb-ui-header">
+		<div class="wb-ui-topbar">
+			<div class="wb-ui-brand">
+				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_SEO_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+				<span class="wb-ui-brand__sep"></span>
+				<span class="wb-ui-brand__name">WeBlock SEO</span>
+				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_SEO_VERSION ); ?></span>
+			</div>
+			<nav class="wb-ui-nav" aria-label="WeBlock SEO">
+				<?php foreach ( $tabs as $key => $label ) : ?>
+					<a class="wb-ui-nav__link<?php echo $key === $tab ? ' is-active' : ''; ?>" href="<?php echo esc_url( add_query_arg( array( 'page' => 'weblock-complete-seo', 'tab' => $key ), admin_url( 'admin.php' ) ) ); ?>"<?php echo $key === $tab ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
+				<?php endforeach; ?>
+			</nav>
+		</div>
+		<div class="wb-ui-header__row">
+			<div class="wb-ui-header__main">
+				<h1><?php echo esc_html( isset( $titles[ $tab ] ) ? $titles[ $tab ] : 'WeBlock SEO' ); ?></h1>
+				<?php if ( ! empty( $descriptions[ $tab ] ) ) : ?>
+					<p class="wb-ui-header__desc"><?php echo esc_html( $descriptions[ $tab ] ); ?></p>
+				<?php endif; ?>
+			</div>
+		</div>
+	</div>
+	<?php
+}
+
+/**
  * Handle all admin form submissions.
  */
 function weblock_seo_admin_actions() {
@@ -130,10 +181,10 @@ function weblock_seo_field_check( $key, $label, $desc = '' ) {
 	<tr>
 		<th scope="row"><?php echo esc_html( $label ); ?></th>
 		<td>
-			<label>
+			<label class="wb-ui-toggle">
 				<input type="checkbox" name="wbcs[<?php echo esc_attr( $key ); ?>]" value="1"
 					<?php checked( (bool) weblock_seo_setting( $key ) ); ?>>
-				有効にする
+				<span>有効にする</span>
 			</label>
 			<?php if ( $desc ) : ?><p class="description"><?php echo esc_html( $desc ); ?></p><?php endif; ?>
 		</td>
@@ -146,9 +197,11 @@ function weblock_seo_field_media( $key, $label, $desc = '' ) {
 	<tr>
 		<th scope="row"><label for="wbcs-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label></th>
 		<td>
-			<input type="url" id="wbcs-<?php echo esc_attr( $key ); ?>" name="wbcs[<?php echo esc_attr( $key ); ?>]"
-				class="regular-text" value="<?php echo esc_attr( weblock_seo_setting( $key ) ); ?>">
-			<button type="button" class="button" data-wbcs-media="wbcs-<?php echo esc_attr( $key ); ?>">画像を選択</button>
+			<span class="wbcs-media">
+				<input type="url" id="wbcs-<?php echo esc_attr( $key ); ?>" name="wbcs[<?php echo esc_attr( $key ); ?>]"
+					class="regular-text" value="<?php echo esc_attr( weblock_seo_setting( $key ) ); ?>">
+				<button type="button" class="button" data-wbcs-media="wbcs-<?php echo esc_attr( $key ); ?>">画像を選択</button>
+			</span>
 			<?php if ( $desc ) : ?><p class="description"><?php echo esc_html( $desc ); ?></p><?php endif; ?>
 		</td>
 	</tr>
@@ -165,19 +218,11 @@ function weblock_seo_admin_page() {
 		$tab = 'basic';
 	}
 	?>
-	<div class="wrap wbcs-wrap">
-		<h1>WeBlock SEO</h1>
+	<div class="wrap wbcs-wrap wb-ui">
+		<?php weblock_seo_admin_header( $tab ); ?>
 		<?php if ( isset( $_GET['wbcs-updated'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
 			<div class="notice notice-success is-dismissible"><p>保存しました。</p></div>
 		<?php endif; ?>
-		<nav class="nav-tab-wrapper">
-			<?php foreach ( $tabs as $key => $label ) : ?>
-				<a class="nav-tab <?php echo $key === $tab ? 'nav-tab-active' : ''; ?>"
-					href="<?php echo esc_url( add_query_arg( array( 'page' => 'weblock-complete-seo', 'tab' => $key ), admin_url( 'admin.php' ) ) ); ?>">
-					<?php echo esc_html( $label ); ?>
-				</a>
-			<?php endforeach; ?>
-		</nav>
 
 		<?php if ( 'redirects' === $tab ) : ?>
 			<?php weblock_seo_redirects_tab(); ?>
@@ -188,6 +233,7 @@ function weblock_seo_admin_page() {
 				<?php wp_nonce_field( 'wbcs_admin' ); ?>
 				<input type="hidden" name="wbcs_action" value="save_settings">
 				<input type="hidden" name="wbcs_tab" value="<?php echo esc_attr( $tab ); ?>">
+				<div class="wb-ui-card">
 				<table class="form-table" role="presentation">
 					<?php
 					if ( 'basic' === $tab ) {
@@ -230,6 +276,7 @@ function weblock_seo_admin_page() {
 						<tr>
 							<th scope="row">含める投稿タイプ</th>
 							<td>
+								<div class="wb-ui-chips">
 								<?php
 								$selected = (array) weblock_seo_setting( 'sitemap_types' );
 								foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $type ) :
@@ -237,12 +284,13 @@ function weblock_seo_admin_page() {
 										continue;
 									}
 									?>
-									<label style="display:block;margin:4px 0">
+									<label class="wb-ui-chip">
 										<input type="checkbox" name="wbcs[sitemap_types][]" value="<?php echo esc_attr( $type->name ); ?>"
 											<?php checked( in_array( $type->name, $selected, true ) ); ?>>
-										<?php echo esc_html( $type->labels->name ); ?>（<?php echo esc_html( $type->name ); ?>）
+										<span><?php echo esc_html( $type->labels->name ); ?>（<?php echo esc_html( $type->name ); ?>）</span>
 									</label>
 								<?php endforeach; ?>
+								</div>
 								<p class="description">noindex設定の記事は自動で除外されます。</p>
 							</td>
 						</tr>
@@ -267,7 +315,10 @@ function weblock_seo_admin_page() {
 					}
 					?>
 				</table>
-				<?php submit_button( '保存する' ); ?>
+				</div>
+				<div class="wb-ui-footer-actions">
+					<?php submit_button( '保存する', 'primary', 'submit', false ); ?>
+				</div>
 			</form>
 		<?php endif; ?>
 	</div>
@@ -277,45 +328,53 @@ function weblock_seo_admin_page() {
 function weblock_seo_redirects_tab() {
 	$redirects = weblock_seo_redirects();
 	?>
-	<h2>リダイレクト追加</h2>
-	<form method="post" class="wbcs-inline-form">
-		<?php wp_nonce_field( 'wbcs_admin' ); ?>
-		<input type="hidden" name="wbcs_action" value="add_redirect">
-		<input type="hidden" name="wbcs_tab" value="redirects">
-		<input type="text" name="wbcs_from" placeholder="/old-page/" required>
-		<span aria-hidden="true">→</span>
-		<input type="text" name="wbcs_to" placeholder="/new-page/ または https://…" required>
-		<select name="wbcs_code">
-			<option value="301">301（恒久的）</option>
-			<option value="302">302（一時的）</option>
-		</select>
-		<button type="submit" class="button button-primary">追加</button>
-	</form>
-	<h2>登録済みリダイレクト（<?php echo esc_html( count( $redirects ) ); ?>件）</h2>
-	<table class="widefat striped">
-		<thead><tr><th>旧URL</th><th>新URL</th><th>コード</th><th></th></tr></thead>
-		<tbody>
-			<?php if ( ! $redirects ) : ?>
-				<tr><td colspan="4">まだ登録されていません。</td></tr>
-			<?php endif; ?>
-			<?php foreach ( $redirects as $index => $redirect ) : ?>
-				<tr>
-					<td><code><?php echo esc_html( $redirect['from'] ); ?></code></td>
-					<td><?php echo esc_html( $redirect['to'] ); ?></td>
-					<td><?php echo esc_html( $redirect['code'] ); ?></td>
-					<td>
-						<form method="post" onsubmit="return confirm('削除しますか？');">
-							<?php wp_nonce_field( 'wbcs_admin' ); ?>
-							<input type="hidden" name="wbcs_action" value="delete_redirect">
-							<input type="hidden" name="wbcs_tab" value="redirects">
-							<input type="hidden" name="wbcs_index" value="<?php echo esc_attr( $index ); ?>">
-							<button type="submit" class="button button-small">削除</button>
-						</form>
-					</td>
-				</tr>
-			<?php endforeach; ?>
-		</tbody>
-	</table>
+	<div class="wb-ui-card">
+		<div class="wb-ui-card__head">
+			<h2 class="wb-ui-card__title">リダイレクト追加</h2>
+		</div>
+		<form method="post" class="wbcs-inline-form wb-ui-inline-form">
+			<?php wp_nonce_field( 'wbcs_admin' ); ?>
+			<input type="hidden" name="wbcs_action" value="add_redirect">
+			<input type="hidden" name="wbcs_tab" value="redirects">
+			<input type="text" name="wbcs_from" placeholder="/old-page/" required>
+			<span class="wbcs-inline-arrow" aria-hidden="true">→</span>
+			<input type="text" name="wbcs_to" placeholder="/new-page/ または https://…" required>
+			<select name="wbcs_code">
+				<option value="301">301（恒久的）</option>
+				<option value="302">302（一時的）</option>
+			</select>
+			<button type="submit" class="wb-ui-btn wb-ui-btn--primary">追加</button>
+		</form>
+	</div>
+	<div class="wb-ui-card">
+		<div class="wb-ui-card__head">
+			<h2 class="wb-ui-card__title">登録済みリダイレクト（<?php echo esc_html( count( $redirects ) ); ?>件）</h2>
+		</div>
+		<table class="wb-ui-table">
+			<thead><tr><th>旧URL</th><th>新URL</th><th>コード</th><th></th></tr></thead>
+			<tbody>
+				<?php if ( ! $redirects ) : ?>
+					<tr><td colspan="4" class="wb-ui-empty">まだ登録されていません。</td></tr>
+				<?php endif; ?>
+				<?php foreach ( $redirects as $index => $redirect ) : ?>
+					<tr>
+						<td><code><?php echo esc_html( $redirect['from'] ); ?></code></td>
+						<td><?php echo esc_html( $redirect['to'] ); ?></td>
+						<td><span class="wb-ui-badge"><?php echo esc_html( $redirect['code'] ); ?></span></td>
+						<td>
+							<form method="post" onsubmit="return confirm('削除しますか？');">
+								<?php wp_nonce_field( 'wbcs_admin' ); ?>
+								<input type="hidden" name="wbcs_action" value="delete_redirect">
+								<input type="hidden" name="wbcs_tab" value="redirects">
+								<input type="hidden" name="wbcs_index" value="<?php echo esc_attr( $index ); ?>">
+								<button type="submit" class="wb-ui-btn wb-ui-btn--sm wb-ui-btn--danger">削除</button>
+							</form>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+	</div>
 	<?php
 }
 
@@ -335,44 +394,52 @@ function weblock_seo_monitor_tab() {
 		<?php wp_nonce_field( 'wbcs_admin' ); ?>
 		<input type="hidden" name="wbcs_action" value="save_settings">
 		<input type="hidden" name="wbcs_tab" value="monitor">
-		<table class="form-table" role="presentation">
-			<?php weblock_seo_field_check( 'monitor_404', '404モニター', '404になったURLと回数を記録します（最大500件、画像・CSS等の静的ファイルは除外）' ); ?>
-		</table>
-		<?php submit_button( '保存する' ); ?>
+		<div class="wb-ui-card">
+			<table class="form-table" role="presentation">
+				<?php weblock_seo_field_check( 'monitor_404', '404モニター', '404になったURLと回数を記録します（最大500件、画像・CSS等の静的ファイルは除外）' ); ?>
+			</table>
+		</div>
+		<div class="wb-ui-footer-actions">
+			<?php submit_button( '保存する', 'primary', 'submit', false ); ?>
+		</div>
 	</form>
-	<h2>404一覧（<?php echo esc_html( count( $log ) ); ?>件）</h2>
-	<?php if ( $log ) : ?>
-		<form method="post" onsubmit="return confirm('404ログをすべて削除しますか？');" style="margin-bottom:12px">
-			<?php wp_nonce_field( 'wbcs_admin' ); ?>
-			<input type="hidden" name="wbcs_action" value="clear_404">
-			<input type="hidden" name="wbcs_tab" value="monitor">
-			<button type="submit" class="button">すべて削除</button>
-		</form>
-	<?php endif; ?>
-	<table class="widefat striped">
-		<thead><tr><th>URL</th><th>回数</th><th>最終発生</th><th></th></tr></thead>
-		<tbody>
-			<?php if ( ! $log ) : ?>
-				<tr><td colspan="4">まだ記録がありません。</td></tr>
-			<?php endif; ?>
-			<?php foreach ( $log as $path => $entry ) : ?>
-				<tr>
-					<td><code><?php echo esc_html( $path ); ?></code></td>
-					<td><?php echo esc_html( $entry['count'] ); ?></td>
-					<td><?php echo esc_html( $entry['last'] ); ?></td>
-					<td>
-						<form method="post">
-							<?php wp_nonce_field( 'wbcs_admin' ); ?>
-							<input type="hidden" name="wbcs_action" value="delete_404">
-							<input type="hidden" name="wbcs_tab" value="monitor">
-							<input type="hidden" name="wbcs_path" value="<?php echo esc_attr( $path ); ?>">
-							<button type="submit" class="button button-small">削除</button>
-						</form>
-					</td>
-				</tr>
-			<?php endforeach; ?>
-		</tbody>
-	</table>
-	<p class="description">よく発生する404は「リダイレクト」タブで新URLへ転送するのがおすすめです。</p>
+	<div class="wb-ui-card">
+		<div class="wb-ui-card__head">
+			<h2 class="wb-ui-card__title">404一覧（<?php echo esc_html( count( $log ) ); ?>件）</h2>
+			<p class="wb-ui-card__desc">よく発生する404は「リダイレクト」タブで新URLへ転送するのがおすすめです。</p>
+		</div>
+		<?php if ( $log ) : ?>
+			<form method="post" onsubmit="return confirm('404ログをすべて削除しますか？');" class="wbcs-clear-form">
+				<?php wp_nonce_field( 'wbcs_admin' ); ?>
+				<input type="hidden" name="wbcs_action" value="clear_404">
+				<input type="hidden" name="wbcs_tab" value="monitor">
+				<button type="submit" class="wb-ui-btn wb-ui-btn--danger">すべて削除</button>
+			</form>
+		<?php endif; ?>
+		<table class="wb-ui-table">
+			<thead><tr><th>URL</th><th>回数</th><th>最終発生</th><th></th></tr></thead>
+			<tbody>
+				<?php if ( ! $log ) : ?>
+					<tr><td colspan="4" class="wb-ui-empty">まだ記録がありません。</td></tr>
+				<?php endif; ?>
+				<?php foreach ( $log as $path => $entry ) : ?>
+					<tr>
+						<td><code><?php echo esc_html( $path ); ?></code></td>
+						<td><span class="wb-ui-badge wb-ui-badge--accent"><?php echo esc_html( $entry['count'] ); ?></span></td>
+						<td><?php echo esc_html( $entry['last'] ); ?></td>
+						<td>
+							<form method="post">
+								<?php wp_nonce_field( 'wbcs_admin' ); ?>
+								<input type="hidden" name="wbcs_action" value="delete_404">
+								<input type="hidden" name="wbcs_tab" value="monitor">
+								<input type="hidden" name="wbcs_path" value="<?php echo esc_attr( $path ); ?>">
+								<button type="submit" class="wb-ui-btn wb-ui-btn--sm wb-ui-btn--danger">削除</button>
+							</form>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+	</div>
 	<?php
 }

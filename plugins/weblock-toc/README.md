@@ -2,7 +2,7 @@
 
 投稿・固定ページの見出しから目次を自動生成する WordPress プラグイン。完全無料。
 
-- バージョン: 1.0.0
+- バージョン: 0.0.2（ベータ）
 - 必要環境: WordPress 6.0+ / PHP 7.4+
 - ライセンス: GPL-2.0-or-later
 
@@ -23,7 +23,8 @@
 - `includes/settings.php` — 設定の既定値・取得・サニタイズ
 - `includes/toc.php` — 見出し抽出・アンカー付与・番号付け・ツリー描画・自動挿入・ショートコード・ブロック描画
 - `includes/admin.php` — 設定画面（1画面）と投稿メタボックス
-- `assets/css/toc.css` / `assets/js/toc.js` / `assets/js/block.js`
+- `assets/css/toc.css` / `assets/js/toc.js` / `assets/js/block.js`（フロント・ブロック）
+- `assets/admin-ui.css` / `assets/weblock-logo.png` / `assets/weblock-mark.png`（WeBlock共通管理画面UI）/ `assets/css/admin.css`（設定画面の微調整）
 
 ## 注意・制限
 

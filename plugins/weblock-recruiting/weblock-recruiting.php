@@ -2,7 +2,7 @@
 /**
 * Plugin Name: WeBlock Recruiting
 * Description: ハローワーク求人票に準拠した項目で求人ページを作成し、検索・応募受付・応募管理・JobPosting構造化データまで対応する完全無料プラグイン。
-* Version: 1.0.2
+* Version: 0.0.2
 * Author: WeBlock
 * Author URI: https://weblock.works/
 * Plugin URI: https://weblock.works/products/recruiting/
@@ -14,7 +14,8 @@
 if (! defined( 'ABSPATH')) {
 exit;
 }
-define( 'WEBLOCK_RECRUITING_VERSION', '1.0.2');
+define( 'WEBLOCK_RECRUITING_VERSION', '0.0.2');
+define( 'WEBLOCK_RECRUITING_URL', plugin_dir_url( __FILE__));
 require_once plugin_dir_path( __FILE__). 'includes/weblock-update-checker.php';
 weblock_recruiting_update_checker_init( 'recruiting', __FILE__, WEBLOCK_RECRUITING_VERSION, 'WeBlock Recruiting');
 
@@ -91,6 +92,103 @@ register_activation_hook( __FILE__, function () {
 flush_rewrite_rules();
 });
 
+/* ---------- Admin UI (shared WeBlock design) ---------- */
+
+/**
+ * Enqueue the shared admin UI styles on this plugin's screens only:
+ * job/application lists and editors, plus the settings page.
+ *
+ * @param string $hook Current admin page hook.
+ */
+function wbr_admin_assets( $hook) {
+$screen = function_exists( 'get_current_screen') ? get_current_screen() : null;
+$screen_id = $screen ? $screen->id : '';
+$post_type = $screen ? $screen->post_type : '';
+$is_ours = false !== strpos( (string) $hook, 'wbr-settings')
+|| in_array( $screen_id, array( 'edit-wb_job', 'edit-wb_application'), true)
+|| in_array( $post_type, array( 'wb_job', 'wb_application'), true);
+if (! $is_ours) {
+return;
+}
+wp_enqueue_style(
+'weblock-admin-ui',
+WEBLOCK_RECRUITING_URL. 'assets/admin-ui.css',
+array(),
+WEBLOCK_RECRUITING_VERSION
+);
+wp_enqueue_style(
+'weblock-recruiting-admin',
+WEBLOCK_RECRUITING_URL. 'assets/admin.css',
+array( 'weblock-admin-ui'),
+WEBLOCK_RECRUITING_VERSION
+);
+}
+add_action( 'admin_enqueue_scripts', 'wbr_admin_assets');
+
+/**
+ * Shared admin header: brand bar with navigation + optional page title.
+ * Mirrors weblock_cf_admin_header() in WeBlock Custom Field.
+ *
+ * @param string $active      Active nav key: jobs|applications|settings|''.
+ * @param string $title       Page title; empty to show the brand bar only
+ *                            (list screens keep the core heading).
+ * @param string $description Optional description under the title.
+ * @param array  $action      Optional action button: label, url, primary.
+ */
+function wbr_admin_header( $active, $title = '', $description = '', $action = array()) {
+$nav = array(
+'jobs' => array( '求人管理', 'edit.php?post_type=wb_job'),
+'applications' => array( '応募管理', 'edit.php?post_type=wb_application'),
+'settings' => array( '設定・構造化データ', 'admin.php?page=wbr-settings'),
+);
+?>
+<div class="wb-ui-header">
+<div class="wb-ui-topbar">
+<div class="wb-ui-brand">
+<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_RECRUITING_URL. 'assets/weblock-logo.png');?>" alt="WeBlock">
+<span class="wb-ui-brand__sep"></span>
+<span class="wb-ui-brand__name">WeBlock Recruiting</span>
+<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_RECRUITING_VERSION);?></span>
+</div>
+<nav class="wb-ui-nav" aria-label="WeBlock Recruiting">
+<?php foreach ( $nav as $key => $item) :?>
+<a class="wb-ui-nav__link<?php echo $key === $active ? ' is-active' : '';?>" href="<?php echo esc_url( admin_url( $item[1]));?>"<?php echo $key === $active ? ' aria-current="page"' : '';?>><?php echo esc_html( $item[0]);?></a>
+<?php endforeach;?>
+</nav>
+</div>
+<?php if ( $title) :?>
+<div class="wb-ui-header__row">
+<div class="wb-ui-header__main">
+<h1><?php echo esc_html( $title);?></h1>
+<?php if ( $description) :?>
+<p class="wb-ui-header__desc"><?php echo esc_html( $description);?></p>
+<?php endif;?>
+</div>
+<?php if (! empty( $action['label']) &&! empty( $action['url'])) :?>
+<div class="wb-ui-header__actions">
+<a href="<?php echo esc_url( $action['url']);?>" class="wb-ui-btn<?php echo! empty( $action['primary']) ? ' wb-ui-btn--primary' : '';?>"><?php echo esc_html( $action['label']);?></a>
+</div>
+<?php endif;?>
+</div>
+<?php endif;?>
+</div>
+<?php
+}
+
+/**
+ * Brand bar on the core job/application list screens, which this plugin
+ * does not render itself. The settings page prints its own full header.
+ */
+add_action( 'all_admin_notices', function () {
+$screen = function_exists( 'get_current_screen') ? get_current_screen() : null;
+if (! $screen ||! in_array( $screen->id, array( 'edit-wb_job', 'edit-wb_application'), true)) {
+return;
+}
+echo '<div class="wb-ui wbr-list-header">';
+wbr_admin_header( 'edit-wb_job' === $screen->id ? 'jobs' : 'applications');
+echo '</div>';
+});
+
 /* ---------- Meta box ---------- */
 add_action( 'add_meta_boxes', function () {
 add_meta_box( 'wbr_fields', '求人票（ハローワーク準拠項目）', 'wbr_meta_box', 'wb_job', 'normal', 'high');
@@ -99,6 +197,7 @@ add_meta_box( 'wbr_application', '応募内容', 'wbr_application_box', 'wb_appl
 
 function wbr_meta_box( $post) {
 wp_nonce_field( 'wbr_save', 'wbr_nonce');
+echo '<div class="wb-ui wbr-metabox">';
 echo '<table class="form-table">';
 foreach ( wbr_fields() as $key => $def) {
 $value = get_post_meta( $post->ID, '_wbr_'. $key, true);
@@ -118,15 +217,18 @@ echo '</td></tr>';
 }
 echo '</table>';
 echo '<p class="description">タイトルは求人タイトル（例：営業スタッフ）として表示されます。構造化データ（JobPosting）はこの項目から自動生成されます。</p>';
+echo '</div>';
 }
 
 function wbr_application_box( $post) {
 $meta = (array) get_post_meta( $post->ID, '_wbr_application', true);
+echo '<div class="wb-ui wbr-metabox">';
 echo '<table class="form-table">';
 foreach ( array( 'job' => '応募求人', 'name' => '氏名', 'kana' => 'フリガナ', 'email' => 'メールアドレス', 'phone' => '電話番号', 'birth' => '生年月日', 'message' => '自己PR・質問') as $k => $label) {
 echo '<tr><th>'. esc_html( $label). '</th><td>'. nl2br( esc_html( $meta[ $k]?? '')). '</td></tr>';
 }
 echo '</table>';
+echo '</div>';
 }
 
 add_action( 'save_post_wb_job', function ( $post_id) {
@@ -164,22 +266,31 @@ return array(
 function wbr_settings_page() {
 $s = wbr_settings();
 ?>
-<div class="wrap">
-<h1>求人設定・構造化データ</h1>
+<div class="wrap wb-ui">
+<?php wbr_admin_header( 'settings', '求人設定・構造化データ', '求人一覧のURLや応募通知、JobPosting構造化データ（Googleしごと検索対応）の設定です。');?>
 <form method="post" action="options.php">
 <?php settings_fields( 'wbr');?>
+<div class="wb-ui-card">
 <table class="form-table">
-<tr><th>求人一覧URL</th><td><?php echo esc_html( home_url( '/'));?><input type="text" style="font-size:16px" name="wbr_settings[archive_slug]" value="<?php echo esc_attr( $s['archive_slug']);?>">/ <span class="description">変更後は「設定＞パーマリンク」で保存してください</span></td></tr>
-<tr><th>構造化データ</th><td><label><input type="checkbox" name="wbr_settings[schema_enabled]" value="1" <?php checked( $s['schema_enabled']);?>> JobPosting構造化データ（Googleしごと検索対応）を出力する</label></td></tr>
+<tr><th>求人一覧URL</th><td><?php echo esc_html( home_url( '/'));?><input type="text" class="wbr-slug-input" name="wbr_settings[archive_slug]" value="<?php echo esc_attr( $s['archive_slug']);?>">/ <span class="description">変更後は「設定＞パーマリンク」で保存してください</span></td></tr>
+<tr><th>構造化データ</th><td><label class="wb-ui-toggle"><input type="checkbox" name="wbr_settings[schema_enabled]" value="1" <?php checked( $s['schema_enabled']);?>> <span>JobPosting構造化データ（Googleしごと検索対応）を出力する</span></label></td></tr>
 <tr><th>会社名（構造化データ）</th><td><input type="text" class="regular-text" style="font-size:16px" name="wbr_settings[org_name]" value="<?php echo esc_attr( $s['org_name']);?>"></td></tr>
 <tr><th>会社URL</th><td><input type="text" class="regular-text" style="font-size:16px" name="wbr_settings[org_url]" value="<?php echo esc_attr( $s['org_url']);?>"></td></tr>
 <tr><th>会社ロゴURL</th><td><input type="text" class="regular-text" style="font-size:16px" name="wbr_settings[org_logo]" value="<?php echo esc_attr( $s['org_logo']);?>"></td></tr>
 <tr><th>応募通知メール</th><td><input type="email" class="regular-text" style="font-size:16px" name="wbr_settings[notify_email]" value="<?php echo esc_attr( $s['notify_email']);?>"></td></tr>
 <tr><th>アクセントカラー</th><td><input type="color" name="wbr_settings[accent]" value="<?php echo esc_attr( $s['accent']);?>"></td></tr>
 </table>
+</div>
+<div class="wb-ui-footer-actions">
 <?php submit_button();?>
+</div>
 </form>
-<p>求人一覧はショートコード <code>[weblock_jobs]</code> でも任意のページに表示できます。</p>
+<div class="wb-ui-card">
+<div class="wb-ui-card__head">
+<h2 class="wb-ui-card__title">ショートコード</h2>
+<p class="wb-ui-card__desc">求人一覧はショートコード <code>[weblock_jobs]</code> でも任意のページに表示できます。</p>
+</div>
+</div>
 </div>
 <?php
 }

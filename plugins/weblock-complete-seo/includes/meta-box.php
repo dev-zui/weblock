@@ -33,7 +33,7 @@ function weblock_seo_meta_box_render( $post ) {
 	$noindex     = '1' === weblock_seo_post_meta( $post->ID, 'noindex' );
 	$nofollow    = '1' === weblock_seo_post_meta( $post->ID, 'nofollow' );
 	?>
-	<div class="wbcs-metabox">
+	<div class="wbcs-metabox wb-ui">
 		<p class="wbcs-field">
 			<label for="wbcs-title"><strong>SEOタイトル</strong>
 				<span class="wbcs-count" data-wbcs-count="wbcs-title"></span>
@@ -125,9 +125,15 @@ function weblock_seo_admin_assets( $hook ) {
 	}
 	wp_enqueue_media();
 	wp_enqueue_style(
+		'weblock-admin-ui',
+		WEBLOCK_SEO_URL . 'assets/admin-ui.css',
+		array(),
+		WEBLOCK_SEO_VERSION
+	);
+	wp_enqueue_style(
 		'weblock-seo-admin',
 		WEBLOCK_SEO_URL . 'assets/css/admin.css',
-		array(),
+		array( 'weblock-admin-ui' ),
 		WEBLOCK_SEO_VERSION
 	);
 	wp_enqueue_script(

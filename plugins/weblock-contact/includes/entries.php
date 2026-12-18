@@ -57,12 +57,19 @@ function weblock_contact_entries_page() {
 	$query   = weblock_contact_entries_query( $form_id, 50, $paged );
 	$forms   = get_posts( array( 'post_type' => 'wbc_form', 'post_status' => 'any', 'posts_per_page' => -1 ) );
 	?>
-	<div class="wrap">
-		<h1><?php esc_html_e( '送信履歴', 'weblock-contact' ); ?></h1>
+	<div class="wrap wb-ui wbc-admin">
+		<?php
+		weblock_contact_admin_header(
+			'entries',
+			__( '送信履歴', 'weblock-contact' ),
+			__( 'フォームから送信された内容を確認・CSVエクスポートできます。', 'weblock-contact' )
+		);
+		?>
 		<?php if ( isset( $_GET['deleted'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
-			<div class="notice notice-success"><p><?php esc_html_e( '削除しました。', 'weblock-contact' ); ?></p></div>
+			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( '削除しました。', 'weblock-contact' ); ?></p></div>
 		<?php endif; ?>
-		<form method="get" style="margin:12px 0;">
+		<div class="wb-ui-card">
+		<form method="get" class="wb-ui-inline-form wbc-entries-filter">
 			<input type="hidden" name="post_type" value="wbc_form">
 			<input type="hidden" name="page" value="weblock-contact-entries">
 			<select name="form_id">
@@ -71,10 +78,10 @@ function weblock_contact_entries_page() {
 					<option value="<?php echo esc_attr( $form->ID ); ?>" <?php selected( $form_id, $form->ID ); ?>><?php echo esc_html( $form->post_title ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<button class="button"><?php esc_html_e( '絞り込む', 'weblock-contact' ); ?></button>
-			<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbc_export_csv&form_id=' . $form_id ), 'wbc_export_csv' ) ); ?>"><?php esc_html_e( 'CSVエクスポート', 'weblock-contact' ); ?></a>
+			<button class="wb-ui-btn"><?php esc_html_e( '絞り込む', 'weblock-contact' ); ?></button>
+			<a class="wb-ui-btn" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbc_export_csv&form_id=' . $form_id ), 'wbc_export_csv' ) ); ?>"><?php esc_html_e( 'CSVエクスポート', 'weblock-contact' ); ?></a>
 		</form>
-		<table class="widefat striped">
+		<table class="wb-ui-table">
 			<thead><tr>
 				<th><?php esc_html_e( '日時', 'weblock-contact' ); ?></th>
 				<th><?php esc_html_e( 'フォーム', 'weblock-contact' ); ?></th>
@@ -99,27 +106,31 @@ function weblock_contact_entries_page() {
 						<td><?php echo esc_html( $form_post ? $form_post->post_title : '—' ); ?></td>
 						<td><?php echo esc_html( wp_trim_words( implode( ' / ', $summary ), 20, '…' ) ); ?></td>
 						<td>
-							<a class="button" href="<?php echo esc_url( admin_url( 'edit.php?post_type=wbc_form&page=weblock-contact-entries&entry=' . get_the_ID() ) ); ?>"><?php esc_html_e( '詳細', 'weblock-contact' ); ?></a>
-							<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbc_delete_entry&entry=' . get_the_ID() ), 'wbc_delete_entry' ) ); ?>" onclick="return confirm('<?php echo esc_js( __( 'この送信履歴を削除しますか？', 'weblock-contact' ) ); ?>');"><?php esc_html_e( '削除', 'weblock-contact' ); ?></a>
+							<span class="wb-ui-actions">
+							<a class="wb-ui-btn wb-ui-btn--sm" href="<?php echo esc_url( admin_url( 'edit.php?post_type=wbc_form&page=weblock-contact-entries&entry=' . get_the_ID() ) ); ?>"><?php esc_html_e( '詳細', 'weblock-contact' ); ?></a>
+							<a class="wb-ui-btn wb-ui-btn--sm wb-ui-btn--danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbc_delete_entry&entry=' . get_the_ID() ), 'wbc_delete_entry' ) ); ?>" onclick="return confirm('<?php echo esc_js( __( 'この送信履歴を削除しますか？', 'weblock-contact' ) ); ?>');"><?php esc_html_e( '削除', 'weblock-contact' ); ?></a>
+							</span>
 						</td>
 					</tr>
 				<?php endwhile; wp_reset_postdata(); ?>
 			<?php else : ?>
-				<tr><td colspan="4"><?php esc_html_e( '送信履歴はまだありません。', 'weblock-contact' ); ?></td></tr>
+				<tr><td colspan="4" class="wb-ui-empty"><?php esc_html_e( '送信履歴はまだありません。', 'weblock-contact' ); ?></td></tr>
 			<?php endif; ?>
 			</tbody>
 		</table>
 		<?php
-		echo wp_kses_post(
-			paginate_links(
-				array(
-					'total'   => $query->max_num_pages,
-					'current' => $paged,
-					'format'  => '&paged=%#%',
-				)
+		$pagination = paginate_links(
+			array(
+				'total'   => $query->max_num_pages,
+				'current' => $paged,
+				'format'  => '&paged=%#%',
 			)
 		);
+		if ( $pagination ) {
+			echo '<nav class="wbc-pagination">' . wp_kses_post( $pagination ) . '</nav>';
+		}
 		?>
+		</div>
 	</div>
 	<?php
 }
@@ -127,7 +138,9 @@ function weblock_contact_entries_page() {
 function weblock_contact_entry_detail( $entry_id ) {
 	$entry = get_post( $entry_id );
 	if ( ! $entry || 'wbc_entry' !== $entry->post_type ) {
-		echo '<div class="wrap"><p>' . esc_html__( '見つかりませんでした。', 'weblock-contact' ) . '</p></div>';
+		echo '<div class="wrap wb-ui wbc-admin">';
+		weblock_contact_admin_header( 'entries', __( '送信履歴の詳細', 'weblock-contact' ) );
+		echo '<div class="wb-ui-empty">' . esc_html__( '見つかりませんでした。', 'weblock-contact' ) . '</div></div>';
 		return;
 	}
 	$form_id = (int) get_post_meta( $entry_id, '_wbc_form_id', true );
@@ -136,10 +149,20 @@ function weblock_contact_entry_detail( $entry_id ) {
 	$data    = get_post_meta( $entry_id, '_wbc_data', true );
 	$files   = get_post_meta( $entry_id, '_wbc_files', true );
 	?>
-	<div class="wrap">
-		<h1><?php esc_html_e( '送信履歴の詳細', 'weblock-contact' ); ?></h1>
-		<p><a href="<?php echo esc_url( admin_url( 'edit.php?post_type=wbc_form&page=weblock-contact-entries' ) ); ?>">← <?php esc_html_e( '一覧に戻る', 'weblock-contact' ); ?></a></p>
-		<table class="widefat striped">
+	<div class="wrap wb-ui wbc-admin">
+		<?php
+		weblock_contact_admin_header(
+			'entries',
+			__( '送信履歴の詳細', 'weblock-contact' ),
+			'',
+			array(
+				'label' => __( '← 一覧に戻る', 'weblock-contact' ),
+				'url'   => admin_url( 'edit.php?post_type=wbc_form&page=weblock-contact-entries' ),
+			)
+		);
+		?>
+		<div class="wb-ui-card">
+		<table class="wb-ui-table wbc-entry-detail">
 			<tr><th style="width:220px;"><?php esc_html_e( '日時', 'weblock-contact' ); ?></th><td><?php echo esc_html( get_the_date( 'Y-m-d H:i:s', $entry ) ); ?></td></tr>
 			<tr><th><?php esc_html_e( 'フォーム', 'weblock-contact' ); ?></th><td><?php echo esc_html( $form ? $form->post_title : '—' ); ?></td></tr>
 			<?php foreach ( $fields as $field ) : ?>
@@ -154,9 +177,10 @@ function weblock_contact_entry_detail( $entry_id ) {
 			<?php endif; ?>
 			<tr><th>IP</th><td><?php echo esc_html( get_post_meta( $entry_id, '_wbc_ip', true ) ); ?></td></tr>
 		</table>
-		<p>
-			<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbc_delete_entry&entry=' . $entry_id ), 'wbc_delete_entry' ) ); ?>" onclick="return confirm('<?php echo esc_js( __( 'この送信履歴を削除しますか？', 'weblock-contact' ) ); ?>');"><?php esc_html_e( 'この履歴を削除', 'weblock-contact' ); ?></a>
-		</p>
+		</div>
+		<div class="wb-ui-footer-actions">
+			<a class="wb-ui-btn wb-ui-btn--danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbc_delete_entry&entry=' . $entry_id ), 'wbc_delete_entry' ) ); ?>" onclick="return confirm('<?php echo esc_js( __( 'この送信履歴を削除しますか？', 'weblock-contact' ) ); ?>');"><?php esc_html_e( 'この履歴を削除', 'weblock-contact' ); ?></a>
+		</div>
 	</div>
 	<?php
 }

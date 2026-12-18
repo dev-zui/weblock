@@ -1,0 +1,50 @@
+/*
+ * WeBlock Recruiting — plugin-specific admin tweaks.
+ * Loaded after the shared admin-ui.css (wb-ui-*); keep this minimal.
+ */
+
+/*
+ * Brand bar on core list screens is printed before .wrap
+ * (all_admin_notices), so mirror the .wrap margins to align it.
+ */
+.wb-ui.wbr-list-header {
+	margin: 10px 20px 0 2px;
+}
+.wb-ui.wbr-list-header .wb-ui-header {
+	margin-bottom: 0;
+}
+.wb-ui.wbr-list-header .wb-ui-topbar {
+	margin-bottom: 0;
+}
+@media (max-width: 782px) {
+	.wb-ui.wbr-list-header {
+		margin-right: 10px;
+		margin-left: 0;
+	}
+}
+
+/* Colour picker is not covered by the shared form styles. */
+.wb-ui input[type="color"] {
+	width: 64px;
+	height: 44px;
+	padding: 4px;
+	border: 1px solid var(--wb-ui-border);
+	border-radius: var(--wb-ui-radius-sm);
+	background: #fff;
+	cursor: pointer;
+}
+
+/* Archive slug sits inline after the home URL, so keep it compact. */
+.wb-ui .form-table input.wbr-slug-input {
+	width: min(220px, 100%);
+	margin: 0 4px;
+}
+
+/* Meta boxes (job fields / application detail) fill the box width. */
+.wb-ui.wbr-metabox .form-table input[type="text"],
+.wb-ui.wbr-metabox .form-table input[type="number"],
+.wb-ui.wbr-metabox .form-table input[type="date"],
+.wb-ui.wbr-metabox .form-table select,
+.wb-ui.wbr-metabox .form-table textarea {
+	width: 100%;
+}

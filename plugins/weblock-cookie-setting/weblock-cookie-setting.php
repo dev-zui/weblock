@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Cookie Setting
  * Description:       電気通信事業法の外部送信規律・GDPR/ePrivacy・CCPA/CPRA（GPC対応）に配慮したCookie同意バナー。同意前スクリプト遮断、カテゴリ別同意、同意ログ、Google Consent Mode対応。完全無料。
- * Version:           1.0.1
+ * Version:           0.0.2
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/cookie-setting/
@@ -14,7 +14,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WEBLOCK_COOKIE_VERSION', '1.0.1' );
+define( 'WEBLOCK_COOKIE_VERSION', '0.0.2' );
+define( 'WEBLOCK_COOKIE_URL', plugin_dir_url( __FILE__ ) );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
 weblock_cookie_update_checker_init( 'cookie-setting', __FILE__, WEBLOCK_COOKIE_VERSION, 'WeBlock Cookie Setting' );
 
@@ -293,52 +294,145 @@ add_action( 'admin_init', function () {
 	} );
 } );
 
+/**
+ * Admin assets (shared WeBlock admin UI + plugin tweaks).
+ *
+ * @param string $hook Current admin page hook.
+ */
+add_action( 'admin_enqueue_scripts', function ( $hook ) {
+	if ( false === strpos( (string) $hook, 'wbcookie' ) ) {
+		return;
+	}
+	wp_enqueue_style(
+		'weblock-admin-ui',
+		WEBLOCK_COOKIE_URL . 'assets/admin-ui.css',
+		array(),
+		WEBLOCK_COOKIE_VERSION
+	);
+	wp_enqueue_style(
+		'weblock-cookie-setting-admin',
+		WEBLOCK_COOKIE_URL . 'assets/admin.css',
+		array( 'weblock-admin-ui' ),
+		WEBLOCK_COOKIE_VERSION
+	);
+} );
+
+/**
+ * Shared admin header: brand bar with navigation + page title.
+ *
+ * @param string $active      Active nav key: settings|log.
+ * @param string $title       Page title.
+ * @param string $description Optional description under the title.
+ */
+function wbcookie_admin_header( $active, $title, $description = '' ) {
+	$nav = array(
+		'settings' => array( '設定', 'wbcookie' ),
+		'log'      => array( '同意ログ', 'wbcookie-log' ),
+	);
+	?>
+	<div class="wb-ui-header">
+		<div class="wb-ui-topbar">
+			<div class="wb-ui-brand">
+				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_COOKIE_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+				<span class="wb-ui-brand__sep"></span>
+				<span class="wb-ui-brand__name">WeBlock Cookie Setting</span>
+				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_COOKIE_VERSION ); ?></span>
+			</div>
+			<nav class="wb-ui-nav" aria-label="WeBlock Cookie Setting">
+				<?php foreach ( $nav as $key => $item ) : ?>
+					<a class="wb-ui-nav__link<?php echo $key === $active ? ' is-active' : ''; ?>" href="<?php echo esc_url( admin_url( 'admin.php?page=' . $item[1] ) ); ?>"<?php echo $key === $active ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $item[0] ); ?></a>
+				<?php endforeach; ?>
+			</nav>
+		</div>
+		<div class="wb-ui-header__row">
+			<div class="wb-ui-header__main">
+				<h1><?php echo esc_html( $title ); ?></h1>
+				<?php if ( $description ) : ?>
+					<p class="wb-ui-header__desc"><?php echo esc_html( $description ); ?></p>
+				<?php endif; ?>
+			</div>
+		</div>
+	</div>
+	<?php
+}
+
 function wbcookie_admin_page() {
 	$s = wbcookie_settings();
 	?>
-	<div class="wrap">
-		<h1>WeBlock Cookie Setting</h1>
-		<p>日本の電気通信事業法（外部送信規律）、EU GDPR/ePrivacy、アメリカ CCPA/CPRA（GPC対応）に配慮した同意バナーです。解析・広告スクリプトは <code>&lt;script type="text/plain" data-wbcookie="analytics" data-src="..."&gt;&lt;/script&gt;</code> の形式で書くと、同意するまで実行されません（ゼロクッキーロード）。</p>
+	<div class="wrap wbcookie-admin wb-ui">
+		<?php
+		wbcookie_admin_header(
+			'settings',
+			'設定',
+			'日本の電気通信事業法（外部送信規律）、EU GDPR/ePrivacy、アメリカ CCPA/CPRA（GPC対応）に配慮した同意バナーの設定です。'
+		);
+		settings_errors();
+		?>
+		<div class="wb-ui-card">
+			<p style="margin:0">解析・広告スクリプトは <code>&lt;script type="text/plain" data-wbcookie="analytics" data-src="..."&gt;&lt;/script&gt;</code> の形式で書くと、同意するまで実行されません（ゼロクッキーロード）。同意設定の再表示ボタンはショートコード <code>[wbcookie_settings]</code> でも設置できます。</p>
+		</div>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'wbcookie' ); ?>
-			<table class="form-table">
-				<tr><th>有効化</th><td><label><input type="checkbox" name="wbcookie_settings[enabled]" value="1" <?php checked( $s['enabled'] ); ?>> 同意バナーを表示する</label></td></tr>
-				<tr><th>同意モード</th><td>
-					<select name="wbcookie_settings[mode]" style="font-size:16px">
-						<option value="optin" <?php selected( $s['mode'], 'optin' ); ?>>オプトイン（GDPR/ePrivacy・日本向け：同意するまで遮断）</option>
-						<option value="optout" <?php selected( $s['mode'], 'optout' ); ?>>オプトアウト（CCPA/CPRA向け：拒否ボタン表示）</option>
-					</select>
-				</td></tr>
-				<tr><th>表示位置</th><td>
-					<select name="wbcookie_settings[position]" style="font-size:16px">
-						<option value="bottom" <?php selected( $s['position'], 'bottom' ); ?>>下部バー</option>
-						<option value="top" <?php selected( $s['position'], 'top' ); ?>>上部バー</option>
-						<option value="bottom-left" <?php selected( $s['position'], 'bottom-left' ); ?>>左下ボックス</option>
-						<option value="bottom-right" <?php selected( $s['position'], 'bottom-right' ); ?>>右下ボックス</option>
-					</select>
-				</td></tr>
-				<tr><th>タイトル</th><td><input type="text" class="regular-text" style="font-size:16px" name="wbcookie_settings[title]" value="<?php echo esc_attr( $s['title'] ); ?>"></td></tr>
-				<tr><th>説明文</th><td><textarea class="large-text" rows="3" style="font-size:16px" name="wbcookie_settings[message]"><?php echo esc_textarea( $s['message'] ); ?></textarea></td></tr>
-				<tr><th>プライバシーポリシーURL</th><td><input type="text" class="regular-text" style="font-size:16px" name="wbcookie_settings[privacy_url]" value="<?php echo esc_attr( $s['privacy_url'] ); ?>"></td></tr>
-				<tr><th>ボタン文言</th><td>
-					同意 <input type="text" style="font-size:16px" name="wbcookie_settings[accept_label]" value="<?php echo esc_attr( $s['accept_label'] ); ?>"><br>
-					拒否 <input type="text" style="font-size:16px" name="wbcookie_settings[reject_label]" value="<?php echo esc_attr( $s['reject_label'] ); ?>"><br>
-					設定 <input type="text" style="font-size:16px" name="wbcookie_settings[settings_label]" value="<?php echo esc_attr( $s['settings_label'] ); ?>"><br>
-					保存 <input type="text" style="font-size:16px" name="wbcookie_settings[save_label]" value="<?php echo esc_attr( $s['save_label'] ); ?>"><br>
-					販売拒否（CCPA） <input type="text" class="regular-text" style="font-size:16px" name="wbcookie_settings[do_not_sell_label]" value="<?php echo esc_attr( $s['do_not_sell_label'] ); ?>">
-				</td></tr>
-				<tr><th>同意の有効日数</th><td><input type="number" style="font-size:16px" name="wbcookie_settings[expiry_days]" value="<?php echo esc_attr( $s['expiry_days'] ); ?>" min="1"> 日</td></tr>
-				<tr><th>法規制対応</th><td>
-					<label><input type="checkbox" name="wbcookie_settings[gpc]" value="1" <?php checked( $s['gpc'] ); ?>> GPC（Global Privacy Control）信号を尊重する（オプトアウトモード）</label><br>
-					<label><input type="checkbox" name="wbcookie_settings[consent_mode]" value="1" <?php checked( $s['consent_mode'] ); ?>> Google Consent Mode v2 と連携する</label><br>
-					<label><input type="checkbox" name="wbcookie_settings[log_enabled]" value="1" <?php checked( $s['log_enabled'] ); ?>> 同意ログを記録する</label><br>
-					<label><input type="checkbox" name="wbcookie_settings[show_revoke]" value="1" <?php checked( $s['show_revoke'] ); ?>> 「Cookie設定」ボタンを常時表示する（同意の撤回）</label>
-				</td></tr>
-				<tr><th>アクセントカラー</th><td><input type="color" name="wbcookie_settings[accent]" value="<?php echo esc_attr( $s['accent'] ); ?>"></td></tr>
-			</table>
-			<?php submit_button(); ?>
+			<div class="wb-ui-card">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title">基本設定</h2>
+				</div>
+				<table class="form-table">
+					<tr><th>有効化</th><td><label class="wb-ui-toggle"><input type="checkbox" name="wbcookie_settings[enabled]" value="1" <?php checked( $s['enabled'] ); ?>> <span>同意バナーを表示する</span></label></td></tr>
+					<tr><th>同意モード</th><td>
+						<select name="wbcookie_settings[mode]">
+							<option value="optin" <?php selected( $s['mode'], 'optin' ); ?>>オプトイン（GDPR/ePrivacy・日本向け：同意するまで遮断）</option>
+							<option value="optout" <?php selected( $s['mode'], 'optout' ); ?>>オプトアウト（CCPA/CPRA向け：拒否ボタン表示）</option>
+						</select>
+					</td></tr>
+					<tr><th>表示位置</th><td>
+						<select name="wbcookie_settings[position]">
+							<option value="bottom" <?php selected( $s['position'], 'bottom' ); ?>>下部バー</option>
+							<option value="top" <?php selected( $s['position'], 'top' ); ?>>上部バー</option>
+							<option value="bottom-left" <?php selected( $s['position'], 'bottom-left' ); ?>>左下ボックス</option>
+							<option value="bottom-right" <?php selected( $s['position'], 'bottom-right' ); ?>>右下ボックス</option>
+						</select>
+					</td></tr>
+				</table>
+			</div>
+			<div class="wb-ui-card">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title">表示文言</h2>
+				</div>
+				<table class="form-table">
+					<tr><th>タイトル</th><td><input type="text" class="regular-text" name="wbcookie_settings[title]" value="<?php echo esc_attr( $s['title'] ); ?>"></td></tr>
+					<tr><th>説明文</th><td><textarea class="large-text" rows="3" name="wbcookie_settings[message]"><?php echo esc_textarea( $s['message'] ); ?></textarea></td></tr>
+					<tr><th>プライバシーポリシーURL</th><td><input type="text" class="regular-text" name="wbcookie_settings[privacy_url]" value="<?php echo esc_attr( $s['privacy_url'] ); ?>"></td></tr>
+					<tr><th>ボタン文言</th><td>
+						<div class="wbcookie-label-rows">
+							<label class="wbcookie-label-row"><span>同意</span><input type="text" name="wbcookie_settings[accept_label]" value="<?php echo esc_attr( $s['accept_label'] ); ?>"></label>
+							<label class="wbcookie-label-row"><span>拒否</span><input type="text" name="wbcookie_settings[reject_label]" value="<?php echo esc_attr( $s['reject_label'] ); ?>"></label>
+							<label class="wbcookie-label-row"><span>設定</span><input type="text" name="wbcookie_settings[settings_label]" value="<?php echo esc_attr( $s['settings_label'] ); ?>"></label>
+							<label class="wbcookie-label-row"><span>保存</span><input type="text" name="wbcookie_settings[save_label]" value="<?php echo esc_attr( $s['save_label'] ); ?>"></label>
+							<label class="wbcookie-label-row"><span>販売拒否（CCPA）</span><input type="text" class="regular-text" name="wbcookie_settings[do_not_sell_label]" value="<?php echo esc_attr( $s['do_not_sell_label'] ); ?>"></label>
+						</div>
+					</td></tr>
+				</table>
+			</div>
+			<div class="wb-ui-card">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title">法規制対応・その他</h2>
+				</div>
+				<table class="form-table">
+					<tr><th>同意の有効日数</th><td><input type="number" name="wbcookie_settings[expiry_days]" value="<?php echo esc_attr( $s['expiry_days'] ); ?>" min="1"> 日</td></tr>
+					<tr><th>法規制対応</th><td>
+						<div class="wbcookie-toggles">
+							<label class="wb-ui-toggle"><input type="checkbox" name="wbcookie_settings[gpc]" value="1" <?php checked( $s['gpc'] ); ?>> <span>GPC（Global Privacy Control）信号を尊重する（オプトアウトモード）</span></label>
+							<label class="wb-ui-toggle"><input type="checkbox" name="wbcookie_settings[consent_mode]" value="1" <?php checked( $s['consent_mode'] ); ?>> <span>Google Consent Mode v2 と連携する</span></label>
+							<label class="wb-ui-toggle"><input type="checkbox" name="wbcookie_settings[log_enabled]" value="1" <?php checked( $s['log_enabled'] ); ?>> <span>同意ログを記録する</span></label>
+							<label class="wb-ui-toggle"><input type="checkbox" name="wbcookie_settings[show_revoke]" value="1" <?php checked( $s['show_revoke'] ); ?>> <span>「Cookie設定」ボタンを常時表示する（同意の撤回）</span></label>
+						</div>
+					</td></tr>
+					<tr><th>アクセントカラー</th><td><input type="color" name="wbcookie_settings[accent]" value="<?php echo esc_attr( $s['accent'] ); ?>"></td></tr>
+				</table>
+			</div>
+			<div class="wb-ui-footer-actions"><?php submit_button(); ?></div>
 		</form>
-		<p>同意設定の再表示ボタンはショートコード <code>[wbcookie_settings]</code> でも設置できます。</p>
 	</div>
 	<?php
 }
@@ -347,23 +441,31 @@ function wbcookie_log_page() {
 	global $wpdb;
 	$rows = $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}wbcookie_log ORDER BY id DESC LIMIT 100" ); // phpcs:ignore
 	?>
-	<div class="wrap">
-		<h1>同意ログ</h1>
-		<table class="widefat striped">
-			<thead><tr><th>日時</th><th>同意ID</th><th>選択</th><th>モード</th><th>GPC</th></tr></thead>
-			<tbody>
-			<?php foreach ( (array) $rows as $row ) : ?>
-				<tr>
-					<td><?php echo esc_html( $row->created_at ); ?></td>
-					<td><?php echo esc_html( $row->consent_id ); ?></td>
-					<td><?php echo esc_html( $row->choices ); ?></td>
-					<td><?php echo esc_html( $row->mode ); ?></td>
-					<td><?php echo $row->gpc ? 'あり' : ''; ?></td>
-				</tr>
-			<?php endforeach; ?>
-			<?php if ( ! $rows ) : ?><tr><td colspan="5">ログはまだありません。</td></tr><?php endif; ?>
-			</tbody>
-		</table>
+	<div class="wrap wbcookie-admin wb-ui">
+		<?php
+		wbcookie_admin_header(
+			'log',
+			'同意ログ',
+			'記録された同意の最新100件を表示しています。'
+		);
+		?>
+		<div class="wb-ui-card">
+			<table class="widefat striped wbcookie-log-table">
+				<thead><tr><th>日時</th><th>同意ID</th><th>選択</th><th>モード</th><th>GPC</th></tr></thead>
+				<tbody>
+				<?php foreach ( (array) $rows as $row ) : ?>
+					<tr>
+						<td><?php echo esc_html( $row->created_at ); ?></td>
+						<td><?php echo esc_html( $row->consent_id ); ?></td>
+						<td><?php echo esc_html( $row->choices ); ?></td>
+						<td><?php echo esc_html( $row->mode ); ?></td>
+						<td><?php echo $row->gpc ? '<span class="wb-ui-badge wb-ui-badge--accent">あり</span>' : ''; ?></td>
+					</tr>
+				<?php endforeach; ?>
+				<?php if ( ! $rows ) : ?><tr><td colspan="5" class="wb-ui-empty">ログはまだありません。</td></tr><?php endif; ?>
+				</tbody>
+			</table>
+		</div>
 	</div>
 	<?php
 }
