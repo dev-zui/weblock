@@ -76,7 +76,7 @@
   onScroll();
   if (backToTop) {
     backToTop.addEventListener('click', function () {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: document.body.classList.contains('ksg-no-smooth-scroll') ? 'auto' : 'smooth' });
     });
   }
 

@@ -30,7 +30,7 @@ get_header();
 						<?php if ( ! $thumb_above_title && kisaragi_has_entry_thumb( $page_id ) && ! kisaragi_post_thumb_hidden( $page_id ) ) : ?>
 							<?php echo kisaragi_entry_thumb_html( $page_id ); // phpcs:ignore -- helper escapes attributes. ?>
 						<?php endif; ?>
-						<?php if ( kisaragi_post_show_override( $page_id, '_ksg_pr_mode', 'pr_show', '_ksg_show_pr' ) ) : ?>
+						<?php if ( ! kisaragi_setting( 'stop_pr' ) && kisaragi_post_show_override( $page_id, '_ksg_pr_mode', 'pr_show', '_ksg_show_pr' ) ) : ?>
 							<span class="ksg-pr"><?php echo esc_html( kisaragi_post_pr_text( $page_id ) ); ?></span>
 						<?php endif; ?>
 						<div class="ksg-entry__content">

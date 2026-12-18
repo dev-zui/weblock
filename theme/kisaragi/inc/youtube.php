@@ -117,7 +117,8 @@ function kisaragi_youtube_pip_enabled( $post = null ) {
 	if ( ! $post_id || ! get_post_meta( $post_id, '_ksg_youtube_pip', true ) ) {
 		return false;
 	}
-	return (bool) kisaragi_setting( 'youtube_pip_enabled' );
+	// 機能停止タブの stop_youtube_pip と同期するが、不整合時も停止を優先する。
+	return (bool) kisaragi_setting( 'youtube_pip_enabled' ) && ! kisaragi_setting( 'stop_youtube_pip' );
 }
 
 /**

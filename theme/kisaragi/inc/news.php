@@ -29,7 +29,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return bool
  */
 function kisaragi_news_enabled() {
-	return (bool) apply_filters( 'kisaragi_news_enabled', (bool) kisaragi_setting( 'news_enabled' ) );
+	// 機能停止タブの stop_news と同期するが、不整合時も停止を優先する。
+	$enabled = (bool) kisaragi_setting( 'news_enabled' ) && ! kisaragi_setting( 'stop_news' );
+	return (bool) apply_filters( 'kisaragi_news_enabled', $enabled );
 }
 
 /**
