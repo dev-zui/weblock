@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       ACFのようなカスタムフィールドを簡単に作れるプラグイン。リピーター・フレキシブルコンテンツ・ギャラリー・オプションページ・クローン・関係フィールドまで全て無料。ACF互換関数とACFからの移行にも対応。
  * Update URI:        https://weblock.works
- * Version:           0.0.2
+ * Version:           0.0.3
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_CF_VERSION', '0.0.2' );
+define( 'WEBLOCK_CF_VERSION', '0.0.3' );
 define( 'WEBLOCK_CF_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_CF_URL', plugin_dir_url( __FILE__ ) );
 
@@ -50,9 +50,15 @@ function weblock_cf_admin_assets( $hook ) {
 	wp_enqueue_media();
 	wp_enqueue_style( 'wp-color-picker' );
 	wp_enqueue_style(
+		'weblock-admin-ui',
+		WEBLOCK_CF_URL . 'assets/admin-ui.css',
+		array(),
+		WEBLOCK_CF_VERSION
+	);
+	wp_enqueue_style(
 		'weblock-custom-fields',
 		WEBLOCK_CF_URL . 'assets/css/custom-fields.css',
-		array(),
+		array( 'weblock-admin-ui' ),
 		WEBLOCK_CF_VERSION
 	);
 	wp_enqueue_script(
@@ -80,4 +86,4 @@ add_action( 'admin_enqueue_scripts', 'weblock_cf_admin_assets' );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'custom-fields', __FILE__, '0.0.2', 'WeBlock Custom Field' );
+weblock_update_checker_init( 'custom-fields', __FILE__, '0.0.3', 'WeBlock Custom Field' );

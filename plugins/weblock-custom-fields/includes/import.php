@@ -282,13 +282,20 @@ function weblock_cf_import_page() {
 	}
 	$acf_groups = weblock_cf_acf_db_groups();
 	?>
-	<div class="wrap wbcf-admin">
-		<h1><?php esc_html_e( 'インポート / ACFからの移行', 'weblock-custom-fields' ); ?></h1>
+	<div class="wrap wbcf-admin wb-ui">
+		<div class="wb-ui-header">
+			<div class="wb-ui-header__main">
+				<div class="wb-ui-brand"><img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CF_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock"><span class="wb-ui-brand__sep"></span><span class="wb-ui-brand__name">Custom Field</span><span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CF_VERSION ); ?></span></div>
+				<h1><?php esc_html_e( 'インポート / ACFからの移行', 'weblock-custom-fields' ); ?></h1>
+				<p class="wb-ui-header__desc"><?php esc_html_e( 'ACFで作ったフィールドグループをそのまま移行できます。', 'weblock-custom-fields' ); ?></p>
+			</div>
+		</div>
 		<?php weblock_cf_notice(); ?>
 
-		<h2><?php esc_html_e( 'ACFのフィールドグループ（データベース）', 'weblock-custom-fields' ); ?></h2>
+		<div class="wb-ui-card">
+		<div class="wb-ui-card__head"><h2 class="wb-ui-card__title"><?php esc_html_e( 'ACFのフィールドグループ（データベース）', 'weblock-custom-fields' ); ?></h2></div>
 		<?php if ( $acf_groups ) : ?>
-			<table class="wp-list-table widefat fixed striped">
+			<table class="wb-ui-table">
 				<thead><tr>
 					<th><?php esc_html_e( 'タイトル', 'weblock-custom-fields' ); ?></th>
 					<th><?php esc_html_e( 'キー', 'weblock-custom-fields' ); ?></th>
@@ -304,7 +311,7 @@ function weblock_cf_import_page() {
 								<?php wp_nonce_field( 'wbcf_import_acf_db' ); ?>
 								<input type="hidden" name="action" value="wbcf_import_acf_db">
 								<input type="hidden" name="acf_group_id" value="<?php echo esc_attr( $acf_group->ID ); ?>">
-								<button type="submit" class="button"><?php esc_html_e( '移行する', 'weblock-custom-fields' ); ?></button>
+								<button type="submit" class="wb-ui-btn wb-ui-btn--sm"><?php esc_html_e( '移行する', 'weblock-custom-fields' ); ?></button>
 							</form>
 						</td>
 					</tr>
@@ -313,17 +320,22 @@ function weblock_cf_import_page() {
 			</table>
 			<p class="description"><?php esc_html_e( '移行してもACF側のデータは削除されません。値（投稿メタ）は同じフィールド名で保存されているため、そのまま get_field() で取得できます。', 'weblock-custom-fields' ); ?></p>
 		<?php else : ?>
-			<p><?php esc_html_e( 'データベースにACFのフィールドグループは見つかりませんでした。', 'weblock-custom-fields' ); ?></p>
+			<div class="wb-ui-empty"><?php esc_html_e( 'データベースにACFのフィールドグループは見つかりませんでした。', 'weblock-custom-fields' ); ?></div>
 		<?php endif; ?>
+		</div>
 
-		<h2><?php esc_html_e( 'ACF JSONファイルのインポート', 'weblock-custom-fields' ); ?></h2>
-		<p><?php esc_html_e( 'ACFの「ツール → エクスポート」で書き出したJSONファイル、またはこのプラグインのエクスポートJSONをアップロードしてください。', 'weblock-custom-fields' ); ?></p>
-		<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<div class="wb-ui-card">
+		<div class="wb-ui-card__head">
+			<h2 class="wb-ui-card__title"><?php esc_html_e( 'ACF JSONファイルのインポート', 'weblock-custom-fields' ); ?></h2>
+			<p class="wb-ui-card__desc"><?php esc_html_e( 'ACFの「ツール → エクスポート」で書き出したJSONファイル、またはこのプラグインのエクスポートJSONをアップロードしてください。', 'weblock-custom-fields' ); ?></p>
+		</div>
+		<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wb-ui-inline-form">
 			<?php wp_nonce_field( 'wbcf_import_json' ); ?>
 			<input type="hidden" name="action" value="wbcf_import_json">
 			<input type="file" name="wbcf_json" accept=".json,application/json" required>
-			<button type="submit" class="button button-primary"><?php esc_html_e( 'インポート', 'weblock-custom-fields' ); ?></button>
+			<button type="submit" class="wb-ui-btn wb-ui-btn--primary"><?php esc_html_e( 'インポート', 'weblock-custom-fields' ); ?></button>
 		</form>
+		</div>
 	</div>
 	<?php
 }

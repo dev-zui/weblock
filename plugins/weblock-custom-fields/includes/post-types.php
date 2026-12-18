@@ -75,20 +75,29 @@ function weblock_cf_post_types_page() {
 	foreach ( $types as $t ) { if ( $t['slug'] === $edit_slug ) { $edit = array_merge( $edit, $t ); } }
 	$supports_all = array( 'title' => 'タイトル', 'editor' => 'エディター', 'thumbnail' => 'アイキャッチ画像', 'excerpt' => '抜粋', 'author' => '作成者', 'comments' => 'コメント', 'revisions' => 'リビジョン', 'page-attributes' => 'ページ属性（順序）', 'custom-fields' => 'カスタムフィールド' );
 	?>
-	<div class="wrap wbcf-wrap">
-		<h1>カスタム投稿タイプ</h1>
+	<div class="wrap wbcf-wrap wb-ui">
+		<div class="wb-ui-header">
+			<div class="wb-ui-header__main">
+				<div class="wb-ui-brand"><img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CF_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock"><span class="wb-ui-brand__sep"></span><span class="wb-ui-brand__name">Custom Field</span><span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CF_VERSION ); ?></span></div>
+				<h1>カスタム投稿タイプ</h1>
+				<p class="wb-ui-header__desc">お知らせやマニュアルなど、用途に合わせた投稿の種類を作成できます。</p>
+			</div>
+		</div>
 		<?php weblock_cf_notice(); ?>
-		<table class="widefat striped" style="max-width:900px;margin:16px 0">
+		<div class="wb-ui-card">
+		<table class="wb-ui-table">
 			<thead><tr><th>ラベル</th><th>スラッグ</th><th>アーカイブ</th><th></th></tr></thead><tbody>
-			<?php if ( ! $types ) : ?><tr><td colspan="4">まだありません。下のフォームから作成してください。</td></tr><?php endif; ?>
+			<?php if ( ! $types ) : ?><tr><td colspan="4" class="wb-ui-empty">まだありません。下のフォームから作成してください。</td></tr><?php endif; ?>
 			<?php foreach ( $types as $t ) : ?>
 			<tr><td><?php echo esc_html( $t['label'] ); ?></td><td><code><?php echo esc_html( $t['slug'] ); ?></code></td>
 			<td><?php echo ! empty( $t['has_archive'] ) ? esc_html( '/' . ( ! empty( $t['archive_slug'] ) ? $t['archive_slug'] : $t['slug'] ) . '/' ) : 'なし'; ?></td>
-			<td><a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-post-types&edit=' . $t['slug'] ) ); ?>">編集</a> |
-			<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_post_type&slug=' . $t['slug'] ), 'wbcf_delete_post_type' ) ); ?>" onclick="return confirm('削除しますか？投稿データは残ります。');">削除</a></td></tr>
+			<td><span class="wb-ui-actions"><a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-post-types&edit=' . $t['slug'] ) ); ?>">編集</a>
+			<a class="is-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_post_type&slug=' . $t['slug'] ), 'wbcf_delete_post_type' ) ); ?>" onclick="return confirm('削除しますか？投稿データは残ります。');">削除</a></span></td></tr>
 			<?php endforeach; ?>
 			</tbody></table>
-		<h2><?php echo $edit_slug ? '投稿タイプを編集' : '投稿タイプを追加'; ?></h2>
+		</div>
+		<div class="wb-ui-card">
+		<div class="wb-ui-card__head"><h2 class="wb-ui-card__title"><?php echo $edit_slug ? '投稿タイプを編集' : '投稿タイプを追加'; ?></h2></div>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wbcf-form">
 			<?php wp_nonce_field( 'wbcf_save_post_type' ); ?>
 			<input type="hidden" name="action" value="wbcf_save_post_type">
@@ -97,19 +106,20 @@ function weblock_cf_post_types_page() {
 				<tr><th>ラベル（複数形）*</th><td><input name="label" required value="<?php echo esc_attr( $edit['label'] ); ?>" placeholder="例: マニュアル"></td></tr>
 				<tr><th>単数形ラベル</th><td><input name="singular" value="<?php echo esc_attr( $edit['singular'] ); ?>" placeholder="空ならラベルと同じ"></td></tr>
 				<tr><th>投稿タイプキー（スラッグ）*</th><td><input name="slug" required pattern="[a-z0-9_-]+" maxlength="20" value="<?php echo esc_attr( $edit['slug'] ); ?>" placeholder="例: manual"><p class="description">英小文字・数字・ハイフン・アンダースコア、20文字まで</p></td></tr>
-				<tr><th>公開</th><td><label><input type="checkbox" name="public" value="1" <?php checked( ! empty( $edit['public'] ) ); ?>> 公開する</label></td></tr>
-				<tr><th>アーカイブ</th><td><label><input type="checkbox" name="has_archive" value="1" <?php checked( ! empty( $edit['has_archive'] ) ); ?>> アーカイブページを持つ</label>
+				<tr><th>公開</th><td><label class="wb-ui-toggle"><input type="checkbox" name="public" value="1" <?php checked( ! empty( $edit['public'] ) ); ?>> <span>公開する</span></label></td></tr>
+				<tr><th>アーカイブ</th><td><label class="wb-ui-toggle"><input type="checkbox" name="has_archive" value="1" <?php checked( ! empty( $edit['has_archive'] ) ); ?>> <span>アーカイブページを持つ</span></label>
 				<input name="archive_slug" value="<?php echo esc_attr( $edit['archive_slug'] ); ?>" placeholder="アーカイブスラッグ（空なら投稿タイプキー）"></td></tr>
 				<tr><th>URLスラッグ</th><td><input name="rewrite_slug" value="<?php echo esc_attr( $edit['rewrite_slug'] ); ?>" placeholder="空なら投稿タイプキー"></td></tr>
-				<tr><th>階層</th><td><label><input type="checkbox" name="hierarchical" value="1" <?php checked( ! empty( $edit['hierarchical'] ) ); ?>> 階層あり（固定ページ型）</label></td></tr>
-				<tr><th>REST API</th><td><label><input type="checkbox" name="show_in_rest" value="1" <?php checked( ! empty( $edit['show_in_rest'] ) ); ?>> ブロックエディタ・REST APIで使う</label></td></tr>
+				<tr><th>階層</th><td><label class="wb-ui-toggle"><input type="checkbox" name="hierarchical" value="1" <?php checked( ! empty( $edit['hierarchical'] ) ); ?>> <span>階層あり（固定ページ型）</span></label></td></tr>
+				<tr><th>REST API</th><td><label class="wb-ui-toggle"><input type="checkbox" name="show_in_rest" value="1" <?php checked( ! empty( $edit['show_in_rest'] ) ); ?>> <span>ブロックエディタ・REST APIで使う</span></label></td></tr>
 				<tr><th>メニューアイコン</th><td><input name="menu_icon" value="<?php echo esc_attr( $edit['menu_icon'] ); ?>" placeholder="dashicons-admin-post"><p class="description">Dashicons名。例: dashicons-book</p></td></tr>
-				<tr><th>サポート</th><td><?php foreach ( $supports_all as $key => $name ) : ?>
-					<label style="display:inline-block;margin:0 14px 8px 0"><input type="checkbox" name="supports[]" value="<?php echo esc_attr( $key ); ?>" <?php checked( in_array( $key, (array) $edit['supports'], true ) ); ?>> <?php echo esc_html( $name ); ?></label>
-				<?php endforeach; ?></td></tr>
+				<tr><th>サポート<p class="wb-ui-desc-text">編集画面で使う機能を選んでください。コメントをオンにすると、記事ごとにコメントの許可／不許可を切り替えられます。</p></th><td><div class="wb-ui-chips"><?php foreach ( $supports_all as $key => $name ) : ?>
+					<label class="wb-ui-chip"><input type="checkbox" name="supports[]" value="<?php echo esc_attr( $key ); ?>" <?php checked( in_array( $key, (array) $edit['supports'], true ) ); ?>> <?php echo esc_html( $name ); ?></label>
+				<?php endforeach; ?></div></td></tr>
 			</table>
-			<?php submit_button( $edit_slug ? '更新する' : '投稿タイプを作成' ); ?>
+			<div class="wb-ui-footer-actions"><?php submit_button( $edit_slug ? '更新する' : '投稿タイプを作成', 'primary', 'submit', false ); ?></div>
 		</form>
+		</div>
 	</div>
 	<?php
 }
@@ -164,20 +174,29 @@ function weblock_cf_taxonomies_page() {
 	foreach ( $taxes as $t ) { if ( $t['slug'] === $edit_slug ) { $edit = array_merge( $edit, $t ); } }
 	$objects = get_post_types( array( 'show_ui' => true ), 'objects' );
 	?>
-	<div class="wrap wbcf-wrap">
-		<h1>タクソノミー</h1>
+	<div class="wrap wbcf-wrap wb-ui">
+		<div class="wb-ui-header">
+			<div class="wb-ui-header__main">
+				<div class="wb-ui-brand"><img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CF_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock"><span class="wb-ui-brand__sep"></span><span class="wb-ui-brand__name">Custom Field</span><span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CF_VERSION ); ?></span></div>
+				<h1>タクソノミー</h1>
+				<p class="wb-ui-header__desc">カテゴリやタグのような分類を作成できます。</p>
+			</div>
+		</div>
 		<?php weblock_cf_notice(); ?>
-		<table class="widefat striped" style="max-width:900px;margin:16px 0">
+		<div class="wb-ui-card">
+		<table class="wb-ui-table">
 			<thead><tr><th>ラベル</th><th>スラッグ</th><th>対象</th><th></th></tr></thead><tbody>
-			<?php if ( ! $taxes ) : ?><tr><td colspan="4">まだありません。下のフォームから作成してください。</td></tr><?php endif; ?>
+			<?php if ( ! $taxes ) : ?><tr><td colspan="4" class="wb-ui-empty">まだありません。下のフォームから作成してください。</td></tr><?php endif; ?>
 			<?php foreach ( $taxes as $t ) : ?>
 			<tr><td><?php echo esc_html( $t['label'] ); ?></td><td><code><?php echo esc_html( $t['slug'] ); ?></code></td>
 			<td><?php echo esc_html( implode( ', ', (array) $t['object_types'] ) ); ?></td>
-			<td><a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-taxonomies&edit=' . $t['slug'] ) ); ?>">編集</a> |
-			<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_taxonomy&slug=' . $t['slug'] ), 'wbcf_delete_taxonomy' ) ); ?>" onclick="return confirm('削除しますか？');">削除</a></td></tr>
+			<td><span class="wb-ui-actions"><a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-taxonomies&edit=' . $t['slug'] ) ); ?>">編集</a>
+			<a class="is-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_taxonomy&slug=' . $t['slug'] ), 'wbcf_delete_taxonomy' ) ); ?>" onclick="return confirm('削除しますか？');">削除</a></span></td></tr>
 			<?php endforeach; ?>
 			</tbody></table>
-		<h2><?php echo $edit_slug ? 'タクソノミーを編集' : 'タクソノミーを追加'; ?></h2>
+		</div>
+		<div class="wb-ui-card">
+		<div class="wb-ui-card__head"><h2 class="wb-ui-card__title"><?php echo $edit_slug ? 'タクソノミーを編集' : 'タクソノミーを追加'; ?></h2></div>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wbcf-form">
 			<?php wp_nonce_field( 'wbcf_save_taxonomy' ); ?>
 			<input type="hidden" name="action" value="wbcf_save_taxonomy">
@@ -185,16 +204,17 @@ function weblock_cf_taxonomies_page() {
 			<table class="form-table">
 				<tr><th>ラベル*</th><td><input name="label" required value="<?php echo esc_attr( $edit['label'] ); ?>" placeholder="例: マニュアルカテゴリ"></td></tr>
 				<tr><th>タクソノミーキー*</th><td><input name="slug" required pattern="[a-z0-9_-]+" maxlength="32" value="<?php echo esc_attr( $edit['slug'] ); ?>" placeholder="例: manual_category"></td></tr>
-				<tr><th>対象の投稿タイプ</th><td><?php foreach ( $objects as $obj ) : if ( 'wb_field_group' === $obj->name ) { continue; } ?>
-					<label style="display:inline-block;margin:0 14px 8px 0"><input type="checkbox" name="object_types[]" value="<?php echo esc_attr( $obj->name ); ?>" <?php checked( in_array( $obj->name, (array) $edit['object_types'], true ) ); ?>> <?php echo esc_html( $obj->labels->name ); ?> (<?php echo esc_html( $obj->name ); ?>)</label>
-				<?php endforeach; ?></td></tr>
-				<tr><th>階層</th><td><label><input type="checkbox" name="hierarchical" value="1" <?php checked( ! empty( $edit['hierarchical'] ) ); ?>> 階層あり（カテゴリ型）</label></td></tr>
-				<tr><th>公開</th><td><label><input type="checkbox" name="public" value="1" <?php checked( ! empty( $edit['public'] ) ); ?>> 公開する</label></td></tr>
-				<tr><th>REST API</th><td><label><input type="checkbox" name="show_in_rest" value="1" <?php checked( ! empty( $edit['show_in_rest'] ) ); ?>> ブロックエディタ・REST APIで使う</label></td></tr>
+				<tr><th>対象の投稿タイプ</th><td><div class="wb-ui-chips"><?php foreach ( $objects as $obj ) : if ( 'wb_field_group' === $obj->name ) { continue; } ?>
+					<label class="wb-ui-chip"><input type="checkbox" name="object_types[]" value="<?php echo esc_attr( $obj->name ); ?>" <?php checked( in_array( $obj->name, (array) $edit['object_types'], true ) ); ?>> <?php echo esc_html( $obj->labels->name ); ?> (<?php echo esc_html( $obj->name ); ?>)</label>
+				<?php endforeach; ?></div></td></tr>
+				<tr><th>階層</th><td><label class="wb-ui-toggle"><input type="checkbox" name="hierarchical" value="1" <?php checked( ! empty( $edit['hierarchical'] ) ); ?>> <span>階層あり（カテゴリ型）</span></label></td></tr>
+				<tr><th>公開</th><td><label class="wb-ui-toggle"><input type="checkbox" name="public" value="1" <?php checked( ! empty( $edit['public'] ) ); ?>> <span>公開する</span></label></td></tr>
+				<tr><th>REST API</th><td><label class="wb-ui-toggle"><input type="checkbox" name="show_in_rest" value="1" <?php checked( ! empty( $edit['show_in_rest'] ) ); ?>> <span>ブロックエディタ・REST APIで使う</span></label></td></tr>
 				<tr><th>URLスラッグ</th><td><input name="rewrite_slug" value="<?php echo esc_attr( $edit['rewrite_slug'] ); ?>" placeholder="空ならタクソノミーキー"></td></tr>
 			</table>
-			<?php submit_button( $edit_slug ? '更新する' : 'タクソノミーを作成' ); ?>
+			<div class="wb-ui-footer-actions"><?php submit_button( $edit_slug ? '更新する' : 'タクソノミーを作成', 'primary', 'submit', false ); ?></div>
 		</form>
+		</div>
 	</div>
 	<?php
 }

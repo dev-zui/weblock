@@ -121,7 +121,7 @@ function weblock_cf_render_field( $field, $value, $name ) {
 			break;
 
 		case 'true_false':
-			echo '<label class="wbcf-switch"><input type="checkbox" name="' . esc_attr( $name ) . '" value="1"' . checked( ! empty( $value ), true, false ) . '> ' . esc_html__( '有効', 'weblock-custom-fields' ) . '</label>';
+			echo '<label class="wbcf-switch wb-ui-toggle"><input type="checkbox" name="' . esc_attr( $name ) . '" value="1"' . checked( ! empty( $value ), true, false ) . '> ' . esc_html__( '有効', 'weblock-custom-fields' ) . '</label>';
 			break;
 
 		case 'select':
@@ -160,8 +160,8 @@ function weblock_cf_render_field( $field, $value, $name ) {
 				}
 			}
 			echo '</div>';
-			echo '<button type="button" class="button wbcf-media__select">' . esc_html__( '選択', 'weblock-custom-fields' ) . '</button> ';
-			echo '<button type="button" class="button wbcf-media__remove">' . esc_html__( '削除', 'weblock-custom-fields' ) . '</button>';
+			echo '<button type="button" class="wb-ui-btn wb-ui-btn--sm wbcf-media__select">' . esc_html__( '選択', 'weblock-custom-fields' ) . '</button> ';
+			echo '<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--danger wb-ui-btn--sm wbcf-media__remove">' . esc_html__( '削除', 'weblock-custom-fields' ) . '</button>';
 			echo '</div>';
 			break;
 
@@ -177,7 +177,7 @@ function weblock_cf_render_field( $field, $value, $name ) {
 				echo '</div>';
 			}
 			echo '</div>';
-			echo '<button type="button" class="button wbcf-gallery__add">' . esc_html__( '画像を追加', 'weblock-custom-fields' ) . '</button>';
+			echo '<button type="button" class="wb-ui-btn wb-ui-btn--sm wbcf-gallery__add">' . esc_html__( '画像を追加', 'weblock-custom-fields' ) . '</button>';
 			echo '<template class="wbcf-gallery__template"><div class="wbcf-gallery__item"><img src="" alt=""><input type="hidden" name="' . esc_attr( $name ) . '[]" value=""><button type="button" class="wbcf-gallery__remove" aria-label="' . esc_attr__( '削除', 'weblock-custom-fields' ) . '">×</button></div></template>';
 			echo '</div>';
 			break;
@@ -238,7 +238,7 @@ function weblock_cf_render_field( $field, $value, $name ) {
 			weblock_cf_render_repeater_row( $field, array(), $name . '[__INDEX__]' );
 			echo '</template>';
 			$button_label = ! empty( $field['button_label'] ) ? $field['button_label'] : __( '行を追加', 'weblock-custom-fields' );
-			echo '<button type="button" class="button wbcf-repeater__add">' . esc_html( $button_label ) . '</button>';
+			echo '<button type="button" class="wb-ui-btn wb-ui-btn--sm wbcf-repeater__add">' . esc_html( $button_label ) . '</button>';
 			echo '</div>';
 			break;
 
@@ -259,7 +259,7 @@ function weblock_cf_render_field( $field, $value, $name ) {
 			}
 			echo '<div class="wbcf-flex__add">';
 			foreach ( (array) $field['layouts'] as $layout ) {
-				echo '<button type="button" class="button wbcf-flex__add-btn" data-layout="' . esc_attr( $layout['name'] ) . '">+ ' . esc_html( $layout['label'] ? $layout['label'] : $layout['name'] ) . '</button> ';
+				echo '<button type="button" class="wb-ui-btn wb-ui-btn--sm wbcf-flex__add-btn" data-layout="' . esc_attr( $layout['name'] ) . '">+ ' . esc_html( $layout['label'] ? $layout['label'] : $layout['name'] ) . '</button> ';
 			}
 			echo '</div>';
 			echo '</div>';
