@@ -66,7 +66,7 @@ while ( have_posts() ) :
 					<a class="wb-btn wb-btn--ghost wb-btn--lg" href="<?php echo esc_url( get_template_directory_uri() . '/assets/downloads/weblock-template-' . str_replace( 'demo-', '', $wb_slug ) . '.zip' ); ?>" download>zipでダウンロード</a>
 				<?php endif; ?>
 				<?php if ( 'kisaragi' === $wb_slug ) : ?>
-					<a class="wb-btn wb-btn--ghost wb-btn--lg" href="<?php echo esc_url( home_url( '/kisaragi/' ) ); ?>">公式サイトへ</a>
+					<a class="wb-btn wb-btn--ghost wb-btn--lg" href="<?php echo esc_url( home_url( '/kisaragi/' ) ); ?>" target="_blank" rel="noopener">公式サイトへ</a>
 				<?php endif; ?>
 				<?php if ( $wb_is_theme && $wb_child_download ) : ?>
 					<a class="wb-btn wb-btn--ghost wb-btn--lg" href="<?php echo esc_url( $wb_child_download ); ?>">子テーマをダウンロード</a>
