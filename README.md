@@ -18,9 +18,7 @@ WordPressプラグイン・テーマ「KISARAGI」・Webアプリを、すべて
   SMTP Mail / Cookie Setting / Popup Banner / Recruiting / Rich Table）
 - `theme/kisaragi/` — WordPressテーマ「KISARAGI」
 - `theme/kisaragi-child/` — KISARAGI子テーマ
-- `theme/weblock/` — weblock.works のテーマ
 - `cms/` — WeBlock CMS（サーバーにアップロードして使うCMS）
-- `update-server/` — 自動更新用アップデートサーバー
 
 画像・zipなどのバイナリは含みません。
 
