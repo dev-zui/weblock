@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SESERAGI_VERSION', '0.1.4' );
+define( 'SESERAGI_VERSION', '0.1.5' );
 define( 'SESERAGI_DIR', get_template_directory() );
 define( 'SESERAGI_URI', get_template_directory_uri() );
 
@@ -23,6 +23,7 @@ require_once SESERAGI_DIR . '/inc/setup.php';
 require_once SESERAGI_DIR . '/inc/customizer.php';
 require_once SESERAGI_DIR . '/inc/patterns.php';
 require_once SESERAGI_DIR . '/inc/author-profile.php';
+require_once SESERAGI_DIR . '/inc/admin.php';
 
 /**
  * Child theme support: when the child theme is active, fall back to the
