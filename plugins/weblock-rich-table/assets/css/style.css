@@ -1,5 +1,6 @@
 .wbrt-wrap{margin:24px 0}
 .wbrt-scroll{overflow-x:auto}
+.wbrt-scroll .wbrt-table th,.wbrt-scroll .wbrt-table td{white-space:nowrap;word-break:normal}
 .wbrt-table{border-collapse:collapse;width:100%}
 .wbrt-table th,.wbrt-table td{padding:10px 14px}
 .wbrt-caption{caption-side:top;text-align:left;font-weight:700;margin-bottom:8px}
