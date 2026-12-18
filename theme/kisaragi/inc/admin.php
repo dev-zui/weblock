@@ -60,7 +60,9 @@ function kisaragi_admin_assets( $hook ) {
 	}
 	wp_enqueue_media();
 	if ( 'toplevel_page_kisaragi' === $hook ) {
-		wp_enqueue_style( 'kisaragi-admin', KISARAGI_URI . '/assets/css/admin.css', array(), KISARAGI_VERSION );
+		// WeBlock共通UI（wb-ui-*）。原本はWeBlock Custom Fieldのadmin-ui.cssと同一内容をコピー。
+		wp_enqueue_style( 'kisaragi-admin-ui', KISARAGI_URI . '/assets/css/admin-ui.css', array(), KISARAGI_VERSION );
+		wp_enqueue_style( 'kisaragi-admin', KISARAGI_URI . '/assets/css/admin.css', array( 'kisaragi-admin-ui' ), KISARAGI_VERSION );
 	}
 	wp_enqueue_script( 'kisaragi-admin-settings', KISARAGI_URI . '/assets/js/admin-settings.js', array(), KISARAGI_VERSION, true );
 }
@@ -90,9 +92,28 @@ function kisaragi_admin_page() {
 	}
 	$tab = kisaragi_admin_current_tab();
 	?>
-	<div class="wrap ksg-settings">
-		<h1><?php esc_html_e( 'KISARAGI設定', 'kisaragi' ); ?> <span style="font-size:13px;color:#666">v<?php echo esc_html( KISARAGI_VERSION ); ?></span></h1>
-		<p class="ksg-settings-intro"><?php esc_html_e( 'デザイン（カラー・フォント・ヘッダー・フッター）はカスタマイザー、高速化・計測・エディター設定などの運用系はこの画面で設定します。ページの中身はブロックエディタで自由に作れます（専用ブロック32種・パターン・ブロックパーツ）。', 'kisaragi' ); ?></p>
+	<div class="wrap ksg-settings wb-ui">
+		<div class="wb-ui-header">
+			<div class="wb-ui-topbar">
+				<div class="wb-ui-brand">
+					<img class="wb-ui-brand__logo" src="<?php echo esc_url( KISARAGI_URI . '/assets/img/logo.png' ); ?>" alt="KISARAGI">
+					<span class="wb-ui-brand__sep"></span>
+					<span class="wb-ui-brand__name"><?php esc_html_e( 'KISARAGI設定', 'kisaragi' ); ?></span>
+					<span class="wb-ui-brand__version">v<?php echo esc_html( KISARAGI_VERSION ); ?></span>
+				</div>
+				<nav class="wb-ui-nav" aria-label="<?php esc_attr_e( 'KISARAGI設定', 'kisaragi' ); ?>">
+					<?php foreach ( kisaragi_admin_tabs() as $slug => $label ) : ?>
+						<a class="wb-ui-nav__link<?php echo $slug === $tab ? ' is-active' : ''; ?>" href="<?php echo esc_url( admin_url( 'admin.php?page=kisaragi&tab=' . $slug ) ); ?>"<?php echo $slug === $tab ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
+					<?php endforeach; ?>
+				</nav>
+			</div>
+			<div class="wb-ui-header__row">
+				<div class="wb-ui-header__main">
+					<h1><?php esc_html_e( 'KISARAGI設定', 'kisaragi' ); ?></h1>
+					<p class="wb-ui-header__desc"><?php esc_html_e( 'デザイン（カラー・フォント・ヘッダー・フッター）はカスタマイザー、高速化・計測・エディター設定などの運用系はこの画面で設定します。ページの中身はブロックエディタで自由に作れます（専用ブロック32種・パターン・ブロックパーツ）。', 'kisaragi' ); ?></p>
+				</div>
+			</div>
+		</div>
 
 		<?php if ( isset( $_GET['ksg_updated'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
 			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( '設定を保存しました。', 'kisaragi' ); ?></p></div>
@@ -107,12 +128,6 @@ function kisaragi_admin_page() {
 				<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'インポートに失敗しました。JSONファイルを確認してください。', 'kisaragi' ); ?></p></div>
 			<?php endif; ?>
 		<?php endif; ?>
-
-		<nav class="nav-tab-wrapper ksg-settings-tabs">
-			<?php foreach ( kisaragi_admin_tabs() as $slug => $label ) : ?>
-				<a class="nav-tab<?php echo $slug === $tab ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url( admin_url( 'admin.php?page=kisaragi&tab=' . $slug ) ); ?>"><?php echo esc_html( $label ); ?></a>
-			<?php endforeach; ?>
-		</nav>
 
 		<?php
 		if ( 'speed' === $tab ) {
@@ -150,7 +165,7 @@ function kisaragi_admin_checkbox_row( $key, $label, $description = '', $checked 
 	?>
 	<tr class="ksg-check-row">
 		<td>
-			<label><input type="checkbox" name="ksg_settings[<?php echo esc_attr( $key ); ?>]" value="1"<?php checked( $checked ); ?>> <?php echo esc_html( $label ); ?></label>
+			<label class="wb-ui-toggle"><input type="checkbox" name="ksg_settings[<?php echo esc_attr( $key ); ?>]" value="1"<?php checked( $checked ); ?>> <span><?php echo esc_html( $label ); ?></span></label>
 			<?php if ( $description ) : ?>
 				<p class="description"><?php echo esc_html( $description ); ?></p>
 			<?php endif; ?>
@@ -178,7 +193,7 @@ function kisaragi_admin_tab_basic() {
 	$site_icon_url = $site_icon_id ? wp_get_attachment_image_url( $site_icon_id, 'thumbnail' ) : '';
 	?>
 	<h2><?php esc_html_e( 'カスタマイザー（デザイン）', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<table class="widefat striped">
 		<tbody>
 		<?php foreach ( $sections as $id => $label ) : ?>
@@ -192,7 +207,7 @@ function kisaragi_admin_tab_basic() {
 	</div>
 
 	<h2><?php esc_html_e( 'サイト全体', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<?php kisaragi_admin_form_open( 'basic' ); ?>
 	<table class="form-table" role="presentation">
 		<?php
@@ -260,7 +275,7 @@ function kisaragi_admin_tab_basic() {
 function kisaragi_admin_tab_speed() {
 	?>
 	<h2><?php esc_html_e( '高速化', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<p><?php esc_html_e( '表示速度のための設定です。Pjaxは効果が大きい反面、プラグインや広告コードと干渉する場合があるため、初期値はOFFです。有効化後は主要ページの表示・計測をご確認ください。', 'kisaragi' ); ?></p>
 	<?php kisaragi_admin_form_open( 'speed' ); ?>
 	<table class="form-table" role="presentation">
@@ -288,7 +303,7 @@ function kisaragi_admin_tab_speed() {
 function kisaragi_admin_tab_ads() {
 	?>
 	<h2><?php esc_html_e( '広告・計測の設定', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<?php kisaragi_admin_form_open( 'ads' ); ?>
 	<table class="form-table" role="presentation">
 		<?php kisaragi_admin_checkbox_row( 'tracking_enabled', __( '表示・クリック計測', 'kisaragi' ), __( '広告タグと、計測IDを設定したCTAブロックの表示回数・クリック数を記録します。ボットと管理者のアクセスは除外されます。', 'kisaragi' ) ); ?>
@@ -305,7 +320,7 @@ function kisaragi_admin_tab_ads() {
 	</div>
 
 	<h2><?php esc_html_e( '広告タグ', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<?php if ( kisaragi_setting( 'stop_ad_cpt' ) ) : ?>
 		<p><?php esc_html_e( '広告タグ管理は「機能停止」タブで停止中です。登録済みデータは残っています。再開するには機能停止を解除してください。', 'kisaragi' ); ?></p>
 	<?php else : ?>
@@ -317,7 +332,7 @@ function kisaragi_admin_tab_ads() {
 	</div>
 
 	<h2><?php esc_html_e( '計測レポート: 広告タグ', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<?php
 	$ads = get_posts( array(
 		'post_type'      => 'ksg_ad',
@@ -376,7 +391,7 @@ function kisaragi_admin_tab_ads() {
 	</div>
 
 	<h2><?php esc_html_e( '計測レポート: CTA', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<?php
 	$cta_stats = get_option( 'ksg_cta_stats', array() );
 	if ( ! is_array( $cta_stats ) || ! $cta_stats ) :
@@ -434,7 +449,7 @@ function kisaragi_admin_tab_ads() {
 	$ab_stats = get_option( 'ksg_ab_stats', array() );
 	?>
 	<h2><?php esc_html_e( '計測レポート: ABテスト', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<?php if ( ! is_array( $ab_stats ) || ! $ab_stats ) : ?>
 		<p><?php esc_html_e( 'まだ計測データがありません。ABテストブロックを配置すると、ここにパターン別の結果が表示されます。', 'kisaragi' ); ?></p>
 	<?php else : ?>
@@ -514,7 +529,7 @@ function kisaragi_admin_tab_schema() {
 	?>
 	<h2><?php esc_html_e( '構造化データ（JSON-LD）', 'kisaragi' ); ?></h2>
 	<p class="ksg-settings-intro"><?php esc_html_e( '検索エンジン向けの構造化データ（JSON-LD）の設定です。トップページにWebSiteと運営者、記事にArticle系（著者はユーザー設定の著者情報から生成）、固定ページにWebPage、パンくずのあるページにBreadcrumbListを出力します。アコーディオンブロックは、ブロック側の「FAQ構造化データを出力」トグルでFAQPageを出せます。記事のArticle出力ON/OFFはカスタマイザー「高度な設定」、全体停止は機能停止タブの「SEO/OGP・構造化データの出力」で行います。', 'kisaragi' ); ?></p>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<?php kisaragi_admin_form_open( 'schema' ); ?>
 	<table class="form-table" role="presentation">
 		<tr>
@@ -583,7 +598,7 @@ function kisaragi_admin_tab_stop() {
 	<?php kisaragi_admin_form_open( 'stop' ); ?>
 
 	<h2><?php esc_html_e( 'KISARAGIの機能', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<table class="form-table" role="presentation">
 		<?php
 		kisaragi_admin_checkbox_row( 'stop_seo', __( '「SEO/OGP・構造化データの出力」を停止する', 'kisaragi' ), __( 'OGP / Twitterカードと構造化データ（JSON-LD: WebSite・運営者・Article・WebPage・パンくず・アコーディオンのFAQPage）の出力をすべて止めます。WeBlock SEO等のSEOプラグインを使う場合に。カスタマイザーと構造化データタブの設定は保持されます。head内コードは止まりません。', 'kisaragi' ) );
@@ -602,7 +617,7 @@ function kisaragi_admin_tab_stop() {
 	</div>
 
 	<h2><?php esc_html_e( 'カスタム投稿タイプ', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<table class="form-table" role="presentation">
 		<?php
 		kisaragi_admin_checkbox_row( 'stop_news', __( '「お知らせ」を停止する', 'kisaragi' ), __( 'お知らせカスタム投稿タイプを止めます。管理画面メニューとフロントのお知らせページ（/news/等）が無効になります。基本設定タブの「お知らせ（カスタム投稿）」と連動します。', 'kisaragi' ), ! kisaragi_setting( 'news_enabled' ) || (bool) kisaragi_setting( 'stop_news' ) );
@@ -623,7 +638,7 @@ function kisaragi_admin_tab_other() {
 	$imported = get_option( 'kisaragi_demo_imported' );
 	?>
 	<h2><?php esc_html_e( 'ブロックパーツ', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<p>
 		<?php esc_html_e( 'CTAやプロフィールなど、使い回すブロックのまとまりを作成して、どこにでも挿入できます。ショートコード', 'kisaragi' ); ?>
 		<code>[kisaragi_part id="123"]</code>
@@ -638,7 +653,7 @@ function kisaragi_admin_tab_other() {
 	</div>
 
 	<h2><?php esc_html_e( '乗り換えサポート（他テーマのショートコード互換）', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<p><?php esc_html_e( 'SWELL・Cocoon・JIN等から乗り換えた際、既存記事に残ったショートコードがそのまま文字列表示されないよう、代表的なものをKISARAGIの見た目で描画するか、安全に非表示化します。他テーマの完全再現ではありません。広告タグ・ブログパーツは、同じIDのKISARAGI広告タグ／ブロックパーツがある場合のみ描画されます。商品リンク（Amazon等）はプレースホルダ表示になるため、アフィリエイトリンクは再設定してください。既に同名ショートコードを登録しているプラグインがある場合は、そちらが優先されます。', 'kisaragi' ); ?></p>
 	<?php kisaragi_admin_form_open( 'other' ); ?>
 	<table class="form-table" role="presentation">
@@ -669,7 +684,7 @@ function kisaragi_admin_tab_other() {
 	</div>
 
 	<h2><?php esc_html_e( 'デモコンテンツ', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<p><?php esc_html_e( 'ブロックだけで構築したトップページ、サンプル記事6本、固定ページ、メニュー、ウィジェット、広告タグ、カスタマイザー初期値を一括で作成します。サイトタイトルとキャッチフレーズは変更しません。', 'kisaragi' ); ?></p>
 	<p><?php esc_html_e( '注意: 実行すると、カスタマイザーのデザイン設定（デザインプリセット・カラー・フォント・ヘッダー／フッター・コーポレート会社情報など）はデモ初期値（スタンダード）にリセットされます。SNSリンク・広告枠コード・headコードと、広告／CTA／ABテストの計測数値は保持されます。', 'kisaragi' ); ?></p>
 	<?php if ( $imported ) : ?>
@@ -685,7 +700,7 @@ function kisaragi_admin_tab_other() {
 	</div>
 
 	<h2><?php esc_html_e( '設定のエクスポート／インポート', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<p><?php esc_html_e( '管理画面設定（高速化・計測・エディター等）とカスタマイザー設定（KISARAGI分）をJSONで書き出し／読み込みできます。', 'kisaragi' ); ?></p>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ksg-admin-form" style="display:inline-block;margin-right:24px">
 		<input type="hidden" name="action" value="kisaragi_export_settings">
@@ -702,7 +717,7 @@ function kisaragi_admin_tab_other() {
 	</div>
 
 	<h2><?php esc_html_e( '設定リセット', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<p><?php esc_html_e( '管理画面設定（高速化・計測・エディター・コード挿入）を初期値に戻します。カスタマイザーのデザイン設定と計測データは消えません。', 'kisaragi' ); ?></p>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ksg-admin-form">
 		<input type="hidden" name="action" value="kisaragi_reset_settings">
@@ -713,7 +728,7 @@ function kisaragi_admin_tab_other() {
 	</div>
 
 	<h2><?php esc_html_e( 'バージョン情報', 'kisaragi' ); ?></h2>
-	<div class="ksg-card">
+	<div class="ksg-card wb-ui-card">
 	<p>KISARAGI v<?php echo esc_html( KISARAGI_VERSION ); ?> / WordPress <?php echo esc_html( get_bloginfo( 'version' ) ); ?> / PHP <?php echo esc_html( PHP_VERSION ); ?></p>
 	<?php
 	$readme = KISARAGI_DIR . '/readme.txt';

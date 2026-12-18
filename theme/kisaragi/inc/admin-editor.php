@@ -45,7 +45,7 @@ function kisaragi_admin_editor_row_tools() {
  */
 function kisaragi_admin_editor_section_open( $key, $title, $description, $max, $count ) {
 	?>
-	<section class="ksg-ed-card" data-ksg-section="<?php echo esc_attr( $key ); ?>" data-ksg-max="<?php echo esc_attr( $max ); ?>">
+	<section class="ksg-ed-card wb-ui-card" data-ksg-section="<?php echo esc_attr( $key ); ?>" data-ksg-max="<?php echo esc_attr( $max ); ?>">
 		<div class="ksg-ed-card__head">
 			<h3><?php echo esc_html( $title ); ?></h3>
 			<span class="ksg-ed-count"><span data-ksg-count><?php echo esc_html( $count ); ?></span> / <?php echo esc_html( $max ); ?><?php esc_html_e( '件', 'kisaragi' ); ?></span>
@@ -292,7 +292,7 @@ function kisaragi_admin_tab_editor() {
 		<template data-ksg-template><?php kisaragi_admin_editor_color_row( array( 'name' => '', 'color' => '#2563eb' ) ); ?></template>
 	<?php kisaragi_admin_editor_section_close( __( '＋ 色を追加', 'kisaragi' ), __( 'まだ色が登録されていません。「色を追加」から登録してください。', 'kisaragi' ) ); ?>
 
-	<section class="ksg-ed-card">
+	<section class="ksg-ed-card wb-ui-card">
 		<div class="ksg-ed-card__head"><h3><?php esc_html_e( 'マーカー色', 'kisaragi' ); ?></h3></div>
 		<p class="ksg-ed-desc"><?php esc_html_e( 'テキスト選択時のツールバー「マーカー」「マーカー（サブ）」で使われます。', 'kisaragi' ); ?></p>
 		<div class="ksg-ed-inline">
@@ -306,13 +306,13 @@ function kisaragi_admin_tab_editor() {
 		</div>
 	</section>
 
-	<section class="ksg-ed-card">
+	<section class="ksg-ed-card wb-ui-card">
 		<div class="ksg-ed-card__head"><h3><?php esc_html_e( 'ボタン色プリセット', 'kisaragi' ); ?></h3></div>
 		<p class="ksg-ed-desc"><?php esc_html_e( 'CTA・広告タグ等のボタン色です。未設定時はメインカラー／白になります。', 'kisaragi' ); ?></p>
 		<div class="ksg-ed-inline">
 			<label class="ksg-ed-field"><span><?php esc_html_e( '背景色', 'kisaragi' ); ?></span><?php kisaragi_admin_editor_color_field( $button_bg, 'ksg_settings[button_color]' ); ?></label>
 			<label class="ksg-ed-field"><span><?php esc_html_e( '文字色', 'kisaragi' ); ?></span><?php kisaragi_admin_editor_color_field( $button_text, 'ksg_settings[button_text_color]' ); ?></label>
-			<label style="padding-bottom:10px"><input type="checkbox" name="ksg_button_color_reset" value="1" data-ksg-button-reset data-main-color="<?php echo esc_attr( kisaragi_mod( 'main_color' ) ); ?>"> <?php esc_html_e( 'テーマカラーに戻す', 'kisaragi' ); ?></label>
+			<label class="wb-ui-chip"><input type="checkbox" name="ksg_button_color_reset" value="1" data-ksg-button-reset data-main-color="<?php echo esc_attr( kisaragi_mod( 'main_color' ) ); ?>"> <?php esc_html_e( 'テーマカラーに戻す', 'kisaragi' ); ?></label>
 		</div>
 		<div class="ksg-ed-preview" style="margin-top:14px">
 			<div class="ksg-ed-preview__label"><?php esc_html_e( 'プレビュー', 'kisaragi' ); ?></div>
@@ -348,7 +348,7 @@ function kisaragi_admin_tab_editor() {
 		<template data-ksg-template><?php kisaragi_admin_editor_font_size_row( array( 'name' => '', 'size' => 20 ) ); ?></template>
 	<?php kisaragi_admin_editor_section_close( __( '＋ フォントサイズを追加', 'kisaragi' ), __( 'まだ登録されていません。「追加」から登録してください。', 'kisaragi' ) ); ?>
 
-	<section class="ksg-ed-card">
+	<section class="ksg-ed-card wb-ui-card">
 		<div class="ksg-ed-card__head"><h3><?php esc_html_e( 'ブロックのデフォルト下余白', 'kisaragi' ); ?></h3></div>
 		<p class="ksg-ed-desc"><?php esc_html_e( '下余白が未設定のブロック（KISARAGIブロックと段落・見出し等）に適用されます。ブロック個別の「表示設定」が優先されます。', 'kisaragi' ); ?></p>
 		<label class="ksg-ed-field"><span><?php esc_html_e( '下余白', 'kisaragi' ); ?></span>
@@ -376,7 +376,7 @@ function kisaragi_admin_tab_editor() {
 		<template data-ksg-template><?php kisaragi_admin_editor_format_row( array( 'label' => '', 'class' => '', 'css' => '' ) ); ?></template>
 	<?php kisaragi_admin_editor_section_close( __( '＋ カスタム書式を追加', 'kisaragi' ), __( 'まだ登録されていません。「追加」から登録してください。', 'kisaragi' ) ); ?>
 
-	<div class="ksg-ed-savebar">
+	<div class="ksg-ed-savebar wb-ui-footer-actions">
 		<?php submit_button( __( '設定を保存', 'kisaragi' ), 'primary', 'submit', false ); ?>
 	</div>
 	</form>
