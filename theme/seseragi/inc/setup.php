@@ -29,7 +29,14 @@ function seseragi_setup() {
 	add_theme_support( 'align-wide' );
 	add_theme_support( 'responsive-embeds' );
 	add_theme_support( 'editor-styles' );
-	add_editor_style( 'assets/css/editor.css' );
+	// Variables + utilities first so the editor canvas matches the front end.
+	add_editor_style(
+		array(
+			'assets/css/variables.css',
+			'assets/css/utilities.css',
+			'assets/css/editor.css',
+		)
+	);
 
 	add_image_size( 'seseragi-card', 800, 450, true );
 
@@ -115,8 +122,14 @@ function seseragi_css_vars() {
 
 /** Front-end assets. JS can be disabled entirely from the customizer. */
 function seseragi_enqueue_assets() {
-	wp_enqueue_style( 'seseragi-style', get_template_directory_uri() . '/style.css', array(), SESERAGI_VERSION );
+	// Extended CSS variables first, then the base style (customizer values
+	// are inlined after it), then utilities so they can override components.
+	// The child theme style depends on 'seseragi-style' and is enqueued
+	// after this, so child overrides still win over utilities.
+	wp_enqueue_style( 'seseragi-variables', get_template_directory_uri() . '/assets/css/variables.css', array(), SESERAGI_VERSION );
+	wp_enqueue_style( 'seseragi-style', get_template_directory_uri() . '/style.css', array( 'seseragi-variables' ), SESERAGI_VERSION );
 	wp_add_inline_style( 'seseragi-style', seseragi_css_vars() );
+	wp_enqueue_style( 'seseragi-utilities', get_template_directory_uri() . '/assets/css/utilities.css', array( 'seseragi-style' ), SESERAGI_VERSION );
 
 	/** Filter: seseragi_js_enabled */
 	$js_enabled = apply_filters( 'seseragi_js_enabled', (bool) Seseragi::get_setting( 'js_enabled' ) );

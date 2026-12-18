@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: Web制作者向け・カスタマイズ前提のベーステーマ。親テーマはアップデートし続け、子テーマ（SESERAGI Child）でカスタマイズします。豊富なフック、テンプレート部品、CSS変数、ユーティリティクラスを備えた完全無料テーマです。
-Version: 0.1.7
+Version: 0.1.9
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -79,7 +79,7 @@ body{margin:0;overflow-x:clip;color:var(--ssr-color-text);background:var(--ssr-c
 img{max-width:100%;height:auto;vertical-align:bottom}
 a{color:var(--ssr-color-link);text-decoration:none;transition:opacity var(--ssr-transition)}
 a:hover{opacity:.75}
-h1,h2,h3,h4,h5,h6{font-family:var(--ssr-font-heading);font-weight:700;color:var(--ssr-color-sub);line-height:1.45;margin:1.6em 0 .7em;word-break:keep-all;overflow-wrap:break-word;text-wrap:balance}
+h1,h2,h3,h4,h5,h6{font-family:var(--ssr-font-heading);font-weight:700;color:var(--ssr-color-sub);line-height:1.45;margin:1.6em 0 .7em;word-break:normal;overflow-wrap:break-word;text-wrap:balance}
 h1{font-size:clamp(1.6rem,6vw,2em)}h2{font-size:clamp(1.35rem,5vw,1.55em)}h3{font-size:clamp(1.15rem,4vw,1.28em)}h4{font-size:1.12em}h5{font-size:1em}h6{font-size:.92em}
 p{margin:0 0 1.2em}
 ul,ol{margin:0 0 1.2em;padding-left:1.5em}
