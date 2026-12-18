@@ -363,6 +363,14 @@ function kisaragi_settings_defaults() {
 		'compat_generic'        => 1,
 		// 広告・計測
 		'tracking_enabled'      => 1,
+		// 構造化データ
+		'schema_org_type'       => 'Organization',
+		'schema_org_name'       => '',
+		'schema_org_logo'       => '',
+		'schema_org_sameas'     => '',
+		'schema_website'        => 1,
+		'schema_breadcrumb'     => 1,
+		'schema_article_type'   => 'Article',
 		// 基本
 		'news_enabled'          => 1,
 		'youtube_pip_enabled'   => 1,
@@ -380,6 +388,7 @@ function kisaragi_settings_defaults() {
 		'stop_ab_tracking'      => 0,
 		'stop_pr'               => 0,
 		'stop_breadcrumb'       => 0,
+		'stop_comments'         => 0,
 		'body_end_code'         => '',
 		'ogp_default_image'     => '',
 		// エディター
@@ -879,6 +888,7 @@ function kisaragi_sns_icon( $name ) {
 		'note'      => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 2.6a2.4 2.4 0 0 0-1.7-.7H4.3a2.4 2.4 0 0 0-1.7.7A2.4 2.4 0 0 0 2 4.3v15.4a2.4 2.4 0 0 0 .6 1.7 2.4 2.4 0 0 0 1.7.7h15.4a2.4 2.4 0 0 0 1.7-.7 2.4 2.4 0 0 0 .6-1.7V4.3a2.4 2.4 0 0 0-.6-1.7zM8 18.2H5.6V8.4L8 7.1v11.1zm7.6 0h-2.4v-5.1c0-1.2-.4-2-1.6-2-.9 0-1.4.6-1.6 1.2-.1.2-.1.5-.1.8v5.1H7.5V8.2h2.4v1c.3-.5 1-1.2 2.3-1.2 1.7 0 3 1.1 3 3.5v6.7zm3.4-11.7a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8z"/></svg>',
 		'facebook'  => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4h-3v-3.5h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg>',
 		'line'      => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.6 2 11c0 4 3.5 7.3 8.2 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.6 1.1-.5 6-3.6 8.2-6.1 1.5-1.7 2-3.4 2-4.8 0-4.4-4.5-8-10-8z"/></svg>',
+		'github'    => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12z"/></svg>',
 		'link'      => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 13.4a4 4 0 0 0 5.7 0l3-3a4 4 0 1 0-5.7-5.7l-1.5 1.5 1.4 1.4 1.5-1.5a2 2 0 1 1 2.9 2.9l-3 3a2 2 0 0 1-2.9 0l-1.4 1.4zm2.8-2.8a4 4 0 0 0-5.7 0l-3 3a4 4 0 1 0 5.7 5.7l1.5-1.5-1.4-1.4-1.5 1.5a2 2 0 1 1-2.9-2.9l3-3a2 2 0 0 1 2.9 0l1.4-1.4z"/></svg>',
 	);
 	return isset( $icons[ $name ] ) ? $icons[ $name ] : '';
@@ -933,54 +943,73 @@ function kisaragi_author_name( $user_id = null ) {
 /* -------------------------------------------------------------------------
  * Breadcrumb
  * ---------------------------------------------------------------------- */
+/**
+ * パンくず階層を配列で返す（表示とBreadcrumbList構造化データで共用）。
+ *
+ * @return array<int,array{name:string,url:string}> url が空文字の項目が現在ページ。
+ */
+function kisaragi_breadcrumb_items() {
+	$items   = array();
+	$items[] = array( 'name' => __( 'ホーム', 'kisaragi' ), 'url' => home_url( '/' ) );
+	if ( is_singular( kisaragi_news_post_type() ) ) {
+		$items[]    = array( 'name' => __( 'お知らせ', 'kisaragi' ), 'url' => (string) get_post_type_archive_link( kisaragi_news_post_type() ) );
+		$news_terms = kisaragi_post_display_terms();
+		if ( $news_terms ) {
+			$term_link = get_term_link( $news_terms[0] );
+			$items[]   = array( 'name' => $news_terms[0]->name, 'url' => is_wp_error( $term_link ) ? '' : $term_link );
+		}
+		$items[] = array( 'name' => get_the_title(), 'url' => '' );
+	} elseif ( is_post_type_archive( kisaragi_news_post_type() ) ) {
+		$items[] = array( 'name' => __( 'お知らせ', 'kisaragi' ), 'url' => '' );
+	} elseif ( is_tax( kisaragi_news_taxonomy() ) ) {
+		$items[] = array( 'name' => __( 'お知らせ', 'kisaragi' ), 'url' => (string) get_post_type_archive_link( kisaragi_news_post_type() ) );
+		$items[] = array( 'name' => single_term_title( '', false ), 'url' => '' );
+	} elseif ( is_single() ) {
+		$pt_obj = get_post_type_object( get_post_type() );
+		if ( $pt_obj && 'post' !== $pt_obj->name && ! empty( $pt_obj->has_archive ) ) {
+			$items[] = array( 'name' => $pt_obj->labels->name, 'url' => (string) get_post_type_archive_link( $pt_obj->name ) );
+		}
+		$terms = kisaragi_post_display_terms();
+		if ( $terms ) {
+			$term_link = get_term_link( $terms[0] );
+			$items[]   = array( 'name' => $terms[0]->name, 'url' => is_wp_error( $term_link ) ? '' : $term_link );
+		}
+		$items[] = array( 'name' => get_the_title(), 'url' => '' );
+	} elseif ( is_page() ) {
+		$ancestors = array_reverse( get_post_ancestors( get_the_ID() ) );
+		foreach ( $ancestors as $ancestor ) {
+			$items[] = array( 'name' => get_the_title( $ancestor ), 'url' => (string) get_permalink( $ancestor ) );
+		}
+		$items[] = array( 'name' => get_the_title(), 'url' => '' );
+	} elseif ( is_category() || is_tag() || is_tax() ) {
+		$items[] = array( 'name' => single_term_title( '', false ), 'url' => '' );
+	} elseif ( is_search() ) {
+		/* translators: %s: search query */
+		$items[] = array( 'name' => sprintf( __( '「%s」の検索結果', 'kisaragi' ), get_search_query() ), 'url' => '' );
+	} elseif ( is_author() ) {
+		$items[] = array( 'name' => kisaragi_author_name( get_queried_object_id() ), 'url' => '' );
+	} elseif ( is_post_type_archive() ) {
+		$items[] = array( 'name' => post_type_archive_title( '', false ), 'url' => '' );
+	} elseif ( is_archive() ) {
+		$items[] = array( 'name' => wp_strip_all_tags( get_the_archive_title() ), 'url' => '' );
+	} elseif ( is_404() ) {
+		$items[] = array( 'name' => __( 'ページが見つかりません', 'kisaragi' ), 'url' => '' );
+	}
+	return $items;
+}
+
 function kisaragi_breadcrumb() {
 	// 機能停止タブで停止中は、カスタマイザーの表示設定を保持したまま出力だけ止める。
 	if ( kisaragi_setting( 'stop_breadcrumb' ) || is_front_page() || ! kisaragi_mod( 'breadcrumb_show' ) ) {
 		return;
 	}
-	$items   = array();
-	$items[] = '<a href="' . esc_url( home_url( '/' ) ) . '">' . esc_html__( 'ホーム', 'kisaragi' ) . '</a>';
-	if ( is_singular( kisaragi_news_post_type() ) ) {
-		$items[] = '<a href="' . esc_url( get_post_type_archive_link( kisaragi_news_post_type() ) ) . '">' . esc_html__( 'お知らせ', 'kisaragi' ) . '</a>';
-		$news_terms = kisaragi_post_display_terms();
-		if ( $news_terms ) {
-			$items[] = '<a href="' . esc_url( get_term_link( $news_terms[0] ) ) . '">' . esc_html( $news_terms[0]->name ) . '</a>';
+	$items = array();
+	foreach ( kisaragi_breadcrumb_items() as $item ) {
+		if ( '' !== $item['url'] ) {
+			$items[] = '<a href="' . esc_url( $item['url'] ) . '">' . esc_html( $item['name'] ) . '</a>';
+		} else {
+			$items[] = '<span aria-current="page">' . esc_html( $item['name'] ) . '</span>';
 		}
-		$items[] = '<span aria-current="page">' . esc_html( get_the_title() ) . '</span>';
-	} elseif ( is_post_type_archive( kisaragi_news_post_type() ) ) {
-		$items[] = '<span aria-current="page">' . esc_html__( 'お知らせ', 'kisaragi' ) . '</span>';
-	} elseif ( is_tax( kisaragi_news_taxonomy() ) ) {
-		$items[] = '<a href="' . esc_url( get_post_type_archive_link( kisaragi_news_post_type() ) ) . '">' . esc_html__( 'お知らせ', 'kisaragi' ) . '</a>';
-		$items[] = '<span aria-current="page">' . esc_html( single_term_title( '', false ) ) . '</span>';
-	} elseif ( is_single() ) {
-		$pt_obj = get_post_type_object( get_post_type() );
-		if ( $pt_obj && 'post' !== $pt_obj->name && ! empty( $pt_obj->has_archive ) ) {
-			$items[] = '<a href="' . esc_url( get_post_type_archive_link( $pt_obj->name ) ) . '">' . esc_html( $pt_obj->labels->name ) . '</a>';
-		}
-		$terms = kisaragi_post_display_terms();
-		if ( $terms ) {
-			$items[] = '<a href="' . esc_url( get_term_link( $terms[0] ) ) . '">' . esc_html( $terms[0]->name ) . '</a>';
-		}
-		$items[] = '<span aria-current="page">' . esc_html( get_the_title() ) . '</span>';
-	} elseif ( is_page() ) {
-		$ancestors = array_reverse( get_post_ancestors( get_the_ID() ) );
-		foreach ( $ancestors as $ancestor ) {
-			$items[] = '<a href="' . esc_url( get_permalink( $ancestor ) ) . '">' . esc_html( get_the_title( $ancestor ) ) . '</a>';
-		}
-		$items[] = '<span aria-current="page">' . esc_html( get_the_title() ) . '</span>';
-	} elseif ( is_category() || is_tag() || is_tax() ) {
-		$items[] = '<span aria-current="page">' . esc_html( single_term_title( '', false ) ) . '</span>';
-	} elseif ( is_search() ) {
-		/* translators: %s: search query */
-		$items[] = '<span aria-current="page">' . esc_html( sprintf( __( '「%s」の検索結果', 'kisaragi' ), get_search_query() ) ) . '</span>';
-	} elseif ( is_author() ) {
-		$items[] = '<span aria-current="page">' . esc_html( kisaragi_author_name( get_queried_object_id() ) ) . '</span>';
-	} elseif ( is_post_type_archive() ) {
-		$items[] = '<span aria-current="page">' . esc_html( post_type_archive_title( '', false ) ) . '</span>';
-	} elseif ( is_archive() ) {
-		$items[] = '<span aria-current="page">' . esc_html( wp_strip_all_tags( get_the_archive_title() ) ) . '</span>';
-	} elseif ( is_404() ) {
-		$items[] = '<span aria-current="page">' . esc_html__( 'ページが見つかりません', 'kisaragi' ) . '</span>';
 	}
 	echo '<nav class="ksg-breadcrumb" aria-label="' . esc_attr__( 'パンくずリスト', 'kisaragi' ) . '">' . implode( '<span aria-hidden="true">›</span>', $items ) . '</nav>'; // phpcs:ignore -- items escaped above.
 }
@@ -1241,23 +1270,8 @@ function kisaragi_head_meta() {
 		}
 		echo '<meta name="twitter:card" content="' . ( $image ? 'summary_large_image' : 'summary' ) . '">' . "\n";
 	}
-	if ( ! kisaragi_setting( 'stop_seo' ) && kisaragi_mod( 'schema_show' ) && is_single() ) {
-		$post   = get_queried_object();
-		$schema = array(
-			'@context'         => 'https://schema.org',
-			'@type'            => 'Article',
-			'headline'         => get_the_title( $post ),
-			'datePublished'    => get_the_date( 'c', $post ),
-			'dateModified'     => get_the_modified_date( 'c', $post ),
-			'author'           => array( '@type' => 'Person', 'name' => kisaragi_author_name( $post->post_author ) ),
-			'publisher'        => array( '@type' => 'Organization', 'name' => get_bloginfo( 'name' ) ),
-			'mainEntityOfPage' => get_permalink( $post ),
-		);
-		$schema_image = kisaragi_post_thumb_url( $post, 'large' );
-		if ( $schema_image ) {
-			$schema['image'] = $schema_image;
-		}
-		echo '<script type="application/ld+json">' . wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script>' . "\n";
+	if ( ! kisaragi_setting( 'stop_seo' ) && function_exists( 'kisaragi_schema_jsonld_output' ) ) {
+		kisaragi_schema_jsonld_output();
 	}
 	$head_code = kisaragi_mod( 'head_code' );
 	if ( trim( (string) $head_code ) !== '' ) {
@@ -1385,3 +1399,10 @@ function kisaragi_search_form() {
 	return $form;
 }
 add_filter( 'get_search_form', 'kisaragi_search_form' );
+
+/** 機能停止「コメント」ON時はコメント受付を強制的に閉じる。 */
+function kisaragi_stop_comments_open( $open ) {
+	return kisaragi_setting( 'stop_comments' ) ? false : $open;
+}
+add_filter( 'comments_open', 'kisaragi_stop_comments_open' );
+add_filter( 'pings_open', 'kisaragi_stop_comments_open' );

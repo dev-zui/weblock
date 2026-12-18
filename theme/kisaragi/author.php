@@ -17,10 +17,14 @@ $author = get_queried_object();
 					<?php echo get_avatar( $author->ID, 96 ); ?>
 					<div>
 						<p class="ksg-author__name"><?php echo esc_html( kisaragi_author_name( $author->ID ) ); ?></p>
+						<?php $ksg_author_job_title = kisaragi_author_job_title( $author->ID ); ?>
+						<?php if ( $ksg_author_job_title ) : ?>
+							<p class="ksg-author__title"><?php echo esc_html( $ksg_author_job_title ); ?></p>
+						<?php endif; ?>
 						<?php if ( $author->description ) : ?>
 							<p class="ksg-author__bio"><?php echo esc_html( $author->description ); ?></p>
 						<?php endif; ?>
-						<?php kisaragi_sns_links(); ?>
+						<?php echo kisaragi_author_sns_html( $author->ID ); // phpcs:ignore -- helper escapes URLs and labels. ?>
 					</div>
 				</div>
 				<?php get_template_part( 'template-parts/post-loop' ); ?>

@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック32種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.17
+Version: 1.10.22
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -219,7 +219,10 @@ body.ksg-no-scroll{overflow:hidden}
 /* Single */
 .ksg-entry__cat{font-size:.82em;font-weight:700;color:var(--ksg-main);letter-spacing:.05em}
 .ksg-entry__title{font-size:1.95em;margin:.35em 0 .5em;line-height:1.45}
-.ksg-entry__meta{display:flex;flex-wrap:wrap;gap:16px;font-size:.85em;color:var(--ksg-muted);padding-bottom:20px;border-bottom:1px solid var(--ksg-line);margin-bottom:28px}
+.ksg-entry__meta{display:flex;flex-wrap:wrap;align-items:center;gap:16px;font-size:.85em;color:var(--ksg-muted);padding-bottom:20px;border-bottom:1px solid var(--ksg-line);margin-bottom:28px}
+.ksg-entry__author{display:inline-flex;align-items:center;gap:7px;color:inherit;text-decoration:none;font-weight:600}
+.ksg-entry__author:hover{color:var(--ksg-main);text-decoration:none}
+.ksg-entry__author img{width:24px;height:24px;border-radius:50%;object-fit:cover;flex-shrink:0}
 .ksg-entry__thumb{margin:0 0 32px}
 .ksg-entry__thumb img{width:100%;border-radius:var(--ksg-radius)}
 /* YouTubeサムネイル（一覧系）: 動画サムネイル＋再生バッジ */
@@ -295,9 +298,11 @@ body.ksg-has-mobile-fixed .ksg-yt-embed__frame.is-pip{bottom:calc(68px + env(saf
 .ksg-share a:hover{border-color:var(--ksg-main);color:var(--ksg-main);text-decoration:none}
 .ksg-share svg{width:15px;height:15px;fill:currentColor}
 .ksg-author{display:flex;gap:22px;border:1px solid var(--ksg-line);border-radius:var(--ksg-radius);padding:26px;margin:40px 0}
-.ksg-author img{border-radius:50%;flex-shrink:0}
+.ksg-author>img{width:88px;height:88px;border-radius:50%;object-fit:cover;flex-shrink:0;align-self:flex-start}
 .ksg-author__name{font-weight:800;font-size:1.05em;margin:0 0 6px}
 .ksg-author__bio{color:var(--ksg-muted);font-size:.92em;margin:0 0 12px}
+.ksg-author__title{color:var(--ksg-main);font-size:.85em;font-weight:600;margin:-2px 0 8px}
+.ksg-author__sns{margin:0 0 12px}
 .ksg-post-nav{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:44px 0}
 .ksg-post-nav a{border:1px solid var(--ksg-line);border-radius:var(--ksg-radius);padding:20px;color:var(--ksg-text);display:block}
 .ksg-post-nav a:hover{border-color:var(--ksg-main);text-decoration:none}
@@ -1209,7 +1214,10 @@ body.ksg-preset-magazine .ksg-nav__list a{letter-spacing:.06em}
    ------------------------------------------------------------------ */
 .ksg-btn--primary{background:linear-gradient(135deg,var(--ksg-main) 0%,color-mix(in srgb,var(--ksg-main) 68%,#ff7a45) 100%);border-color:transparent;border-radius:999px;color:#fff;box-shadow:0 10px 24px color-mix(in srgb,var(--ksg-main) 32%,transparent)}
 .ksg-btn--primary:hover{opacity:1;box-shadow:0 14px 30px color-mix(in srgb,var(--ksg-main) 38%,transparent)}
-.ksg-btn--arrow::after{content:"→";font-weight:800;line-height:1}
+/* ボタン左右アイコン（SVG）。右既定は右矢印、なし指定でテキストのみ */
+.ksg-btn__icon{display:inline-flex;flex:none;line-height:0}
+.ksg-btn__icon .ksg-icon{width:1.1em;height:1.1em}
+.wp-block-button__link.ksg-has-btn-icon{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .ksg-btn--outline{border-radius:999px}
 .ksg-btn--outline-white{border-radius:999px}
 .ksg-cta-block.is-dark .ksg-btn--primary,.ksg-cta-block.is-main .ksg-btn--primary{background:#fff;color:#111;box-shadow:0 10px 24px rgba(0,0,0,.22)}

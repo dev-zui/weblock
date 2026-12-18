@@ -72,6 +72,7 @@ function kisaragi_admin_tabs() {
 		'speed'  => __( '高速化', 'kisaragi' ),
 		'editor' => __( 'エディター', 'kisaragi' ),
 		'ads'    => __( '広告・計測', 'kisaragi' ),
+		'schema' => __( '構造化データ', 'kisaragi' ),
 		'stop'   => __( '機能停止', 'kisaragi' ),
 		'other'  => __( 'その他', 'kisaragi' ),
 	);
@@ -120,6 +121,8 @@ function kisaragi_admin_page() {
 			kisaragi_admin_tab_editor();
 		} elseif ( 'ads' === $tab ) {
 			kisaragi_admin_tab_ads();
+		} elseif ( 'schema' === $tab ) {
+			kisaragi_admin_tab_schema();
 		} elseif ( 'stop' === $tab ) {
 			kisaragi_admin_tab_stop();
 		} elseif ( 'other' === $tab ) {
@@ -505,6 +508,70 @@ function kisaragi_admin_tab_ads() {
 }
 
 /* -------------------------------------------------------------------------
+ * タブ: 構造化データ（JSON-LD）
+ * ---------------------------------------------------------------------- */
+function kisaragi_admin_tab_schema() {
+	?>
+	<h2><?php esc_html_e( '構造化データ（JSON-LD）', 'kisaragi' ); ?></h2>
+	<p class="ksg-settings-intro"><?php esc_html_e( '検索エンジン向けの構造化データ（JSON-LD）の設定です。トップページにWebSiteと運営者、記事にArticle系（著者はユーザー設定の著者情報から生成）、固定ページにWebPage、パンくずのあるページにBreadcrumbListを出力します。アコーディオンブロックは、ブロック側の「FAQ構造化データを出力」トグルでFAQPageを出せます。記事のArticle出力ON/OFFはカスタマイザー「高度な設定」、全体停止は機能停止タブの「SEO/OGP・構造化データの出力」で行います。', 'kisaragi' ); ?></p>
+	<div class="ksg-card">
+	<?php kisaragi_admin_form_open( 'schema' ); ?>
+	<table class="form-table" role="presentation">
+		<tr>
+			<th scope="row"><label for="ksg_schema_org_type"><?php esc_html_e( '運営者タイプ', 'kisaragi' ); ?></label></th>
+			<td>
+				<select id="ksg_schema_org_type" name="ksg_settings[schema_org_type]">
+					<option value="Organization"<?php selected( kisaragi_setting( 'schema_org_type' ), 'Organization' ); ?>><?php esc_html_e( '組織・会社（Organization）', 'kisaragi' ); ?></option>
+					<option value="Person"<?php selected( kisaragi_setting( 'schema_org_type' ), 'Person' ); ?>><?php esc_html_e( '個人（Person）', 'kisaragi' ); ?></option>
+				</select>
+				<p class="description"><?php esc_html_e( '記事のpublisherとトップページの運営者情報に使われます。', 'kisaragi' ); ?></p>
+			</td>
+		</tr>
+		<tr>
+			<th scope="row"><label for="ksg_schema_org_name"><?php esc_html_e( '運営者名', 'kisaragi' ); ?></label></th>
+			<td>
+				<input type="text" id="ksg_schema_org_name" name="ksg_settings[schema_org_name]" class="regular-text" value="<?php echo esc_attr( kisaragi_setting( 'schema_org_name' ) ); ?>" placeholder="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
+				<p class="description"><?php esc_html_e( '空欄の場合はサイト名が使われます。会社名や個人名がサイト名と違う場合に設定してください。', 'kisaragi' ); ?></p>
+			</td>
+		</tr>
+		<tr>
+			<th scope="row"><label for="ksg_schema_org_logo"><?php esc_html_e( 'ロゴ画像URL', 'kisaragi' ); ?></label></th>
+			<td>
+				<input type="url" id="ksg_schema_org_logo" name="ksg_settings[schema_org_logo]" class="regular-text" value="<?php echo esc_url( kisaragi_setting( 'schema_org_logo' ) ); ?>" placeholder="https://">
+				<button type="button" class="button" data-ksg-media-target="ksg_schema_org_logo"><?php esc_html_e( 'メディアから選択', 'kisaragi' ); ?></button>
+				<p class="description"><?php esc_html_e( '空欄の場合はカスタムロゴが使われます。組織の場合はlogo、個人の場合はimageとして出力されます。', 'kisaragi' ); ?></p>
+			</td>
+		</tr>
+		<tr>
+			<th scope="row"><label for="ksg_schema_org_sameas"><?php esc_html_e( '公式SNS URL（sameAs）', 'kisaragi' ); ?></label></th>
+			<td>
+				<textarea id="ksg_schema_org_sameas" name="ksg_settings[schema_org_sameas]" class="large-text" rows="4" placeholder="https://x.com/example&#10;https://www.instagram.com/example/"><?php echo esc_textarea( kisaragi_setting( 'schema_org_sameas' ) ); ?></textarea>
+				<p class="description"><?php esc_html_e( '1行に1URL。運営者の公式SNS・外部プロフィールのURLを入力してください。', 'kisaragi' ); ?></p>
+			</td>
+		</tr>
+		<tr>
+			<th scope="row"><label for="ksg_schema_article_type"><?php esc_html_e( '記事タイプ', 'kisaragi' ); ?></label></th>
+			<td>
+				<select id="ksg_schema_article_type" name="ksg_settings[schema_article_type]">
+					<option value="Article"<?php selected( kisaragi_setting( 'schema_article_type' ), 'Article' ); ?>>Article</option>
+					<option value="BlogPosting"<?php selected( kisaragi_setting( 'schema_article_type' ), 'BlogPosting' ); ?>>BlogPosting</option>
+					<option value="NewsArticle"<?php selected( kisaragi_setting( 'schema_article_type' ), 'NewsArticle' ); ?>>NewsArticle</option>
+				</select>
+				<p class="description"><?php esc_html_e( '記事ページの構造化データのタイプです。ブログはBlogPosting、ニュース・メディアはNewsArticleが目安です。', 'kisaragi' ); ?></p>
+			</td>
+		</tr>
+		<?php
+		kisaragi_admin_checkbox_row( 'schema_website', __( 'WebSite構造化データを出力', 'kisaragi' ), __( 'トップページにWebSiteと運営者、固定ページにWebPageを出力します。', 'kisaragi' ) );
+		kisaragi_admin_checkbox_row( 'schema_breadcrumb', __( 'パンくず（BreadcrumbList）を出力', 'kisaragi' ), __( '投稿・固定ページ・カテゴリー・著者など、パンくず階層のあるページにBreadcrumbListを出力します。', 'kisaragi' ) );
+		?>
+	</table>
+	<?php submit_button( __( '設定を保存', 'kisaragi' ) ); ?>
+	</form>
+	</div>
+	<?php
+}
+
+/* -------------------------------------------------------------------------
  * タブ: 機能停止
  * チェック＝停止。データはDBに残り、解除すれば元に戻る。
  * news / youtube_pip / tracking は既存キーと同期（二重管理しない）。
@@ -519,7 +586,7 @@ function kisaragi_admin_tab_stop() {
 	<div class="ksg-card">
 	<table class="form-table" role="presentation">
 		<?php
-		kisaragi_admin_checkbox_row( 'stop_seo', __( '「SEO/OGP・構造化データの出力」を停止する', 'kisaragi' ), __( 'OGP / TwitterカードとArticle構造化データ（JSON-LD）の出力を止めます。WeBlock SEO等のSEOプラグインを使う場合に。カスタマイザーの出力設定は保持されます。head内コードは止まりません。', 'kisaragi' ) );
+		kisaragi_admin_checkbox_row( 'stop_seo', __( '「SEO/OGP・構造化データの出力」を停止する', 'kisaragi' ), __( 'OGP / Twitterカードと構造化データ（JSON-LD: WebSite・運営者・Article・WebPage・パンくず・アコーディオンのFAQPage）の出力をすべて止めます。WeBlock SEO等のSEOプラグインを使う場合に。カスタマイザーと構造化データタブの設定は保持されます。head内コードは止まりません。', 'kisaragi' ) );
 		kisaragi_admin_checkbox_row( 'stop_toc', __( '「目次（TOC）の自動挿入」を停止する', 'kisaragi' ), __( '記事への目次の自動挿入を止めます（記事ごとの表示設定も含む）。WeBlock TOC等の目次プラグインを使う場合に。', 'kisaragi' ) );
 		kisaragi_admin_checkbox_row( 'stop_pv', __( '「PV計測」を停止する', 'kisaragi' ), __( '記事の閲覧数カウントを止めます。人気記事ランキングの表示自体は残り、既存の閲覧数データも残ります。', 'kisaragi' ) );
 		kisaragi_admin_checkbox_row( 'stop_smooth_scroll', __( '「スムーススクロール」を停止する', 'kisaragi' ), __( 'ページ内リンクや「トップへ戻る」のなめらかなスクロールを止め、即座に移動するようになります。', 'kisaragi' ) );
@@ -528,6 +595,7 @@ function kisaragi_admin_tab_stop() {
 		kisaragi_admin_checkbox_row( 'stop_tracking', __( '「表示・クリック計測」を停止する', 'kisaragi' ), __( '広告タグとCTAブロックの表示回数・クリック数の記録を止めます。広告・計測タブの「表示・クリック計測」と連動します。既存の計測データは残ります。', 'kisaragi' ), ! kisaragi_setting( 'tracking_enabled' ) || (bool) kisaragi_setting( 'stop_tracking' ) );
 		kisaragi_admin_checkbox_row( 'stop_ab_tracking', __( '「ABテスト計測」を停止する', 'kisaragi' ), __( 'ABテストブロックの表示・クリック記録だけを止めます。パターンの出し分け表示自体は残ります。', 'kisaragi' ) );
 		kisaragi_admin_checkbox_row( 'stop_pr', __( '「PR表記の自動表示」を停止する', 'kisaragi' ), __( '記事上部のPR表記の自動表示を止めます。カスタマイザーと記事ごとの設定は保持され、解除すれば戻ります。広告タグごとのPR表示は対象外です。', 'kisaragi' ) );
+		kisaragi_admin_checkbox_row( 'stop_comments', __( '「コメント」を停止する', 'kisaragi' ), __( 'コメント欄の表示と投稿を止めます。既存のコメントは削除されず、解除すれば戻ります。WordPressのディスカッション設定で新規投稿のコメントを止めても、既存記事のコメント欄は閉じないため、完全に止めたい場合はこちらをオンにしてください。', 'kisaragi' ) );
 		kisaragi_admin_checkbox_row( 'stop_breadcrumb', __( '「パンくずリスト」を停止する', 'kisaragi' ), __( 'パンくずリストの表示を止めます。カスタマイザーの表示設定は保持され、解除すれば戻ります。', 'kisaragi' ) );
 		?>
 	</table>
@@ -673,9 +741,10 @@ function kisaragi_sanitize_settings( $input, $current ) {
 		'speed_disable_embed', 'speed_prefetch', 'speed_font_preconnect', 'speed_pjax',
 		'compat_enabled', 'compat_swell', 'compat_cocoon', 'compat_generic',
 		'tracking_enabled', 'news_enabled', 'youtube_pip_enabled',
+		'schema_website', 'schema_breadcrumb',
 		'stop_seo', 'stop_toc', 'stop_pv', 'stop_smooth_scroll', 'stop_patterns',
 		'stop_news', 'stop_ad_cpt', 'stop_part_cpt', 'stop_youtube_pip',
-		'stop_tracking', 'stop_ab_tracking', 'stop_pr', 'stop_breadcrumb',
+		'stop_tracking', 'stop_ab_tracking', 'stop_pr', 'stop_breadcrumb', 'stop_comments',
 	);
 	$settings = $current;
 	foreach ( $checkbox_keys as $key ) {
@@ -721,6 +790,28 @@ function kisaragi_sanitize_settings( $input, $current ) {
 		$margin = (string) $input['default_block_margin'];
 		$settings['default_block_margin'] = in_array( $margin, array( '0', '0.5', '1', '1.5', '2', '3', '4', '6' ), true ) ? $margin : '';
 	}
+	if ( array_key_exists( 'schema_org_type', $input ) && is_scalar( $input['schema_org_type'] ) ) {
+		$settings['schema_org_type'] = 'Person' === $input['schema_org_type'] ? 'Person' : 'Organization';
+	}
+	if ( array_key_exists( 'schema_article_type', $input ) && is_scalar( $input['schema_article_type'] ) ) {
+		$settings['schema_article_type'] = in_array( $input['schema_article_type'], array( 'Article', 'BlogPosting', 'NewsArticle' ), true ) ? $input['schema_article_type'] : 'Article';
+	}
+	if ( array_key_exists( 'schema_org_name', $input ) && is_scalar( $input['schema_org_name'] ) ) {
+		$settings['schema_org_name'] = sanitize_text_field( $input['schema_org_name'] );
+	}
+	if ( array_key_exists( 'schema_org_logo', $input ) && is_scalar( $input['schema_org_logo'] ) ) {
+		$settings['schema_org_logo'] = esc_url_raw( $input['schema_org_logo'] );
+	}
+	if ( array_key_exists( 'schema_org_sameas', $input ) && is_scalar( $input['schema_org_sameas'] ) ) {
+		$sameas_urls = array();
+		foreach ( preg_split( '/\r\n|\r|\n/', (string) $input['schema_org_sameas'] ) as $sameas_line ) {
+			$sameas_url = esc_url_raw( trim( $sameas_line ) );
+			if ( '' !== $sameas_url ) {
+				$sameas_urls[] = $sameas_url;
+			}
+		}
+		$settings['schema_org_sameas'] = implode( "\n", $sameas_urls );
+	}
 	if ( array_key_exists( 'body_end_code', $input ) && is_scalar( $input['body_end_code'] ) ) {
 		// コード挿入は unfiltered_html 権限者のみ。それ以外は既存値を保持。
 		if ( current_user_can( 'unfiltered_html' ) ) {
@@ -748,7 +839,8 @@ function kisaragi_save_settings_handler() {
 		'speed' => array( 'speed_lazy_images', 'speed_lazy_iframes', 'speed_disable_emoji', 'speed_disable_embed', 'speed_prefetch', 'speed_font_preconnect', 'speed_pjax' ),
 		'other' => array( 'compat_enabled', 'compat_swell', 'compat_cocoon', 'compat_generic' ),
 		'ads'   => array( 'tracking_enabled' ),
-		'stop'  => array( 'stop_seo', 'stop_toc', 'stop_pv', 'stop_smooth_scroll', 'stop_patterns', 'stop_news', 'stop_ad_cpt', 'stop_part_cpt', 'stop_youtube_pip', 'stop_tracking', 'stop_ab_tracking', 'stop_pr', 'stop_breadcrumb' ),
+		'schema' => array( 'schema_website', 'schema_breadcrumb' ),
+		'stop'  => array( 'stop_seo', 'stop_toc', 'stop_pv', 'stop_smooth_scroll', 'stop_patterns', 'stop_news', 'stop_ad_cpt', 'stop_part_cpt', 'stop_youtube_pip', 'stop_tracking', 'stop_ab_tracking', 'stop_pr', 'stop_breadcrumb', 'stop_comments' ),
 	);
 	if ( isset( $tab_checkboxes[ $tab ] ) ) {
 		foreach ( $tab_checkboxes[ $tab ] as $key ) {

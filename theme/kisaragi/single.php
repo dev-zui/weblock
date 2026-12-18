@@ -47,7 +47,7 @@ get_header();
 								</span>
 							<?php endif; ?>
 							<?php if ( ! $is_news ) : ?>
-								<span><?php echo esc_html( kisaragi_author_name() ); ?></span>
+								<a class="ksg-entry__author" href="<?php echo esc_url( get_author_posts_url( get_the_author_meta( 'ID' ) ) ); ?>"><?php echo get_avatar( get_the_author_meta( 'ID' ), 24 ); ?><span><?php echo esc_html( kisaragi_author_name() ); ?></span></a>
 							<?php endif; ?>
 							<?php if ( ! $is_news && kisaragi_mod( 'reading_time' ) ) : ?>
 								<span>
@@ -113,9 +113,14 @@ get_header();
 								<?php echo get_avatar( get_the_author_meta( 'ID' ), 88 ); ?>
 								<div>
 									<p class="ksg-author__name"><?php echo esc_html( kisaragi_author_name() ); ?></p>
+									<?php $ksg_author_job_title = kisaragi_author_job_title( get_the_author_meta( 'ID' ) ); ?>
+									<?php if ( $ksg_author_job_title ) : ?>
+										<p class="ksg-author__title"><?php echo esc_html( $ksg_author_job_title ); ?></p>
+									<?php endif; ?>
 									<?php if ( get_the_author_meta( 'description' ) ) : ?>
 										<p class="ksg-author__bio"><?php echo esc_html( get_the_author_meta( 'description' ) ); ?></p>
 									<?php endif; ?>
+									<?php echo kisaragi_author_sns_html( get_the_author_meta( 'ID' ) ); // phpcs:ignore -- helper escapes URLs and labels. ?>
 									<a href="<?php echo esc_url( get_author_posts_url( get_the_author_meta( 'ID' ) ) ); ?>"><?php esc_html_e( 'この著者の記事一覧 →', 'kisaragi' ); ?></a>
 								</div>
 							</div>

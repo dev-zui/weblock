@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KISARAGI_VERSION', '1.10.17' );
+define( 'KISARAGI_VERSION', '1.10.22' );
 define( 'KISARAGI_DIR', get_template_directory() );
 define( 'KISARAGI_URI', get_template_directory_uri() );
 
@@ -32,6 +32,8 @@ require_once KISARAGI_DIR . '/inc/performance.php';
 require_once KISARAGI_DIR . '/inc/compat.php';
 require_once KISARAGI_DIR . '/inc/admin.php';
 require_once KISARAGI_DIR . '/inc/maintenance.php';
+require_once KISARAGI_DIR . '/inc/author.php';
+require_once KISARAGI_DIR . '/inc/schema.php';
 require_once KISARAGI_DIR . '/inc/demo.php';
 
 /* -------------------------------------------------------------------------
