@@ -1,10 +1,10 @@
 <?php
 /**
- * Plugin Name:       WeBlock TOC
+ * Plugin Name:       WeBlock Table of Contents
  * Plugin URI:        https://weblock.works/
  * Description:       投稿・固定ページの見出しから目次を自動生成。自動挿入・ショートコード・ブロック対応、開閉トグルやスクロール追従ハイライト付き。
  * Update URI:        https://weblock.works
- * Version:           0.0.2
+ * Version:           0.0.3
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -13,7 +13,7 @@
  * Requires at least: 6.0
  * Requires PHP:      7.4
  *
- * WeBlock TOC is free software: you can redistribute it and/or
+ * WeBlock Table of Contents is free software: you can redistribute it and/or
  * modify it under the terms of the GNU General Public License as published
  * by the Free Software Foundation, either version 2 of the License, or
  * (at your option) any later version.
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_TOC_VERSION', '0.0.2' );
+define( 'WEBLOCK_TOC_VERSION', '0.0.3' );
 define( 'WEBLOCK_TOC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_TOC_URL', plugin_dir_url( __FILE__ ) );
 
@@ -107,4 +107,4 @@ register_activation_hook( __FILE__, 'weblock_toc_activate' );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'toc', __FILE__, '0.0.2', 'WeBlock TOC' );
+weblock_update_checker_init( 'toc', __FILE__, '0.0.3', 'WeBlock Table of Contents' );

@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name:       WeBlock SMTP Mail
+ * Plugin Name:       WeBlock Mail SMTP
  * Description:       WordPressのメールをSMTP・SendGrid・Brevo・Mailgun・Postmark・Resendで確実に配信。送信者設定、テストメール、メールログ・再送、失敗通知まで完全無料。
- * Version:           0.0.2
+ * Version:           0.0.3
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/smtp-mail/
@@ -15,11 +15,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_SMTP_VERSION', '0.0.2' );
+define( 'WEBLOCK_SMTP_VERSION', '0.0.3' );
 define( 'WEBLOCK_SMTP_URL', plugin_dir_url( __FILE__ ) );
 
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_smtp_update_checker_init( 'smtp-mail', __FILE__, WEBLOCK_SMTP_VERSION, 'WeBlock SMTP Mail' );
+weblock_smtp_update_checker_init( 'smtp-mail', __FILE__, WEBLOCK_SMTP_VERSION, 'WeBlock Mail SMTP' );
 
 function wbsmtp_settings() {
 	$defaults = array(
@@ -283,7 +283,7 @@ function wbsmtp_notify_fail( $to, $subject, $error ) {
 		return;
 	}
 	// Send directly via PHP mail to avoid recursion through wp_mail filters.
-	@wp_mail( $s['notify_fail'], '[WeBlock SMTP Mail] メール送信に失敗しました', "宛先: " . ( is_array( $to ) ? implode( ', ', $to ) : $to ) . "\n件名: {$subject}\nエラー: {$error}\nサイト: " . home_url() ); // phpcs:ignore
+	@wp_mail( $s['notify_fail'], '[WeBlock Mail SMTP] メール送信に失敗しました', "宛先: " . ( is_array( $to ) ? implode( ', ', $to ) : $to ) . "\n件名: {$subject}\nエラー: {$error}\nサイト: " . home_url() ); // phpcs:ignore
 }
 
 /* ---------- Log cleanup ---------- */
@@ -301,7 +301,7 @@ add_action( 'init', function () {
 
 /* ---------- Admin ---------- */
 add_action( 'admin_menu', function () {
-	add_menu_page( 'WeBlock SMTP Mail', 'WeBlock SMTP', 'manage_options', 'weblock-smtp', 'wbsmtp_admin_page', 'dashicons-email-alt', 58 );
+	add_menu_page( 'WeBlock Mail SMTP', 'WeBlock Mail SMTP', 'manage_options', 'weblock-smtp', 'wbsmtp_admin_page', 'dashicons-email-alt', 58 );
 	add_submenu_page( 'weblock-smtp', '設定', '設定', 'manage_options', 'weblock-smtp', 'wbsmtp_admin_page' );
 	add_submenu_page( 'weblock-smtp', 'メールログ', 'メールログ', 'manage_options', 'weblock-smtp-log', 'wbsmtp_log_page' );
 } );
@@ -333,7 +333,7 @@ add_action( 'admin_enqueue_scripts', 'wbsmtp_admin_assets' );
 
 /**
  * Shared admin header: brand bar with navigation + page title.
- * Same structure/classes as WeBlock Custom Field's
+ * Same structure/classes as WeBlock Custom Fields'
  * weblock_cf_admin_header(), using the copied admin-ui.css.
  *
  * @param string $active      Active nav key: settings|log.
@@ -351,10 +351,10 @@ function wbsmtp_admin_header( $active, $title, $description = '' ) {
 			<div class="wb-ui-brand">
 				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_SMTP_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
 				<span class="wb-ui-brand__sep"></span>
-				<span class="wb-ui-brand__name">WeBlock SMTP Mail</span>
+				<span class="wb-ui-brand__name">WeBlock Mail SMTP</span>
 				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_SMTP_VERSION ); ?></span>
 			</div>
-			<nav class="wb-ui-nav" aria-label="WeBlock SMTP Mail">
+			<nav class="wb-ui-nav" aria-label="WeBlock Mail SMTP">
 				<?php foreach ( $nav as $key => $item ) : ?>
 					<a class="wb-ui-nav__link<?php echo $key === $active ? ' is-active' : ''; ?>" href="<?php echo esc_url( admin_url( 'admin.php?page=' . $item[1] ) ); ?>"<?php echo $key === $active ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $item[0] ); ?></a>
 				<?php endforeach; ?>
@@ -496,7 +496,7 @@ function wbsmtp_admin_page() {
 add_action( 'admin_init', function () {
 	if ( isset( $_POST['wbsmtp_test'] ) && current_user_can( 'manage_options' ) && check_admin_referer( 'wbsmtp_test' ) ) {
 		$to = sanitize_email( wp_unslash( $_POST['wbsmtp_test_to'] ?? '' ) ); // phpcs:ignore
-		$ok = wp_mail( $to, '[WeBlock SMTP Mail] テストメール', "これはWeBlock SMTP Mailのテストメールです。\nメーラー: " . wbsmtp_settings()['mailer'] . "\nサイト: " . home_url() );
+		$ok = wp_mail( $to, '[WeBlock Mail SMTP] テストメール', "これはWeBlock Mail SMTPのテストメールです。\nメーラー: " . wbsmtp_settings()['mailer'] . "\nサイト: " . home_url() );
 		add_action( 'admin_notices', function () use ( $ok, $to ) {
 			echo '<div class="notice notice-' . ( $ok ? 'success' : 'error' ) . '"><p>' . esc_html( $ok ? "テストメールを {$to} に送信しました。" : 'テストメールの送信に失敗しました。メールログを確認してください。' ) . '</p></div>';
 		} );
@@ -554,7 +554,7 @@ function wbsmtp_log_page() {
 
 /* Dashboard widget */
 add_action( 'wp_dashboard_setup', function () {
-	wp_add_dashboard_widget( 'wbsmtp_widget', 'WeBlock SMTP Mail', function () {
+	wp_add_dashboard_widget( 'wbsmtp_widget', 'WeBlock Mail SMTP', function () {
 		global $wpdb;
 		$table  = $wpdb->prefix . 'wbsmtp_log';
 		$sent   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE status='sent' AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)" ); // phpcs:ignore

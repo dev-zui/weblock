@@ -1,10 +1,10 @@
-=== WeBlock Blocks ===
+=== WeBlock Block Library ===
 Contributors: weblock
 Tags: blocks, pricing table, testimonials, comparison table, ranking, faq, cta
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.2
+Stable tag: 0.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 == Description ==
 
-WeBlock Blocks は、どのWordPressテーマでも使えるブロックプラグインです。
+WeBlock Block Library は、どのWordPressテーマでも使えるブロックプラグインです。
 プラグインをインストールして有効化するだけで、ブロックエディター（Gutenberg）に
 「アフィブロック」カテゴリーが追加され、以下の6ブロックが使えるようになります。
 
@@ -60,6 +60,9 @@ WeBlock Blocks は、どのWordPressテーマでも使えるブロックプラ�
 完全無料で全機能を使えます。サポートはWeBlockフォーラムで受け付けています。
 
 == Changelog ==
+
+= 0.0.3 =
+* プラグイン名を「WeBlock Block Library」に変更しました（フォルダ名・ブロック名・保存形式に変更はありません）。
 
 = 0.0.2 =
 * ベータ版としてバージョン番号を 0.0.2 に統一しました（機能・ブロックの保存形式に変更はありません）。

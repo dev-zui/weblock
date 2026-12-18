@@ -20,7 +20,7 @@
     "html": false
   },
   "textdomain": "weblock-toc",
-  "title": "目次（WeBlock TOC）",
+  "title": "目次（WeBlock Table of Contents）",
   "usesContext": [
     "postId"
   ]

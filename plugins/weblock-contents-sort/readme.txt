@@ -1,10 +1,10 @@
-=== WeBlock Contents Sort ===
+=== WeBlock Content Sort ===
 Contributors: weblock
 Tags: sort, order, drag and drop, menu order, 並び替え
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.1
+Stable tag: 0.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 == Description ==
 
-管理画面「Contents Sort」から、対象を選んで項目をドラッグ&ドロップで並び替えるだけです。保存した順番がサイト上の表示順になります。
+管理画面「Content Sort」から、対象を選んで項目をドラッグ&ドロップで並び替えるだけです。保存した順番がサイト上の表示順になります。
 
 主な機能:
 
@@ -34,7 +34,7 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 == Installation ==
 
 1. プラグインをアップロードして有効化します。
-2. 管理画面「Contents Sort」で対象（投稿タイプ／タクソノミー）を選びます。
+2. 管理画面「Content Sort」で対象（投稿タイプ／タクソノミー）を選びます。
 3. 項目をドラッグ&ドロップで入れ替えて「保存」を押します。
 
 == Frequently Asked Questions ==
@@ -48,6 +48,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 1画面に表示されるのは先頭500件までです。保存もその範囲に適用されます。
 
 == Changelog ==
+
+= 0.0.2 =
+* プラグイン名を「WeBlock Contents Sort」から「WeBlock Content Sort」に変更しました（管理メニュー名も「Content Sort」に変更）。
 
 = 0.0.1 =
 * ベータ版リリース。

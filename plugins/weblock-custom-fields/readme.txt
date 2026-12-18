@@ -1,10 +1,10 @@
-=== WeBlock Custom Field ===
+=== WeBlock Custom Fields ===
 Contributors: weblock
 Tags: custom fields, acf, repeater, flexible content, options page
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.4
+Stable tag: 0.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,9 @@ ACFのようなカスタムフィールドを簡単に作れるプラグイン�
 2. 管理画面「カスタムフィールド」からフィールドグループを作成してください。
 
 == Changelog ==
+
+= 0.0.5 =
+* プラグイン名を「WeBlock Custom Fields」に変更。
 
 = 1.0.0 =
 * 初回リリース。

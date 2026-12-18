@@ -1,10 +1,10 @@
 <?php
 /**
- * Plugin Name:       WeBlock Blocks
+ * Plugin Name:       WeBlock Block Library
  * Plugin URI:        https://weblock.works/
  * Description:       テーマ不問。料金表・口コミ・比較表・ランキング・FAQ・CTA・ボタン・アイコンボックスのオリジナルブロックを、インストールだけで追加できます。文字はブロック上で直接編集でき、色や文字サイズは右側パネルで設定できます。
  * Update URI:        https://weblock.works
- * Version:           0.0.2
+ * Version:           0.0.3
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -13,7 +13,7 @@
  * Requires at least: 6.0
  * Requires PHP:      7.4
  *
- * WeBlock Blocks is free software: you can redistribute it and/or modify
+ * WeBlock Block Library is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by the
  * Free Software Foundation, either version 2 of the License, or (at your
  * option) any later version.
@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EPHEMERAL_BLOCKS_VERSION', '0.0.2' );
+define( 'EPHEMERAL_BLOCKS_VERSION', '0.0.3' );
 define( 'EPHEMERAL_BLOCKS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'EPHEMERAL_BLOCKS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -122,7 +122,7 @@ function ephemeral_blocks_block_category( $categories ) {
 		array(
 			array(
 				'slug'  => 'ephemeral-blocks',
-				'title' => __( 'WeBlock Blocks', 'ephemeral-blocks' ),
+				'title' => __( 'WeBlock Block Library', 'ephemeral-blocks' ),
 				'icon'  => 'layout',
 			),
 		)
@@ -132,4 +132,4 @@ add_filter( 'block_categories_all', 'ephemeral_blocks_block_category' );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'afiblock', __FILE__, EPHEMERAL_BLOCKS_VERSION, 'WeBlock Blocks' );
+weblock_update_checker_init( 'afiblock', __FILE__, EPHEMERAL_BLOCKS_VERSION, 'WeBlock Block Library' );

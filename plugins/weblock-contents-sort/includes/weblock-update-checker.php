@@ -10,7 +10,7 @@
  *      （WP 5.8+ の update_plugins_weblock.works フィルター方式に必要）。
  *   2. このファイルを require し、初期化する:
  *        require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
- *        weblock_contents_sort_update_checker_init( 'contents-sort', __FILE__, WEBLOCK_CONTENTS_SORT_VERSION, 'WeBlock Contents Sort' );
+ *        weblock_contents_sort_update_checker_init( 'contents-sort', __FILE__, WEBLOCK_CONTENTS_SORT_VERSION, 'WeBlock Content Sort' );
  *      ※ $plugin_file はプラグイン本体ファイルのフルパス（__FILE__）。
  *
  * テーマ側の準備:
