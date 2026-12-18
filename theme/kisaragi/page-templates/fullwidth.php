@@ -10,6 +10,12 @@
 
 get_header();
 ?>
+<?php
+/**
+ * メインコンテンツの直前に出力する。
+ */
+do_action( 'kisaragi_before_main' );
+?>
 <main id="ksg-main" class="ksg-main">
 	<div class="ksg-container">
 		<?php kisaragi_breadcrumb(); ?>
@@ -28,7 +34,15 @@ get_header();
 				<?php if ( ! $thumb_above_title && kisaragi_has_entry_thumb( get_the_ID() ) && ! kisaragi_post_thumb_hidden( get_the_ID() ) ) : ?>
 					<?php echo kisaragi_entry_thumb_html( get_the_ID() ); // phpcs:ignore -- helper escapes attributes. ?>
 				<?php endif; ?>
-				<div class="ksg-entry__content">
+								<?php
+				/**
+				 * 本文の直前に出力する。
+				 *
+				 * @param int $post_id 投稿ID。
+				 */
+				do_action( 'kisaragi_before_content', get_the_ID() );
+				?>
+<div class="ksg-entry__content">
 					<?php the_content(); ?>
 				</div>
 			</article>
@@ -36,6 +50,12 @@ get_header();
 		endwhile;
 		?>
 	</div>
+<?php
+/**
+ * メインコンテンツの直後に出力する。
+ */
+do_action( 'kisaragi_after_main' );
+?>
 </main>
 <?php
 get_footer();

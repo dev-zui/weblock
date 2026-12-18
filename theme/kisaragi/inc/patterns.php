@@ -85,8 +85,14 @@ function kisaragi_register_patterns() {
 	if ( kisaragi_setting( 'stop_patterns' ) ) {
 		return;
 	}
+	$category_label = __( 'KISARAGI', 'kisaragi' );
+	/**
+	 * ブロックパターンカテゴリーのラベルを変更する。
+	 *
+	 * @param string $category_label ラベル。
+	 */
 	register_block_pattern_category( 'kisaragi', array(
-		'label' => __( 'KISARAGI', 'kisaragi' ),
+		'label' => apply_filters( 'kisaragi_pattern_category_label', $category_label ),
 	) );
 
 	$feature = function ( $num, $title, $text ) {
@@ -732,6 +738,12 @@ function kisaragi_register_patterns() {
 		),
 	);
 
+	/**
+	 * 登録するブロックパターン一覧を変更する（追加・削除・内容変更）。
+	 *
+	 * @param array $patterns slug => array( 'title' => 名前, 'content' => ブロックHTML )。
+	 */
+	$patterns = apply_filters( 'kisaragi_patterns', $patterns );
 	foreach ( $patterns as $slug => $pattern ) {
 		register_block_pattern( 'kisaragi/' . $slug, array(
 			'title'      => $pattern['title'],

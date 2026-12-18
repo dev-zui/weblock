@@ -16,6 +16,12 @@
 <a class="skip-link" href="#ksg-main"><?php esc_html_e( 'コンテンツへスキップ', 'kisaragi' ); ?></a>
 
 <?php
+/**
+ * トップバー（コーポレートバー含む）の直前に出力する。
+ */
+do_action( 'kisaragi_before_topbar' );
+?>
+<?php
 $ksg_corp_phone   = trim( (string) kisaragi_mod( 'corp_phone' ) );
 $ksg_corp_has_bar = kisaragi_mod( 'corp_topbar_show' ) && ( kisaragi_mod( 'corp_catchphrase' ) || $ksg_corp_phone || kisaragi_mod( 'corp_hours' ) || ( kisaragi_mod( 'corp_contact_text' ) && kisaragi_mod( 'corp_contact_url' ) ) );
 if ( $ksg_corp_has_bar ) :
@@ -64,18 +70,58 @@ if ( $ksg_corp_has_bar ) :
 	</div>
 <?php endif; ?>
 
+<?php
+/**
+ * トップバー（コーポレートバー含む）の直後、ヘッダーの直前に出力する。
+ */
+do_action( 'kisaragi_after_topbar' );
+?>
+<?php
+/**
+ * ヘッダーの直前に出力する。
+ */
+do_action( 'kisaragi_before_header' );
+?>
 <header class="ksg-header ksg-header--<?php echo esc_attr( kisaragi_mod( 'header_layout' ) ); ?><?php echo kisaragi_mod( 'header_sticky' ) ? ' is-sticky' : ''; ?>" id="ksg-header">
 	<div class="ksg-container ksg-header__inner">
+		<?php
+		/**
+		 * ヘッダー内側の先頭（ロゴの前）に出力する。
+		 */
+		do_action( 'kisaragi_header_inner_start' );
+		?>
 		<div class="ksg-header__brand">
-			<?php if ( has_custom_logo() ) : ?>
-				<span class="ksg-logo"><?php the_custom_logo(); ?></span>
-			<?php else : ?>
-				<a class="ksg-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php bloginfo( 'name' ); ?></a>
-			<?php endif; ?>
+			<?php
+			ob_start();
+			if ( has_custom_logo() ) :
+				?><span class="ksg-logo"><?php the_custom_logo(); ?></span><?php
+			else :
+				?><a class="ksg-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php bloginfo( 'name' ); ?></a><?php
+			endif;
+			$ksg_logo_html = ob_get_clean();
+			/**
+			 * ヘッダーロゴのHTMLを変更する。
+			 *
+			 * @param string $ksg_logo_html ロゴHTML。
+			 */
+			echo apply_filters( 'kisaragi_logo_html', $ksg_logo_html ); // phpcs:ignore -- the_custom_logo output.
+			?>
 			<?php if ( get_bloginfo( 'description' ) && 'center' === kisaragi_mod( 'header_layout' ) ) : ?>
 				<p class="ksg-tagline"><?php bloginfo( 'description' ); ?></p>
 			<?php endif; ?>
 		</div>
+		<?php
+		/**
+		 * ロゴ（サイト名）の直後、ヘッダーナビの前に出力する。
+		 */
+		do_action( 'kisaragi_after_logo' );
+		?>
+		<?php
+		/**
+		 * ヘッダーナビの直前に出力する。
+		 */
+		do_action( 'kisaragi_before_header_nav' );
+		?>
 
 		<nav class="ksg-nav" aria-label="<?php esc_attr_e( 'ヘッダーメニュー', 'kisaragi' ); ?>">
 			<?php
@@ -89,6 +135,18 @@ if ( $ksg_corp_has_bar ) :
 			}
 			?>
 		</nav>
+		<?php
+		/**
+		 * ヘッダーナビの直後に出力する。
+		 */
+		do_action( 'kisaragi_after_header_nav' );
+		?>
+		<?php
+		/**
+		 * ヘッダー右側アクション（SNS・CTA・検索・ハンバーガー）の直前に出力する。
+		 */
+		do_action( 'kisaragi_before_header_actions' );
+		?>
 
 		<div class="ksg-header__actions">
 			<?php
@@ -96,9 +154,31 @@ if ( $ksg_corp_has_bar ) :
 				kisaragi_sns_links();
 			}
 			?>
-			<?php if ( kisaragi_mod( 'header_cta_text' ) ) : ?>
-				<a class="ksg-btn ksg-header__cta" href="<?php echo esc_url( kisaragi_mod( 'header_cta_url' ) ? kisaragi_mod( 'header_cta_url' ) : '#' ); ?>"><?php echo esc_html( kisaragi_mod( 'header_cta_text' ) ); ?></a>
+			<?php
+			$ksg_header_cta = array(
+				'text' => kisaragi_mod( 'header_cta_text' ),
+				'url'  => kisaragi_mod( 'header_cta_url' ) ? kisaragi_mod( 'header_cta_url' ) : '#',
+			);
+			/**
+			 * ヘッダーCTAボタンの文言・URLを変更する。textを空にすると非表示。
+			 *
+			 * @param array $ksg_header_cta array( 'text' => 文言, 'url' => URL )。
+			 */
+			$ksg_header_cta = apply_filters( 'kisaragi_header_cta', $ksg_header_cta );
+			/**
+			 * ヘッダーCTAボタンの直前に出力する。
+			 */
+			do_action( 'kisaragi_before_header_cta' );
+			if ( $ksg_header_cta['text'] ) :
+				?>
+				<a class="ksg-btn ksg-header__cta" href="<?php echo esc_url( $ksg_header_cta['url'] ); ?>"><?php echo esc_html( $ksg_header_cta['text'] ); ?></a>
 			<?php endif; ?>
+			<?php
+			/**
+			 * ヘッダーCTAボタンの直後に出力する。
+			 */
+			do_action( 'kisaragi_after_header_cta' );
+			?>
 			<?php if ( kisaragi_mod( 'header_search' ) ) : ?>
 				<button type="button" class="ksg-icon-btn" data-ksg-search-open aria-label="<?php esc_attr_e( '検索を開く', 'kisaragi' ); ?>">
 					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
@@ -108,17 +188,60 @@ if ( $ksg_corp_has_bar ) :
 				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
 			</button>
 		</div>
+		<?php
+		/**
+		 * ヘッダー右側アクションの直後に出力する。
+		 */
+		do_action( 'kisaragi_after_header_actions' );
+		?>
+		<?php
+		/**
+		 * ヘッダー内側の末尾に出力する。
+		 */
+		do_action( 'kisaragi_header_inner_end' );
+		?>
 	</div>
 </header>
+<?php
+/**
+ * ヘッダーの直後に出力する。
+ */
+do_action( 'kisaragi_after_header' );
+?>
 
+
+<?php
+/**
+ * 検索オーバーレイの直前に出力する。
+ */
+do_action( 'kisaragi_before_search_overlay' );
+?>
 <div class="ksg-search-overlay" data-ksg-search-overlay hidden>
 	<div class="ksg-search-overlay__box">
 		<?php get_search_form(); ?>
 	</div>
 </div>
 
+<?php
+/**
+ * 検索オーバーレイの直後に出力する。
+ */
+do_action( 'kisaragi_after_search_overlay' );
+?>
+<?php
+/**
+ * ドロワーメニューの直前に出力する。
+ */
+do_action( 'kisaragi_before_drawer' );
+?>
 <div class="ksg-drawer-overlay" data-ksg-drawer-overlay></div>
 <aside class="ksg-drawer" data-ksg-drawer aria-label="<?php esc_attr_e( 'モバイルメニュー', 'kisaragi' ); ?>">
+	<?php
+	/**
+	 * ドロワーメニュー内側の先頭に出力する。
+	 */
+	do_action( 'kisaragi_drawer_start' );
+	?>
 	<div class="ksg-drawer__head">
 		<span class="ksg-logo"><?php bloginfo( 'name' ); ?></span>
 		<button type="button" class="ksg-icon-btn" data-ksg-drawer-close aria-label="<?php esc_attr_e( 'メニューを閉じる', 'kisaragi' ); ?>">
@@ -136,14 +259,38 @@ if ( $ksg_corp_has_bar ) :
 		) );
 	}
 	?>
+	<?php
+	/**
+	 * ドロワー内検索フォームの直前に出力する。
+	 */
+	do_action( 'kisaragi_before_drawer_search' );
+	?>
 	<?php get_search_form(); ?>
+	<?php
+	/**
+	 * ドロワーメニュー（検索・SNS・ウィジェット含む）の後半、SNSの直前に出力する。
+	 */
+	do_action( 'kisaragi_after_drawer_menu' );
+	?>
 	<?php if ( kisaragi_has_sns_links() ) : ?>
 		<div style="margin-top:22px"><?php kisaragi_sns_links(); ?></div>
 	<?php endif; ?>
 	<?php if ( is_active_sidebar( 'ksg-drawer' ) ) : ?>
 		<div style="margin-top:28px"><?php dynamic_sidebar( 'ksg-drawer' ); ?></div>
 	<?php endif; ?>
+	<?php
+	/**
+	 * ドロワーメニュー内側の末尾に出力する。
+	 */
+	do_action( 'kisaragi_drawer_end' );
+	?>
 </aside>
+<?php
+/**
+ * ドロワーメニューの直後に出力する。
+ */
+do_action( 'kisaragi_after_drawer' );
+?>
 
 <?php
 kisaragi_output_slot( 'part_header_under', 'ad_header_under' );

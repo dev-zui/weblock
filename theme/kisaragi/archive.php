@@ -22,6 +22,12 @@ if ( $ksg_is_category ) {
 	}
 }
 ?>
+<?php
+/**
+ * メインコンテンツの直前に出力する。
+ */
+do_action( 'kisaragi_before_main' );
+?>
 <main id="ksg-main" class="ksg-main">
 	<div class="ksg-container">
 		<?php kisaragi_breadcrumb(); ?>
@@ -36,16 +42,40 @@ if ( $ksg_is_category ) {
 					}
 					?>
 				<?php endif; ?>
-				<div class="ksg-page-head">
+								<?php
+				/**
+				 * アーカイブ見出し（タイトル・説明）の直前に出力する。
+				 *
+				 * @param int $term_id タームID（ターム以外は0）。
+				 */
+				do_action( 'kisaragi_before_archive_head', $ksg_term_id );
+				?>
+<div class="ksg-page-head">
 					<?php if ( $ksg_term_image ) : ?>
 						<figure class="ksg-page-head__image"><img src="<?php echo esc_url( $ksg_term_image ); ?>" alt="" loading="lazy" decoding="async"></figure>
 					<?php endif; ?>
-					<h1 class="ksg-page-head__title"<?php echo $ksg_term_color ? ' style="' . esc_attr( 'color:' . $ksg_term_color ) . '"' : ''; ?>><?php the_archive_title(); ?></h1>
+					<h1 class="ksg-page-head__title"<?php echo $ksg_term_color ? ' style="' . esc_attr( 'color:' . $ksg_term_color ) . '"' : ''; ?>><?php
+/**
+ * アーカイブタイトル文言を変更する。
+ *
+ * @param string $title   文言。
+ * @param int    $term_id タームID。
+ */
+echo esc_html( apply_filters( 'kisaragi_archive_title', get_the_archive_title(), $ksg_term_id ) );
+?></h1>
 					<?php if ( $ksg_desc_html && 'below' !== $ksg_desc_pos && 'hide' !== $ksg_desc_pos ) : ?>
 						<div class="ksg-page-head__desc"><?php echo $ksg_desc_html; // phpcs:ignore -- archive description (term description, filtered). ?></div>
 					<?php endif; ?>
 				</div>
-				<?php get_template_part( 'template-parts/post-loop', null, $ksg_loop_args ); ?>
+								<?php
+				/**
+				 * アーカイブ見出しの直後、記事一覧の前に出力する。
+				 *
+				 * @param int $term_id タームID（ターム以外は0）。
+				 */
+				do_action( 'kisaragi_after_archive_head', $ksg_term_id );
+				?>
+<?php get_template_part( 'template-parts/post-loop', null, $ksg_loop_args ); ?>
 				<?php if ( $ksg_desc_html && 'below' === $ksg_desc_pos ) : ?>
 					<div class="ksg-page-head__desc ksg-page-head__desc--below"><?php echo $ksg_desc_html; // phpcs:ignore ?></div>
 				<?php endif; ?>
@@ -61,6 +91,12 @@ if ( $ksg_is_category ) {
 			<?php get_sidebar(); ?>
 		</div>
 	</div>
+<?php
+/**
+ * メインコンテンツの直後に出力する。
+ */
+do_action( 'kisaragi_after_main' );
+?>
 </main>
 <?php
 get_footer();

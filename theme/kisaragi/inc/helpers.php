@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** カスタマイザーのデフォルト値（キー => 値）。設定名は ksg_{キー}。 */
 function kisaragi_defaults() {
-	return array(
+	$defaults = array(
 		// 基本デザイン
 		'design_preset'     => 'standard',
 		'color_preset'      => 'red',
@@ -207,12 +207,27 @@ function kisaragi_defaults() {
 		'maintenance_retry_after' => 3600,
 		'notfound_page'           => 0,
 	);
+	/**
+	 * カスタマイザー設定のデフォルト値一覧を変更する。
+	 *
+	 * @param array $defaults キー（ksg_接頭辞なし）=> デフォルト値。
+	 */
+	return apply_filters( 'kisaragi_defaults', $defaults );
 }
 
 function kisaragi_mod( $key ) {
 	$defaults = kisaragi_defaults();
 	$default  = isset( $defaults[ $key ] ) ? $defaults[ $key ] : '';
-	return get_theme_mod( 'ksg_' . $key, $default );
+	$value    = get_theme_mod( 'ksg_' . $key, $default );
+	/**
+	 * カスタマイザー設定値（テーマカラー・フォント・表示可否・文言など全キー）を変更する。
+	 * コールバック内で同じキーの kisaragi_mod() を呼ぶと再帰するため注意。
+	 *
+	 * @param mixed  $value   現在の設定値。
+	 * @param string $key     設定キー（ksg_接頭辞なし。例: main_color）。
+	 * @param mixed  $default デフォルト値。
+	 */
+	return apply_filters( 'kisaragi_mod_value', $value, $key, $default );
 }
 
 /**
@@ -223,14 +238,20 @@ function kisaragi_link_color() {
 	$link = kisaragi_mod( 'link_color' );
 	$main = kisaragi_mod( 'main_color' );
 	if ( '#c80100' === strtolower( (string) $link ) && '#c80100' !== strtolower( (string) $main ) ) {
-		return $main;
+		$link = $main;
 	}
-	return $link;
+	/**
+	 * 実効リンク色を変更する。
+	 *
+	 * @param string $link リンク色。
+	 * @param string $main メインカラー。
+	 */
+	return apply_filters( 'kisaragi_link_color', $link, $main );
 }
 
 /** 見出しデザイン一覧（slug => ラベル）。カスタマイザー初期値と見出しブロック個別設定で共通。 */
 function kisaragi_heading_styles() {
-	return array(
+	$styles = array(
 		'simple' => __( 'シンプル', 'kisaragi' ),
 		'border' => __( '左ボーダー', 'kisaragi' ),
 		'line' => __( '細い下線', 'kisaragi' ),
@@ -245,6 +266,13 @@ function kisaragi_heading_styles() {
 		'gradient' => __( 'グラデーション文字', 'kisaragi' ),
 		'ribbon' => __( 'リボン', 'kisaragi' ),
 	);
+	/**
+	 * 見出しデザイン一覧（slug => ラベル）を変更する。
+	 * 追加したslugのCSSは kisaragi_heading_style_css フィルター側でも用意すること。
+	 *
+	 * @param array $styles 見出しデザイン一覧。
+	 */
+	return apply_filters( 'kisaragi_heading_styles', $styles );
 }
 
 /** H1〜H6 の初期見出しデザイン（カスタマイザー値、不正値はデフォルトへ）。 */
@@ -252,7 +280,14 @@ function kisaragi_heading_style_mod( $level ) {
 	$level    = max( 1, min( 6, (int) $level ) );
 	$slug     = kisaragi_mod( 'h' . $level . '_style' );
 	$defaults = kisaragi_defaults();
-	return isset( kisaragi_heading_styles()[ $slug ] ) ? $slug : $defaults[ 'h' . $level . '_style' ];
+	$slug = isset( kisaragi_heading_styles()[ $slug ] ) ? $slug : $defaults[ 'h' . $level . '_style' ];
+	/**
+	 * H1〜H6の初期見出しデザインを変更する。
+	 *
+	 * @param string $slug  見出しデザインslug。
+	 * @param int    $level 見出しレベル（1〜6）。
+	 */
+	return apply_filters( 'kisaragi_heading_style', $slug, $level );
 }
 
 /**
@@ -325,7 +360,14 @@ function kisaragi_heading_style_css( $slug ) {
 			' a' => 'color:inherit',
 		),
 	);
-	return isset( $styles[ $slug ] ) ? $styles[ $slug ] : array();
+	$css = isset( $styles[ $slug ] ) ? $styles[ $slug ] : array();
+	/**
+	 * 見出しデザインのCSS宣言（セレクタ接尾辞 => 宣言）を変更する。
+	 *
+	 * @param array  $css  CSS宣言の連想配列。
+	 * @param string $slug 見出しデザインslug。
+	 */
+	return apply_filters( 'kisaragi_heading_style_css', $css, $slug );
 }
 
 /** 見出しデザインCSSを、与えたベースセレクタ群に適用して文字列化する。 */
@@ -347,7 +389,7 @@ function kisaragi_heading_css_for_selectors( $slug, $selectors ) {
  * コード挿入など運用系は管理画面設定に一本化する（二重管理しない）。
  * ---------------------------------------------------------------------- */
 function kisaragi_settings_defaults() {
-	return array(
+	$defaults = array(
 		// 高速化
 		'speed_lazy_images'     => 1,
 		'speed_lazy_iframes'    => 1,
@@ -404,6 +446,12 @@ function kisaragi_settings_defaults() {
 		'editor_font_sizes'     => '',
 		'default_block_margin'  => '',
 	);
+	/**
+	 * 管理画面「KISARAGI設定」のデフォルト値一覧を変更する。
+	 *
+	 * @param array $defaults キー => デフォルト値。
+	 */
+	return apply_filters( 'kisaragi_settings_defaults', $defaults );
 }
 
 function kisaragi_settings() {
@@ -411,12 +459,27 @@ function kisaragi_settings() {
 	if ( ! is_array( $saved ) ) {
 		$saved = array();
 	}
-	return array_merge( kisaragi_settings_defaults(), $saved );
+	$settings = array_merge( kisaragi_settings_defaults(), $saved );
+	/**
+	 * 管理画面「KISARAGI設定」の現在値一覧を変更する。
+	 *
+	 * @param array $settings キー => 現在値。
+	 * @param array $saved    DB保存値。
+	 */
+	return apply_filters( 'kisaragi_settings', $settings, $saved );
 }
 
 function kisaragi_setting( $key ) {
 	$settings = kisaragi_settings();
-	return isset( $settings[ $key ] ) ? $settings[ $key ] : '';
+	$value    = isset( $settings[ $key ] ) ? $settings[ $key ] : '';
+	/**
+	 * 管理画面設定値（高速化・計測・機能停止stop_*など全キー）を変更する。
+	 * コールバック内で同じキーの kisaragi_setting() を呼ぶと再帰するため注意。
+	 *
+	 * @param mixed  $value 設定値。
+	 * @param string $key   設定キー。
+	 */
+	return apply_filters( 'kisaragi_setting_value', $value, $key );
 }
 
 /**
@@ -450,7 +513,12 @@ function kisaragi_editor_color_set() {
 			'color' => $hex,
 		);
 	}
-	return $colors;
+	/**
+	 * エディターカラーセット一覧を変更する。
+	 *
+	 * @param array $colors 色一覧（name/slug/color）。
+	 */
+	return apply_filters( 'kisaragi_editor_color_set', $colors );
 }
 
 /**
@@ -490,7 +558,12 @@ function kisaragi_custom_formats() {
 			'css'   => trim( (string) $css ),
 		);
 	}
-	return $formats;
+	/**
+	 * カスタム書式一覧を変更する。
+	 *
+	 * @param array $formats 書式一覧（label/class/css）。
+	 */
+	return apply_filters( 'kisaragi_custom_formats', $formats );
 }
 
 /** カスタム書式のCSS（フロント／エディタ共通）。 */
@@ -499,7 +572,12 @@ function kisaragi_custom_format_css() {
 	foreach ( kisaragi_custom_formats() as $format ) {
 		$css .= '.' . $format['class'] . '{' . $format['css'] . '}';
 	}
-	return $css;
+	/**
+	 * カスタム書式のCSS文字列を変更する。
+	 *
+	 * @param string $css CSS文字列。
+	 */
+	return apply_filters( 'kisaragi_custom_format_css', $css );
 }
 
 /**
@@ -538,7 +616,13 @@ function kisaragi_editor_box_styles( $kind ) {
 			'slug'  => 'ksg-' . $kind . '-box-' . ( count( $boxes ) + 1 ),
 		);
 	}
-	return $boxes;
+	/**
+	 * ボーダーボックス／アイコンボックス一覧を変更する。
+	 *
+	 * @param array $boxes ボックス一覧。
+	 * @param string $kind border または icon。
+	 */
+	return apply_filters( 'kisaragi_editor_box_styles', $boxes, $kind );
 }
 
 /** ボーダーボックス／アイコンボックスのCSS（フロント／エディタ共通）。 */
@@ -560,7 +644,12 @@ function kisaragi_editor_box_css() {
 		$css .= $selector . '{border:1px solid ' . $box['color'] . '}';
 		$css .= $selector . ' .ksg-box__title::before{content:"' . $box['extra'] . '";width:26px;height:26px;border-radius:50%;background:' . $box['color'] . ';color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.85em}';
 	}
-	return $css;
+	/**
+	 * エディタ用ボックススタイルの生成CSSを変更する。
+	 *
+	 * @param string $css CSS。
+	 */
+	return apply_filters( 'kisaragi_editor_box_css', $css );
 }
 
 /**
@@ -587,7 +676,12 @@ function kisaragi_balloon_sets() {
 			'side'  => ( isset( $parts[3] ) && 'right' === $parts[3] ) ? 'right' : 'left',
 		);
 	}
-	return $sets;
+	/**
+	 * ふきだしセット一覧を変更する。
+	 *
+	 * @param array $sets セット一覧（name/image/color/side）。
+	 */
+	return apply_filters( 'kisaragi_balloon_sets', $sets );
 }
 
 /**
@@ -616,13 +710,24 @@ function kisaragi_editor_font_sizes() {
 			'size' => $size,
 		);
 	}
-	return $sizes;
+	/**
+	 * エディタ追加フォントサイズ一覧を変更する。
+	 *
+	 * @param array $sizes サイズ一覧（name/slug/size）。
+	 */
+	return apply_filters( 'kisaragi_editor_font_sizes', $sizes );
 }
 
 /** ブロックのデフォルト下余白（em文字列、未設定は空）。 */
 function kisaragi_default_block_margin() {
 	$value = (string) kisaragi_setting( 'default_block_margin' );
-	return in_array( $value, array( '0', '0.5', '1', '1.5', '2', '3', '4', '6' ), true ) ? $value : '';
+	$value = in_array( $value, array( '0', '0.5', '1', '1.5', '2', '3', '4', '6' ), true ) ? $value : '';
+	/**
+	 * ブロックのデフォルト下余白（em文字列）を変更する。
+	 *
+	 * @param string $value 余白（空文字は未設定）。
+	 */
+	return apply_filters( 'kisaragi_default_block_margin', $value );
 }
 
 /**
@@ -653,7 +758,13 @@ function kisaragi_google_custom_font_urls() {
 		$clean .= isset( $parts['query'] ) && '' !== $parts['query'] ? '?' . $parts['query'] : '';
 		$urls[] = $clean;
 	}
-	return array_values( array_unique( $urls ) );
+	$urls = array_values( array_unique( $urls ) );
+	/**
+	 * Google FontsカスタムCSSのURL一覧を変更する。
+	 *
+	 * @param array $urls URL一覧。
+	 */
+	return apply_filters( 'kisaragi_google_custom_font_urls', $urls );
 }
 
 /** 本文／見出しのどちらかでGoogle Fontsカスタムコードが選ばれているか。 */
@@ -700,9 +811,18 @@ function kisaragi_font_stack( $key ) {
 	);
 	if ( 'google-custom' === $key ) {
 		$custom = kisaragi_sanitize_font_family( kisaragi_mod( 'google_font_css' ) );
-		return '' !== $custom ? $custom : $stacks['system'];
+		$stack  = '' !== $custom ? $custom : $stacks['system'];
+	} else {
+		$stack = isset( $stacks[ $key ] ) ? $stacks[ $key ] : $stacks['system'];
 	}
-	return isset( $stacks[ $key ] ) ? $stacks[ $key ] : $stacks['system'];
+	/**
+	 * フォントスタック（font-family値）を変更する。
+	 *
+	 * @param string $stack font-family値。
+	 * @param string $key   フォントキー（system/noto-sans等）。
+	 * @param array  $stacks 全フォントスタック一覧。
+	 */
+	return apply_filters( 'kisaragi_font_stack', $stack, $key, $stacks );
 }
 
 /**
@@ -719,18 +839,25 @@ function kisaragi_thumb_ratio() {
 		'1-1'  => array( 1, 1 ),
 		'21-9' => array( 21, 9 ),
 	);
-	$key = kisaragi_mod( 'thumb_ratio' );
+	$key   = kisaragi_mod( 'thumb_ratio' );
+	$ratio = array( 16, 9 );
 	if ( isset( $presets[ $key ] ) ) {
-		return $presets[ $key ];
-	}
-	if ( 'custom' === $key ) {
+		$ratio = $presets[ $key ];
+	} elseif ( 'custom' === $key ) {
 		$w = (int) kisaragi_mod( 'thumb_ratio_w' );
 		$h = (int) kisaragi_mod( 'thumb_ratio_h' );
 		if ( $w >= 1 && $w <= 32 && $h >= 1 && $h <= 32 ) {
-			return array( $w, $h );
+			$ratio = array( $w, $h );
 		}
 	}
-	return array( 16, 9 );
+	/**
+	 * サムネイル比率（横, 縦）を変更する。
+	 *
+	 * @param array  $ratio   array( 横, 縦 )。
+	 * @param string $key     比率キー。
+	 * @param array  $presets プリセット一覧。
+	 */
+	return apply_filters( 'kisaragi_thumb_ratio', $ratio, $key, $presets );
 }
 
 /** カスタマイザー値をCSS変数として出力する文字列。 */
@@ -766,6 +893,12 @@ function kisaragi_css_vars() {
 	if ( $button_text ) {
 		$vars['--ksg-btn-text'] = $button_text;
 	}
+	/**
+	 * CSS変数一覧（--ksg-*）を変更する。色・フォント・幅などの一括上書きに。
+	 *
+	 * @param array $vars CSS変数名 => 値。
+	 */
+	$vars = apply_filters( 'kisaragi_css_vars', $vars );
 	list( $thumb_w, $thumb_h ) = kisaragi_thumb_ratio();
 	$vars['--ksg-thumb-ratio']   = $thumb_w . ' / ' . $thumb_h;
 	$vars['--ksg-thumb-ratio-w'] = $thumb_w;
@@ -782,7 +915,13 @@ function kisaragi_css_vars() {
 			. '.has-' . $custom_color['slug'] . '-background-color{background-color:' . $custom_color['color'] . '}'
 			. '.has-' . $custom_color['slug'] . '-border-color{border-color:' . $custom_color['color'] . '}';
 	}
-	return $css;
+	/**
+	 * CSS変数の出力CSS文字列を変更する。
+	 *
+	 * @param string $css  CSS文字列。
+	 * @param array  $vars CSS変数一覧。
+	 */
+	return apply_filters( 'kisaragi_css_vars_css', $css, $vars );
 }
 
 /**
@@ -828,7 +967,12 @@ function kisaragi_editor_dynamic_css() {
 			$css .= $custom_css;
 		}
 	}
-	return $css;
+	/**
+	 * エディタキャンバス専用の動的CSSを変更する。
+	 *
+	 * @param string $css CSS文字列。
+	 */
+	return apply_filters( 'kisaragi_editor_dynamic_css', $css );
 }
 
 /** サイドバー位置（記事ごとのメタで上書き可能）。 */
@@ -855,26 +999,45 @@ function kisaragi_sidebar_position() {
 		}
 	}
 	$pos = kisaragi_mod( 'sidebar_position' );
-	return in_array( $pos, array( 'right', 'left', 'none' ), true ) ? $pos : 'right';
+	$pos = in_array( $pos, array( 'right', 'left', 'none' ), true ) ? $pos : 'right';
+	/**
+	 * サイドバー位置（right/left/none/full）を変更する。
+	 *
+	 * @param string $pos 位置。
+	 */
+	return apply_filters( 'kisaragi_sidebar_position', $pos );
 }
 
 function kisaragi_layout_class() {
 	$pos = kisaragi_sidebar_position();
 	if ( 'left' === $pos ) {
-		return 'ksg-layout ksg-layout--left';
+		$class = 'ksg-layout ksg-layout--left';
+	} elseif ( 'none' === $pos ) {
+		$class = 'ksg-layout ksg-layout--none';
+	} elseif ( 'full' === $pos ) {
+		$class = 'ksg-layout ksg-layout--none ksg-layout--full';
+	} else {
+		$class = 'ksg-layout';
 	}
-	if ( 'none' === $pos ) {
-		return 'ksg-layout ksg-layout--none';
-	}
-	if ( 'full' === $pos ) {
-		return 'ksg-layout ksg-layout--none ksg-layout--full';
-	}
-	return 'ksg-layout';
+	/**
+	 * 本文＋サイドバーのレイアウトクラスを変更する。
+	 *
+	 * @param string $class クラス文字列。
+	 * @param string $pos   サイドバー位置。
+	 */
+	return apply_filters( 'kisaragi_layout_class', $class, $pos );
 }
 
 function kisaragi_has_sidebar() {
-	$pos = kisaragi_sidebar_position();
-	return ( 'right' === $pos || 'left' === $pos );
+	$pos      = kisaragi_sidebar_position();
+	$has      = ( 'right' === $pos || 'left' === $pos );
+	/**
+	 * サイドバーを表示するかどうかを変更する。
+	 *
+	 * @param bool   $has 表示するか。
+	 * @param string $pos サイドバー位置。
+	 */
+	return (bool) apply_filters( 'kisaragi_has_sidebar', $has, $pos );
 }
 
 /* -------------------------------------------------------------------------
@@ -891,7 +1054,15 @@ function kisaragi_sns_icon( $name ) {
 		'github'    => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12z"/></svg>',
 		'link'      => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 13.4a4 4 0 0 0 5.7 0l3-3a4 4 0 1 0-5.7-5.7l-1.5 1.5 1.4 1.4 1.5-1.5a2 2 0 1 1 2.9 2.9l-3 3a2 2 0 0 1-2.9 0l-1.4 1.4zm2.8-2.8a4 4 0 0 0-5.7 0l-3 3a4 4 0 1 0 5.7 5.7l1.5-1.5-1.4-1.4-1.5 1.5a2 2 0 1 1-2.9-2.9l3-3a2 2 0 0 1 2.9 0l1.4-1.4z"/></svg>',
 	);
-	return isset( $icons[ $name ] ) ? $icons[ $name ] : '';
+	$svg = isset( $icons[ $name ] ) ? $icons[ $name ] : '';
+	/**
+	 * SNSブランドアイコンのSVGを変更する。
+	 *
+	 * @param string $svg   SVG文字列。
+	 * @param string $name  サービス名（x/instagram/youtube/note/facebook/line/github/link）。
+	 * @param array  $icons 全アイコン一覧。
+	 */
+	return apply_filters( 'kisaragi_sns_icon', $svg, $name, $icons );
 }
 
 /** カスタマイザーにSNS URLが1つでも設定されているか。 */
@@ -912,6 +1083,12 @@ function kisaragi_sns_links() {
 		'youtube'   => array( 'YouTube', kisaragi_mod( 'sns_youtube' ) ),
 		'note'      => array( 'note', kisaragi_mod( 'sns_note' ) ),
 	);
+	/**
+	 * サイトSNSリンク一覧（サービス名 => array( ラベル, URL )）を変更する。
+	 *
+	 * @param array $services SNS一覧。
+	 */
+	$services = apply_filters( 'kisaragi_sns_services', $services );
 	$html = '';
 	foreach ( $services as $key => $service ) {
 		if ( $service[1] ) {
@@ -919,7 +1096,17 @@ function kisaragi_sns_links() {
 		}
 	}
 	if ( $html ) {
-		echo '<div class="ksg-sns">' . $html . '</div>'; // phpcs:ignore -- escaped above, icons are static SVG.
+		$html = '<div class="ksg-sns">' . $html . '</div>';
+	}
+	/**
+	 * サイトSNSリンク列のHTMLを変更する。空文字を返すと非表示。
+	 *
+	 * @param string $html     HTML（未設定時は空文字）。
+	 * @param array  $services SNS一覧。
+	 */
+	$html = apply_filters( 'kisaragi_sns_links_html', $html, $services );
+	if ( $html ) {
+		echo $html; // phpcs:ignore -- escaped above, icons are static SVG.
 	}
 }
 
@@ -937,7 +1124,13 @@ function kisaragi_author_name( $user_id = null ) {
 		$nickname = $user_id ? get_the_author_meta( 'nickname', $user_id ) : '';
 		$name     = ( $nickname && ! is_email( $nickname ) ) ? $nickname : get_bloginfo( 'name' );
 	}
-	return $name;
+	/**
+	 * 著者表示名を変更する。
+	 *
+	 * @param string $name    表示名。
+	 * @param int    $user_id ユーザーID。
+	 */
+	return apply_filters( 'kisaragi_author_name', $name, $user_id );
 }
 
 /* -------------------------------------------------------------------------
@@ -995,12 +1188,23 @@ function kisaragi_breadcrumb_items() {
 	} elseif ( is_404() ) {
 		$items[] = array( 'name' => __( 'ページが見つかりません', 'kisaragi' ), 'url' => '' );
 	}
-	return $items;
+	/**
+	 * パンくず階層（表示とBreadcrumbList構造化データ共通）を変更する。
+	 *
+	 * @param array $items array( array( 'name' => 名前, 'url' => URL ) )。url空が現在ページ。
+	 */
+	return apply_filters( 'kisaragi_breadcrumb_items', $items );
 }
 
 function kisaragi_breadcrumb() {
 	// 機能停止タブで停止中は、カスタマイザーの表示設定を保持したまま出力だけ止める。
-	if ( kisaragi_setting( 'stop_breadcrumb' ) || is_front_page() || ! kisaragi_mod( 'breadcrumb_show' ) ) {
+	$show = ! kisaragi_setting( 'stop_breadcrumb' ) && ! is_front_page() && kisaragi_mod( 'breadcrumb_show' );
+	/**
+	 * パンくずリストを表示するかどうかを変更する。
+	 *
+	 * @param bool $show 表示するか。
+	 */
+	if ( ! apply_filters( 'kisaragi_breadcrumb_show', $show ) ) {
 		return;
 	}
 	$items = array();
@@ -1011,7 +1215,29 @@ function kisaragi_breadcrumb() {
 			$items[] = '<span aria-current="page">' . esc_html( $item['name'] ) . '</span>';
 		}
 	}
-	echo '<nav class="ksg-breadcrumb" aria-label="' . esc_attr__( 'パンくずリスト', 'kisaragi' ) . '">' . implode( '<span aria-hidden="true">›</span>', $items ) . '</nav>'; // phpcs:ignore -- items escaped above.
+	/**
+	 * パンくずリストの区切り文字HTMLを変更する。
+	 *
+	 * @param string $separator 区切りHTML。
+	 */
+	$separator = apply_filters( 'kisaragi_breadcrumb_separator', '<span aria-hidden="true">›</span>' );
+	$html      = '<nav class="ksg-breadcrumb" aria-label="' . esc_attr__( 'パンくずリスト', 'kisaragi' ) . '">' . implode( $separator, $items ) . '</nav>';
+	/**
+	 * パンくずリスト全体のHTMLを変更する。
+	 *
+	 * @param string $html  HTML。
+	 * @param array  $items 項目HTML一覧。
+	 */
+	$html = apply_filters( 'kisaragi_breadcrumb_html', $html, $items );
+	/**
+	 * パンくずリストの直前に出力する。
+	 */
+	do_action( 'kisaragi_before_breadcrumb' );
+	echo $html; // phpcs:ignore -- items escaped above.
+	/**
+	 * パンくずリストの直後に出力する。
+	 */
+	do_action( 'kisaragi_after_breadcrumb' );
 }
 
 // カスタム投稿タイプのアーカイブタイトルから「アーカイブ: 」接頭辞を外す。
@@ -1023,9 +1249,17 @@ add_filter( 'get_the_archive_title_prefix', function ( $prefix ) {
  * Reading time / views / ranking
  * ---------------------------------------------------------------------- */
 function kisaragi_reading_time( $post_id = null ) {
-	$content = get_post_field( 'post_content', $post_id ? $post_id : get_the_ID() );
+	$post_id = $post_id ? $post_id : get_the_ID();
+	$content = get_post_field( 'post_content', $post_id );
 	$chars   = mb_strlen( wp_strip_all_tags( strip_shortcodes( $content ) ) );
-	return max( 1, (int) ceil( $chars / 500 ) );
+	/**
+	 * 読了時間の目安（分）を変更する。計算は500文字/分。
+	 *
+	 * @param int $minutes 分。
+	 * @param int $post_id 投稿ID。
+	 * @param int $chars   本文文字数。
+	 */
+	return (int) apply_filters( 'kisaragi_reading_time', max( 1, (int) ceil( $chars / 500 ) ), $post_id, $chars );
 }
 
 function kisaragi_count_view() {
@@ -1036,8 +1270,31 @@ function kisaragi_count_view() {
 		return;
 	}
 	$post_id = get_queried_object_id();
-	$views   = (int) get_post_meta( $post_id, '_ksg_views', true );
-	update_post_meta( $post_id, '_ksg_views', $views + 1 );
+	/**
+	 * 閲覧数（PV）をカウントするか変更する。
+	 *
+	 * @param bool $count   カウントする場合はtrue。
+	 * @param int  $post_id 投稿ID。
+	 */
+	if ( ! apply_filters( 'kisaragi_count_view', true, $post_id ) ) {
+		return;
+	}
+	$views = (int) get_post_meta( $post_id, '_ksg_views', true );
+	/**
+	 * 加算後の閲覧数を変更する。
+	 *
+	 * @param int $views   加算後の閲覧数。
+	 * @param int $post_id 投稿ID。
+	 */
+	$views = (int) apply_filters( 'kisaragi_view_count', $views + 1, $post_id );
+	update_post_meta( $post_id, '_ksg_views', $views );
+	/**
+	 * 閲覧数カウント後に実行する。
+	 *
+	 * @param int $post_id 投稿ID。
+	 * @param int $views   加算後の閲覧数。
+	 */
+	do_action( 'kisaragi_after_count_view', $post_id, $views );
 }
 add_action( 'template_redirect', 'kisaragi_count_view' );
 
@@ -1054,6 +1311,14 @@ function kisaragi_popular_query( $count = 5, $cat = 0 ) {
 	if ( $cat ) {
 		$args['cat'] = (int) $cat;
 	}
+	/**
+	 * 人気記事クエリのWP_Query引数を変更する。
+	 *
+	 * @param array $args  クエリ引数。
+	 * @param int   $count 件数。
+	 * @param int   $cat   カテゴリーID（0は全て）。
+	 */
+	$args  = apply_filters( 'kisaragi_popular_query_args', $args, $count, $cat );
 	$query = new WP_Query( $args );
 	if ( ! $query->have_posts() ) {
 		// 閲覧数がまだ無い場合は新着で代替する。
@@ -1110,7 +1375,32 @@ function kisaragi_ranking_html( $count = 5, $cat = 0, $show_thumb = true, $desig
 	}
 	$html .= '</ol>';
 	wp_reset_postdata();
-	return $html;
+	/**
+	 * 人気記事ランキングのHTMLを変更する。
+	 *
+	 * @param string $html       HTML。
+	 * @param int    $count      件数。
+	 * @param int    $cat        カテゴリーID。
+	 * @param bool   $show_thumb サムネイル表示。
+	 * @param string $design     デザインslug。
+	 */
+	$html = apply_filters( 'kisaragi_ranking_html', $html, $count, $cat, $show_thumb, $design );
+	ob_start();
+	/**
+	 * 人気記事ランキングの直前に出力する。
+	 *
+	 * @param string $design デザインslug。
+	 */
+	do_action( 'kisaragi_before_ranking', $design );
+	$before = ob_get_clean();
+	ob_start();
+	/**
+	 * 人気記事ランキングの直後に出力する。
+	 *
+	 * @param string $design デザインslug。
+	 */
+	do_action( 'kisaragi_after_ranking', $design );
+	return $before . $html . ob_get_clean();
 }
 
 function kisaragi_ranking_shortcode( $atts ) {
@@ -1121,18 +1411,33 @@ add_shortcode( 'kisaragi_ranking', 'kisaragi_ranking_shortcode' );
 
 /** アイキャッチ、無ければカテゴリ名のグラデーションフォールバック。 */
 function kisaragi_thumb_html( $size = 'kisaragi-card', $post = null ) {
+	$post_id = $post ? ( is_object( $post ) ? $post->ID : (int) $post ) : get_the_ID();
 	// YouTubeサムネイル設定がある投稿は動画サムネイル＋再生バッジを優先する。
 	$youtube = kisaragi_youtube_thumb_html( $post );
 	if ( '' !== $youtube ) {
-		return $youtube;
+		$html = $youtube;
+	} elseif ( has_post_thumbnail( $post_id ) ) {
+		$html = get_the_post_thumbnail( $post_id, $size, array( 'loading' => 'lazy', 'alt' => '' ) );
+	} else {
+		$cats  = get_the_category( $post_id );
+		$label = $cats ? $cats[0]->name : get_bloginfo( 'name' );
+		/**
+		 * アイキャッチが無い場合のフォールバック表示ラベルを変更する。
+		 *
+		 * @param string $label   ラベル（通常はカテゴリー名）。
+		 * @param int    $post_id 投稿ID。
+		 */
+		$label = apply_filters( 'kisaragi_thumb_fallback_label', $label, $post_id );
+		$html  = '<span class="ksg-card__fallback">' . esc_html( $label ) . '</span>';
 	}
-	$post_id = $post ? ( is_object( $post ) ? $post->ID : (int) $post ) : get_the_ID();
-	if ( has_post_thumbnail( $post_id ) ) {
-		return get_the_post_thumbnail( $post_id, $size, array( 'loading' => 'lazy', 'alt' => '' ) );
-	}
-	$cats  = get_the_category( $post_id );
-	$label = $cats ? $cats[0]->name : get_bloginfo( 'name' );
-	return '<span class="ksg-card__fallback">' . esc_html( $label ) . '</span>';
+	/**
+	 * 一覧系サムネイルのHTMLを変更する。
+	 *
+	 * @param string $html    HTML。
+	 * @param string $size    画像サイズ名。
+	 * @param int    $post_id 投稿ID。
+	 */
+	return apply_filters( 'kisaragi_thumb_html', $html, $size, $post_id );
 }
 
 /* -------------------------------------------------------------------------
@@ -1149,7 +1454,14 @@ function kisaragi_add_toc( $content ) {
 	if ( 'show' !== $toc_mode && ! kisaragi_mod( 'toc_show' ) ) {
 		return $content;
 	}
-	if ( ! preg_match_all( '/<h([23])([^>]*)>(.*?)<\/h\1>/is', $content, $matches, PREG_SET_ORDER ) || count( $matches ) < 2 ) {
+	/**
+	 * 目次を表示する最小見出し数（H2/H3合計）を変更する。
+	 *
+	 * @param int $min 最小見出し数。
+	 * @param int $post_id 投稿ID。
+	 */
+	$toc_min = (int) apply_filters( 'kisaragi_toc_min_headings', 2, get_the_ID() );
+	if ( ! preg_match_all( '/<h([23])([^>]*)>(.*?)<\/h\1>/is', $content, $matches, PREG_SET_ORDER ) || count( $matches ) < $toc_min ) {
 		return $content;
 	}
 	$items = '';
@@ -1168,11 +1480,47 @@ function kisaragi_add_toc( $content ) {
 		$new     = '<h' . $match[1] . $match[2] . ' id="' . $id . '">' . $match[3] . '</h' . $match[1] . '>';
 		$content = preg_replace( '/' . preg_quote( $old, '/' ) . '/', $new, $content, 1 );
 	}
-	$toc = '<div class="ksg-toc"><p class="ksg-toc__title">' . esc_html__( '目次', 'kisaragi' ) . '</p><ol>' . $items . '</ol></div>';
+	/**
+	 * 目次のタイトル文言を変更する。
+	 *
+	 * @param string $title タイトル。
+	 * @param int    $post_id 投稿ID。
+	 */
+	$toc_title = apply_filters( 'kisaragi_toc_title', __( '目次', 'kisaragi' ), get_the_ID() );
+	/**
+	 * 目次項目のHTML（li要素の連結）を変更する。
+	 *
+	 * @param string $items   項目HTML。
+	 * @param int    $post_id 投稿ID。
+	 */
+	$items = apply_filters( 'kisaragi_toc_items_html', $items, get_the_ID() );
+	$toc   = '<div class="ksg-toc"><p class="ksg-toc__title">' . esc_html( $toc_title ) . '</p><ol>' . $items . '</ol></div>';
+	/**
+	 * 目次全体のHTMLを変更する。
+	 *
+	 * @param string $toc     目次HTML。
+	 * @param int    $post_id 投稿ID。
+	 */
+	$toc = apply_filters( 'kisaragi_toc_html', $toc, get_the_ID() );
 	// 目次上／目次下ウィジェットエリア（空なら何も出さない）。
 	$before = kisaragi_widget_area_html( 'ksg-toc-before' );
 	$after  = kisaragi_widget_area_html( 'ksg-toc-after' );
-	return $before . $toc . $after . $content;
+	ob_start();
+	/**
+	 * 目次の直前に出力する（目次上ウィジェットエリアより前）。
+	 *
+	 * @param int $post_id 投稿ID。
+	 */
+	do_action( 'kisaragi_before_toc', get_the_ID() );
+	$action_before = ob_get_clean();
+	ob_start();
+	/**
+	 * 目次の直後に出力する（目次下ウィジェットエリアより後、本文の前）。
+	 *
+	 * @param int $post_id 投稿ID。
+	 */
+	do_action( 'kisaragi_after_toc', get_the_ID() );
+	return $action_before . $before . $toc . $after . ob_get_clean() . $content;
 }
 add_filter( 'the_content', 'kisaragi_add_toc', 20 );
 
@@ -1184,7 +1532,7 @@ function kisaragi_register_part_type() {
 	if ( kisaragi_setting( 'stop_part_cpt' ) ) {
 		return;
 	}
-	register_post_type( 'ksg_part', array(
+	$args = array(
 		'labels'       => array(
 			'name'          => __( 'ブロックパーツ', 'kisaragi' ),
 			'singular_name' => __( 'ブロックパーツ', 'kisaragi' ),
@@ -1197,7 +1545,13 @@ function kisaragi_register_part_type() {
 		'menu_icon'    => 'dashicons-layout',
 		'supports'     => array( 'title', 'editor', 'revisions' ),
 		'capability_type' => 'page',
-	) );
+	);
+	/**
+	 * ブロックパーツ投稿タイプの登録引数を変更する。
+	 *
+	 * @param array $args register_post_type引数。
+	 */
+	register_post_type( 'ksg_part', apply_filters( 'kisaragi_part_post_type_args', $args ) );
 }
 add_action( 'init', 'kisaragi_register_part_type' );
 
@@ -1211,7 +1565,14 @@ function kisaragi_render_part( $part_id ) {
 	if ( ! $part || 'ksg_part' !== $part->post_type || 'publish' !== $part->post_status ) {
 		return '';
 	}
-	return '<div class="ksg-part">' . apply_filters( 'the_content', $part->post_content ) . '</div>';
+	$html = '<div class="ksg-part">' . apply_filters( 'the_content', $part->post_content ) . '</div>';
+	/**
+	 * ブロックパーツの出力HTMLを変更する。
+	 *
+	 * @param string $html    HTML。
+	 * @param int    $part_id パーツID。
+	 */
+	return apply_filters( 'kisaragi_part_html', $html, $part_id );
 }
 
 function kisaragi_part_shortcode( $atts ) {
@@ -1222,17 +1583,45 @@ add_shortcode( 'kisaragi_part', 'kisaragi_part_shortcode' );
 
 /** カスタマイザーで配置されたパーツ＋広告枠を出力。 */
 function kisaragi_output_slot( $part_key, $ad_key = '' ) {
+	/**
+	 * 配置スロット（ブロックパーツ＋広告枠）の直前に出力する。
+	 *
+	 * @param string $part_key パーツ配置キー。
+	 * @param string $ad_key   広告枠キー（無い場合は空文字）。
+	 */
+	do_action( 'kisaragi_before_ad_slot', $part_key, $ad_key );
 	$part_id = kisaragi_mod( $part_key );
 	if ( $part_id ) {
 		echo kisaragi_render_part( $part_id ); // phpcs:ignore -- block content, filtered by the_content.
 	}
 	if ( $ad_key ) {
 		$ad = kisaragi_mod( $ad_key );
+		/**
+		 * 広告枠のコード（カスタマイザー入力値）を変更する。
+		 *
+		 * @param string $ad     広告コード。
+		 * @param string $ad_key 広告枠キー。
+		 */
+		$ad = apply_filters( 'kisaragi_ad_slot_code', $ad, $ad_key );
 		if ( trim( (string) $ad ) !== '' ) {
 			// 広告コードは管理者（edit_theme_options）のみ入力可能なためそのまま出力。
-			echo '<div class="ksg-ad">' . $ad . '</div>'; // phpcs:ignore
+			$html = '<div class="ksg-ad">' . $ad . '</div>';
+			/**
+			 * 広告枠の出力HTMLを変更する。
+			 *
+			 * @param string $html   HTML。
+			 * @param string $ad_key 広告枠キー。
+			 */
+			echo apply_filters( 'kisaragi_ad_slot_html', $html, $ad_key ); // phpcs:ignore
 		}
 	}
+	/**
+	 * 配置スロット（ブロックパーツ＋広告枠）の直後に出力する。
+	 *
+	 * @param string $part_key パーツ配置キー。
+	 * @param string $ad_key   広告枠キー（無い場合は空文字）。
+	 */
+	do_action( 'kisaragi_after_ad_slot', $part_key, $ad_key );
 }
 
 /* -------------------------------------------------------------------------
@@ -1260,20 +1649,48 @@ function kisaragi_head_meta() {
 			$logo  = wp_get_attachment_image_src( get_theme_mod( 'custom_logo' ), 'full' );
 			$image = $logo ? $logo[0] : '';
 		}
-		echo '<meta property="og:type" content="' . esc_attr( $type ) . '">' . "\n";
-		echo '<meta property="og:title" content="' . esc_attr( $title ) . '">' . "\n";
-		echo '<meta property="og:description" content="' . esc_attr( $desc ) . '">' . "\n";
-		echo '<meta property="og:url" content="' . esc_url( $url ) . '">' . "\n";
-		echo '<meta property="og:site_name" content="' . esc_attr( get_bloginfo( 'name' ) ) . '">' . "\n";
-		if ( $image ) {
-			echo '<meta property="og:image" content="' . esc_url( $image ) . '">' . "\n";
+		$ogp = array(
+			'type'        => $type,
+			'title'       => $title,
+			'description' => $desc,
+			'url'         => $url,
+			'site_name'   => get_bloginfo( 'name' ),
+			'image'       => $image,
+			'twitter_card' => $image ? 'summary_large_image' : 'summary',
+		);
+		/**
+		 * OGP / Twitterカードの値を変更する。
+		 *
+		 * @param array $ogp type/title/description/url/site_name/image/twitter_card。
+		 */
+		$ogp  = apply_filters( 'kisaragi_ogp_data', $ogp );
+		$html = '<meta property="og:type" content="' . esc_attr( $ogp['type'] ) . '">' . "\n"
+			. '<meta property="og:title" content="' . esc_attr( $ogp['title'] ) . '">' . "\n"
+			. '<meta property="og:description" content="' . esc_attr( $ogp['description'] ) . '">' . "\n"
+			. '<meta property="og:url" content="' . esc_url( $ogp['url'] ) . '">' . "\n"
+			. '<meta property="og:site_name" content="' . esc_attr( $ogp['site_name'] ) . '">' . "\n";
+		if ( $ogp['image'] ) {
+			$html .= '<meta property="og:image" content="' . esc_url( $ogp['image'] ) . '">' . "\n";
 		}
-		echo '<meta name="twitter:card" content="' . ( $image ? 'summary_large_image' : 'summary' ) . '">' . "\n";
+		$html .= '<meta name="twitter:card" content="' . esc_attr( $ogp['twitter_card'] ) . '">' . "\n";
+		/**
+		 * OGP / TwitterカードのメタタグHTMLを変更する。
+		 *
+		 * @param string $html メタタグHTML。
+		 * @param array  $ogp  OGP値一覧。
+		 */
+		echo apply_filters( 'kisaragi_ogp_html', $html, $ogp ); // phpcs:ignore -- values escaped above.
 	}
 	if ( ! kisaragi_setting( 'stop_seo' ) && function_exists( 'kisaragi_schema_jsonld_output' ) ) {
 		kisaragi_schema_jsonld_output();
 	}
 	$head_code = kisaragi_mod( 'head_code' );
+	/**
+	 * head内コード（カスタマイザー入力値）を変更する。
+	 *
+	 * @param string $head_code コード文字列。
+	 */
+	$head_code = apply_filters( 'kisaragi_head_code', $head_code );
 	if ( trim( (string) $head_code ) !== '' ) {
 		// 解析タグ等、管理者のみ入力可能なためそのまま出力。
 		echo $head_code . "\n"; // phpcs:ignore
@@ -1284,6 +1701,12 @@ add_action( 'wp_head', 'kisaragi_head_meta', 5 );
 /** body終了前コード（管理画面設定。unfiltered_html権限者のみ保存可能）。 */
 function kisaragi_body_end_code() {
 	$code = kisaragi_setting( 'body_end_code' );
+	/**
+	 * body終了前コードを変更する。
+	 *
+	 * @param string $code コード文字列。
+	 */
+	$code = apply_filters( 'kisaragi_body_end_code', $code );
 	if ( trim( (string) $code ) !== '' ) {
 		echo $code . "\n"; // phpcs:ignore -- 管理者入力前提（保存時に権限チェック済み）。
 	}
@@ -1293,15 +1716,35 @@ add_action( 'wp_footer', 'kisaragi_body_end_code', 99 );
 /** ウィジェットエリアのHTML（空・未登録なら空文字）。 */
 function kisaragi_widget_area_html( $area_id, $class = '' ) {
 	if ( ! is_active_sidebar( $area_id ) ) {
-		return '';
+		$html = '';
+	} else {
+		ob_start();
+		/**
+		 * ウィジェットエリアの直前に出力する（エリアが有効な場合のみ）。
+		 *
+		 * @param string $area_id エリアID。
+		 */
+		do_action( 'kisaragi_before_widget_area', $area_id );
+		dynamic_sidebar( $area_id );
+		/**
+		 * ウィジェットエリアの直後に出力する（エリアが有効な場合のみ）。
+		 *
+		 * @param string $area_id エリアID。
+		 */
+		do_action( 'kisaragi_after_widget_area', $area_id );
+		$html = trim( (string) ob_get_clean() );
+		if ( '' !== $html ) {
+			$html = '<div class="ksg-widget-area' . ( $class ? ' ' . esc_attr( $class ) : '' ) . '">' . $html . '</div>';
+		}
 	}
-	ob_start();
-	dynamic_sidebar( $area_id );
-	$html = trim( (string) ob_get_clean() );
-	if ( '' === $html ) {
-		return '';
-	}
-	return '<div class="ksg-widget-area' . ( $class ? ' ' . esc_attr( $class ) : '' ) . '">' . $html . '</div>';
+	/**
+	 * ウィジェットエリアの出力HTMLを変更する（無効・空のエリアは空文字）。
+	 *
+	 * @param string $html    HTML。
+	 * @param string $area_id エリアID。
+	 * @param string $class   追加クラス。
+	 */
+	return apply_filters( 'kisaragi_widget_area_html', $html, $area_id, $class );
 }
 
 /** ウィジェットエリアを出力する（空なら何も出さない）。 */
@@ -1312,7 +1755,14 @@ function kisaragi_widget_area( $area_id, $class = '' ) {
 /** ターム（カテゴリー／タグ）の設定色。未設定は空。 */
 function kisaragi_term_color( $term_id ) {
 	$color = get_term_meta( (int) $term_id, '_ksg_term_color', true );
-	return $color ? (string) sanitize_hex_color( $color ) : '';
+	$color = $color ? (string) sanitize_hex_color( $color ) : '';
+	/**
+	 * カテゴリー／タグの設定色を変更する。
+	 *
+	 * @param string $color   色（未設定は空文字）。
+	 * @param int    $term_id タームID。
+	 */
+	return apply_filters( 'kisaragi_term_color', $color, (int) $term_id );
 }
 
 /** カンマ区切りID文字列を整数配列にする。 */
@@ -1376,9 +1826,20 @@ function kisaragi_pickup_banner() {
 			}
 		}
 	}
+	/**
+	 * ピックアップバナーの項目一覧を変更する。
+	 *
+	 * @param array  $items  array( array( URL, タイトル, 画像URL ) )。
+	 * @param string $source 取得元（menu/category/pages）。
+	 */
+	$items = apply_filters( 'kisaragi_pickup_banner_items', $items, $source );
 	if ( ! $items ) {
 		return;
 	}
+	/**
+	 * ピックアップバナーの直前に出力する。
+	 */
+	do_action( 'kisaragi_before_pickup_banner' );
 	echo '<div class="ksg-container"><nav class="ksg-pickup-banner" aria-label="' . esc_attr__( 'ピックアップ', 'kisaragi' ) . '">';
 	foreach ( $items as $item ) {
 		echo '<a class="ksg-pickup-banner__item" href="' . esc_url( $item[0] ) . '">';
@@ -1388,15 +1849,36 @@ function kisaragi_pickup_banner() {
 		echo '<span>' . esc_html( $item[1] ) . '</span></a>';
 	}
 	echo '</nav></div>';
+	/**
+	 * ピックアップバナーの直後に出力する。
+	 */
+	do_action( 'kisaragi_after_pickup_banner' );
 }
 
 /** 検索フォーム（テーマデザイン）。 */
 function kisaragi_search_form() {
+	/**
+	 * 検索フォームのプレースホルダー文言を変更する。
+	 *
+	 * @param string $placeholder 文言。
+	 */
+	$placeholder = apply_filters( 'kisaragi_search_placeholder', __( 'キーワードを入力', 'kisaragi' ) );
+	/**
+	 * 検索ボタンの文言を変更する。
+	 *
+	 * @param string $label 文言。
+	 */
+	$button_label = apply_filters( 'kisaragi_search_button_label', __( '検索', 'kisaragi' ) );
 	$form = '<form role="search" method="get" class="ksg-search-form" action="' . esc_url( home_url( '/' ) ) . '">'
 		. '<label class="screen-reader-text" for="ksg-search-field">' . esc_html__( '検索', 'kisaragi' ) . '</label>'
-		. '<input type="search" id="ksg-search-field" name="s" value="' . esc_attr( get_search_query() ) . '" placeholder="' . esc_attr__( 'キーワードを入力', 'kisaragi' ) . '">'
-		. '<button type="submit">' . esc_html__( '検索', 'kisaragi' ) . '</button></form>';
-	return $form;
+		. '<input type="search" id="ksg-search-field" name="s" value="' . esc_attr( get_search_query() ) . '" placeholder="' . esc_attr( $placeholder ) . '">'
+		. '<button type="submit">' . esc_html( $button_label ) . '</button></form>';
+	/**
+	 * 検索フォーム全体のHTMLを変更する。
+	 *
+	 * @param string $form HTML。
+	 */
+	return apply_filters( 'kisaragi_search_form_html', $form );
 }
 add_filter( 'get_search_form', 'kisaragi_search_form' );
 

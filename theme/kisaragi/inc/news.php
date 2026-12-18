@@ -40,7 +40,12 @@ function kisaragi_news_enabled() {
  * @return string
  */
 function kisaragi_news_post_type() {
-	return 'ksg_news';
+	/**
+	 * お知らせ投稿タイプ名を変更する（既存データがある場合は変更しないこと）。
+	 *
+	 * @param string $post_type 投稿タイプ名。
+	 */
+	return apply_filters( 'kisaragi_news_post_type', 'ksg_news' );
 }
 
 /**
@@ -49,7 +54,12 @@ function kisaragi_news_post_type() {
  * @return string
  */
 function kisaragi_news_taxonomy() {
-	return 'ksg_news_cat';
+	/**
+	 * お知らせカテゴリーのタクソノミー名を変更する（既存データがある場合は変更しないこと）。
+	 *
+	 * @param string $taxonomy タクソノミー名。
+	 */
+	return apply_filters( 'kisaragi_news_taxonomy', 'ksg_news_cat' );
 }
 
 /**
@@ -66,7 +76,15 @@ function kisaragi_post_display_terms( $post = null ) {
 	$post_type = $post_id ? get_post_type( $post_id ) : '';
 	if ( kisaragi_news_post_type() === $post_type ) {
 		$terms = get_the_terms( $post_id, kisaragi_news_taxonomy() );
-		return ( $terms && ! is_wp_error( $terms ) ) ? $terms : array();
+		$terms = ( $terms && ! is_wp_error( $terms ) ) ? $terms : array();
+		/**
+		 * 投稿の表示用カテゴリーターム一覧を変更する。
+		 *
+		 * @param array  $terms     WP_Term一覧。
+		 * @param int    $post_id   投稿ID。
+		 * @param string $post_type 投稿タイプ。
+		 */
+		return apply_filters( 'kisaragi_post_display_terms', $terms, $post_id, $post_type );
 	}
 	// カスタム投稿タイプは専用タクソノミー（階層あり・公開）のタームを優先表示する。
 	if ( $post_type && 'post' !== $post_type ) {
@@ -76,12 +94,15 @@ function kisaragi_post_display_terms( $post = null ) {
 			}
 			$terms = get_the_terms( $post_id, $tax->name );
 			if ( $terms && ! is_wp_error( $terms ) ) {
-				return $terms;
+				/** This filter is documented in inc/news.php */
+				return apply_filters( 'kisaragi_post_display_terms', $terms, $post_id, $post_type );
 			}
 		}
 	}
-	$cats = $post_id ? get_the_category( $post_id ) : array();
-	return $cats ? $cats : array();
+	$cats  = $post_id ? get_the_category( $post_id ) : array();
+	$terms = $cats ? $cats : array();
+	/** This filter is documented in inc/news.php */
+	return apply_filters( 'kisaragi_post_display_terms', $terms, $post_id, $post_type );
 }
 
 function kisaragi_register_news_type() {
@@ -89,7 +110,7 @@ function kisaragi_register_news_type() {
 		return;
 	}
 
-	register_taxonomy( kisaragi_news_taxonomy(), array( kisaragi_news_post_type() ), array(
+	$taxonomy_args = array(
 		'labels'            => array(
 			'name'          => __( 'お知らせカテゴリー', 'kisaragi' ),
 			'singular_name' => __( 'お知らせカテゴリー', 'kisaragi' ),
@@ -110,9 +131,15 @@ function kisaragi_register_news_type() {
 		'show_in_rest'      => true,
 		'query_var'         => true,
 		'rewrite'           => array( 'slug' => 'news-cat', 'with_front' => false ),
-	) );
+	);
+	/**
+	 * お知らせカテゴリー（タクソノミー）の登録引数を変更する。
+	 *
+	 * @param array $taxonomy_args register_taxonomy引数。
+	 */
+	register_taxonomy( kisaragi_news_taxonomy(), array( kisaragi_news_post_type() ), apply_filters( 'kisaragi_news_taxonomy_args', $taxonomy_args ) );
 
-	register_post_type( kisaragi_news_post_type(), array(
+	$post_type_args = array(
 		'labels'              => array(
 			'name'                  => __( 'お知らせ', 'kisaragi' ),
 			'singular_name'         => __( 'お知らせ', 'kisaragi' ),
@@ -155,7 +182,13 @@ function kisaragi_register_news_type() {
 		'has_archive'         => 'news',
 		'query_var'           => true,
 		'rewrite'             => array( 'slug' => 'news', 'with_front' => false ),
-	) );
+	);
+	/**
+	 * お知らせ投稿タイプの登録引数を変更する。
+	 *
+	 * @param array $post_type_args register_post_type引数。
+	 */
+	register_post_type( kisaragi_news_post_type(), apply_filters( 'kisaragi_news_post_type_args', $post_type_args ) );
 }
 add_action( 'init', 'kisaragi_register_news_type' );
 
