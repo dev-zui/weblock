@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       テーマ不問。料金表・口コミ・比較表・ランキング・FAQ・CTA・ボタン・アイコンボックスのオリジナルブロックを、インストールだけで追加できます。文字はブロック上で直接編集でき、色や文字サイズは右側パネルで設定できます。
  * Update URI:        https://weblock.works
- * Version:           1.2.0
+ * Version:           0.0.2
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -28,9 +28,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EPHEMERAL_BLOCKS_VERSION', '1.2.0' );
+define( 'EPHEMERAL_BLOCKS_VERSION', '0.0.2' );
 define( 'EPHEMERAL_BLOCKS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'EPHEMERAL_BLOCKS_URL', plugin_dir_url( __FILE__ ) );
+
+/*
+ * WeBlock common admin UI assets (assets/css/admin-ui.css,
+ * assets/weblock-logo.png, assets/weblock-mark.png) are bundled for
+ * consistency with the other WeBlock plugins. This plugin has no
+ * settings screen, so they are intentionally not enqueued anywhere;
+ * hook them up (wb-ui classes + black brand bar) if a screen is added.
+ */
 
 /**
  * Register the shared editor script and the front-end / editor styles.
@@ -124,4 +132,4 @@ add_filter( 'block_categories_all', 'ephemeral_blocks_block_category' );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'afiblock', __FILE__, '1.2.0', 'WeBlock Blocks' );
+weblock_update_checker_init( 'afiblock', __FILE__, EPHEMERAL_BLOCKS_VERSION, 'WeBlock Blocks' );

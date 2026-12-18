@@ -4,7 +4,7 @@ Tags: search, filter, form, block
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 0.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,5 +39,8 @@ per_page（表示件数）、title（見出し）が指定できます。
 
 == Changelog ==
 
-= 1.0.0 =
-* 初回リリース
+= 0.0.2 =
+* 管理画面にWeBlock共通UIデザインを適用（ベータ版）
+
+= 0.0.1 =
+* ベータ版

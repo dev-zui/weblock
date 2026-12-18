@@ -4,7 +4,7 @@ Tags: table of contents, toc, headings, anchor, 目次
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 0.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,6 +32,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. 任意の位置に置く場合は [weblock_toc] か目次ブロックを使ってください。
 
 == Changelog ==
+
+= 0.0.2 =
+* 管理画面をWeBlock共通UIデザイン（黒ヘッダーバー＋白カード）に刷新。ベータ版としてバージョンを0.0.2に統一。
 
 = 1.0.0 =
 * 初回リリース。

@@ -1,0 +1,32 @@
+/*
+ * WeBlock SMTP Mail — plugin-specific admin tweaks.
+ * Loaded after the shared assets/admin-ui.css (wb-ui-*), which is
+ * kept verbatim. Only the small pieces the shared sheet does not
+ * cover live here.
+ */
+
+/* admin-ui.css widths cover text/select/textarea; match them for
+   the email/password fields this plugin uses, and keep the
+   numeric fields (port, log days) compact. */
+.wbsmtp-admin .form-table input[type="email"],
+.wbsmtp-admin .form-table input[type="password"] {
+	width: min(520px, 100%);
+}
+.wbsmtp-admin .form-table input[type="number"] {
+	width: 160px;
+}
+
+/* Stacked toggle switches (mail log on/off + body on/off). */
+.wbsmtp-toggle-row + .wbsmtp-toggle-row {
+	margin-top: 12px;
+}
+
+/* Test-mail row: address field grows, button stays put.
+   (wb-ui-inline-form only flexes text inputs.) */
+.wbsmtp-test-form input[type="email"] {
+	flex: 1 1 320px;
+}
+.wbsmtp-test-form .submit {
+	margin: 0;
+	padding: 0;
+}
