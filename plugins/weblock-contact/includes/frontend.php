@@ -203,6 +203,7 @@ function weblock_contact_delete_files( $stored ) {
  * Mail sending
  * ---------------------------------------------------------------------- */
 function weblock_contact_send_mails( $form, $form_settings, $fields, $values, $stored_files ) {
+	if ( ! weblock_contact_from_configured() ) { return; }
 	$settings = weblock_contact_settings();
 	$headers  = array();
 	if ( ! empty( $settings['from_email'] ) ) {
@@ -258,6 +259,7 @@ function weblock_contact_handle_submission() {
 		return;
 	}
 	$form_id = absint( $_POST['wbc_form_id'] );
+	if ( ! weblock_contact_from_configured() ) { return; }
 	$form    = get_post( $form_id );
 	if ( ! $form || 'wbc_form' !== $form->post_type || 'publish' !== $form->post_status ) {
 		return;
@@ -367,6 +369,9 @@ function weblock_contact_shortcode( $atts ) {
 	$form    = $form_id ? get_post( $form_id ) : null;
 	if ( ! $form || 'wbc_form' !== $form->post_type || 'publish' !== $form->post_status ) {
 		return '';
+	}
+	if ( ! weblock_contact_from_configured() ) {
+		return '<div class="wbc-form wbc-form--unconfigured"><p>' . esc_html__( '現在お問い合わせフォームはご利用いただけません。しばらくしてから再度お試しください。', 'weblock-contact' ) . '</p></div>';
 	}
 	$fields        = weblock_contact_form_fields( $form_id );
 	$form_settings = weblock_contact_form_settings( $form_id );

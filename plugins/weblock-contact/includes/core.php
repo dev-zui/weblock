@@ -63,8 +63,8 @@ return array(
 
 function weblock_contact_default_settings() {
 return array(
-'from_name' => get_bloginfo( 'name'),
-'from_email' => get_option( 'admin_email'),
+'from_name' => '',
+'from_email' => '',
 'accent' => '#c80100',
 'turnstile_site_key' => '',
 'turnstile_secret' => '',
@@ -148,4 +148,10 @@ $template = str_replace( '{form_title}', $form->post_title, $template);
 $template = str_replace( '{site_name}', get_bloginfo( 'name'), $template);
 $template = str_replace( '{date}', date_i18n( 'Y年n月j日 H:i'), $template);
 return $template;
+}
+
+
+function weblock_contact_from_configured() {
+	$s = weblock_contact_settings();
+	return '' !== trim( (string) $s['from_name'] ) && is_email( $s['from_email'] );
 }
