@@ -1,0 +1,46 @@
+/*
+ * WeBlock Popup Banner — plugin-specific admin tweaks.
+ * Loaded after the shared admin-ui.css (wb-ui-* foundation).
+ * The popup screens are WordPress CPT screens (list / edit), so
+ * `wb-ui wbpopup-admin` is added to <body> and the brand bar is
+ * printed above the standard .wrap; these rules only adapt the
+ * shared UI to that structure.
+ */
+
+/* Full plugin name in the brand bar may wrap on narrow screens. */
+.wbpopup-admin .wb-ui-brand__name { white-space: normal; }
+
+/* Brand bar sits directly above the WP screen title: no double gap. */
+.wbpopup-admin .wb-ui-header { margin: 10px 0 0; }
+.wbpopup-admin .wb-ui-topbar { margin-bottom: 0; }
+
+/* White-card look for the CPT list table surroundings and metaboxes.
+   (The list table itself is styled by .wb-ui .widefat in admin-ui.css.) */
+.wbpopup-admin .postbox {
+	background: var(--wb-ui-bg);
+	border: 1px solid var(--wb-ui-border-soft);
+	border-radius: var(--wb-ui-radius);
+	box-shadow: var(--wb-ui-shadow);
+}
+.wbpopup-admin .postbox-header { border-bottom: 1px solid var(--wb-ui-border-soft); }
+.wbpopup-admin .postbox .inside { margin-top: 0; padding-top: 6px; }
+
+/* Metabox field groups: caption + control on one wrapping row. */
+.wbpopup-metabox .wbpopup-inline {
+	display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+}
+.wbpopup-metabox .wbpopup-inline + .wbpopup-inline { margin-top: 10px; }
+.wbpopup-metabox .wbpopup-inline__label {
+	font-weight: 600; color: var(--wb-ui-muted); font-size: 13px; white-space: nowrap;
+}
+.wbpopup-metabox .wbpopup-inline select,
+.wbpopup-metabox .wbpopup-inline input[type="text"] { width: auto; }
+.wbpopup-metabox .wbpopup-inline input[type="text"] { flex: 1 1 200px; }
+.wbpopup-metabox .wbpopup-inline input[type="number"] { width: 90px; }
+
+/* Colour input is not sized by the shared form-table rule. */
+.wbpopup-admin input[type="color"] {
+	width: 72px; height: 44px; padding: 4px;
+	border: 1px solid var(--wb-ui-border); border-radius: var(--wb-ui-radius-sm);
+	background: #fff; cursor: pointer;
+}

@@ -1,0 +1,56 @@
+/*
+ * WeBlock Forum — admin-only additions on top of the shared
+ * WeBlock Admin UI (admin-ui.css, wb-ui-* classes).
+ * Keep this minimal; shared design lives in admin-ui.css.
+ */
+
+/* Accent colour picker in the settings form */
+.wb-ui input[type="color"] {
+	width: 64px; height: 44px; padding: 4px;
+	border: 1px solid var(--wb-ui-border); border-radius: var(--wb-ui-radius-sm);
+	background: #fff; cursor: pointer; vertical-align: middle;
+}
+.wb-ui input[type="color"] + code { margin-left: 10px; }
+
+/* Topic field builder rows (settings page) */
+.wbf-field-row {
+	border: 1px solid var(--wb-ui-border-soft); background: var(--wb-ui-bg-soft);
+	padding: 18px 20px; margin-bottom: 14px; border-radius: var(--wb-ui-radius-sm);
+}
+.wbf-field-row .wbf-row-grid {
+	display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px;
+}
+.wbf-field-row .wbf-row-grid input[type="text"],
+.wbf-field-row .wbf-row-grid select,
+.wbf-field-row .wbf-row-grid textarea { width: 100%; }
+.wbf-field-row .wbf-row-grid label {
+	display: block; font-weight: 700; font-size: 13px; margin-bottom: 6px;
+}
+.wbf-field-row__options {
+	display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 16px 0 0;
+}
+.wbf-field-row__width { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.wbf-field-row__actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+@media (max-width: 782px) {
+	.wbf-field-row .wbf-row-grid { grid-template-columns: 1fr; }
+}
+
+/* Topic meta box (post edit screen) */
+.wbf-admin-metabox select { width: 100%; }
+.wbf-admin-metabox .wb-ui-toggle { margin: 2px 0; }
+
+/* Forum / topic list & edit screens: brand bar + card-like panels */
+.wbf-admin-screen-head .wb-ui-header { margin-bottom: 6px; }
+.wbf-admin-screen-head .wb-ui-topbar { margin-bottom: 10px; }
+body.post-type-wb_forum .wp-list-table,
+body.post-type-wb_topic .wp-list-table {
+	border: 1px solid #e7e8ea; border-radius: 14px; overflow: hidden;
+	box-shadow: 0 1px 2px rgba(16, 18, 22, .04), 0 8px 24px rgba(16, 18, 22, .05);
+}
+body.post-type-wb_forum .wp-list-table thead th,
+body.post-type-wb_topic .wp-list-table thead th { background: #f8f8f9; }
+body.post-type-wb_forum #poststuff .postbox,
+body.post-type-wb_topic #poststuff .postbox {
+	border: 1px solid #e7e8ea; border-radius: 14px;
+	box-shadow: 0 1px 2px rgba(16, 18, 22, .04), 0 8px 24px rgba(16, 18, 22, .05);
+}

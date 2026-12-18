@@ -33,7 +33,7 @@ function weblock_toc_register_settings() {
 add_action( 'admin_init', 'weblock_toc_register_settings' );
 
 /**
- * Admin assets: colour pickers on the settings screen only.
+ * Admin assets: shared WeBlock Admin UI + colour pickers (settings screen only).
  *
  * @param string $hook Current admin page hook.
  */
@@ -47,13 +47,52 @@ function weblock_toc_admin_assets( $hook ) {
 		'wp-color-picker',
 		'jQuery(function($){ $(".wbtoc-color").wpColorPicker(); });'
 	);
-	wp_add_inline_style(
-		'wp-color-picker',
-		'.wbtoc-settings h2{margin-top:32px;padding-left:12px;border-left:5px solid #c80100;}'
-		. '.wbtoc-settings .form-table th{width:220px;}'
+	wp_enqueue_style(
+		'weblock-admin-ui',
+		WEBLOCK_TOC_URL . 'assets/admin-ui.css',
+		array(),
+		WEBLOCK_TOC_VERSION
+	);
+	wp_enqueue_style(
+		'weblock-toc-admin',
+		WEBLOCK_TOC_URL . 'assets/css/admin.css',
+		array( 'weblock-admin-ui', 'wp-color-picker' ),
+		WEBLOCK_TOC_VERSION
 	);
 }
 add_action( 'admin_enqueue_scripts', 'weblock_toc_admin_assets' );
+
+/**
+ * Shared admin header: brand bar with navigation + page title.
+ *
+ * @param string $title       Page title (already translated).
+ * @param string $description Optional description under the title.
+ */
+function weblock_toc_admin_header( $title, $description = '' ) {
+	?>
+	<div class="wb-ui-header">
+		<div class="wb-ui-topbar">
+			<div class="wb-ui-brand">
+				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_TOC_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+				<span class="wb-ui-brand__sep"></span>
+				<span class="wb-ui-brand__name">WeBlock TOC</span>
+				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_TOC_VERSION ); ?></span>
+			</div>
+			<nav class="wb-ui-nav" aria-label="<?php esc_attr_e( 'WeBlock TOC', 'weblock-toc' ); ?>">
+				<a class="wb-ui-nav__link is-active" href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-toc' ) ); ?>" aria-current="page"><?php esc_html_e( '設定', 'weblock-toc' ); ?></a>
+			</nav>
+		</div>
+		<div class="wb-ui-header__row">
+			<div class="wb-ui-header__main">
+				<h1><?php echo esc_html( $title ); ?></h1>
+				<?php if ( $description ) : ?>
+					<p class="wb-ui-header__desc"><?php echo esc_html( $description ); ?></p>
+				<?php endif; ?>
+			</div>
+		</div>
+	</div>
+	<?php
+}
 
 function weblock_toc_settings_screen() {
 	if ( ! current_user_can( 'manage_options' ) ) {
@@ -61,20 +100,34 @@ function weblock_toc_settings_screen() {
 	}
 	$s = weblock_toc_settings();
 	?>
-	<div class="wrap wbtoc-settings">
-		<h1><?php esc_html_e( 'WeBlock TOC 設定', 'weblock-toc' ); ?></h1>
-		<p><?php esc_html_e( '見出しから目次を自動生成します。ショートコード [weblock_toc] とブロック「目次（WeBlock TOC）」でも任意の位置に表示できます。', 'weblock-toc' ); ?></p>
+	<div class="wrap wbtoc-settings wb-ui">
+		<?php
+		weblock_toc_admin_header(
+			__( 'WeBlock TOC 設定', 'weblock-toc' ),
+			__( '見出しから目次を自動生成します。ショートコード [weblock_toc] とブロック「目次（WeBlock TOC）」でも任意の位置に表示できます。', 'weblock-toc' )
+		);
+		settings_errors();
+		?>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'wbtoc_settings_group' ); ?>
 
-			<h2><?php esc_html_e( '表示', 'weblock-toc' ); ?></h2>
+			<nav class="wb-ui-tabs" aria-label="<?php esc_attr_e( 'WeBlock TOC 設定', 'weblock-toc' ); ?>">
+				<a href="#wbtoc-sec-display"><?php esc_html_e( '表示', 'weblock-toc' ); ?></a>
+				<a href="#wbtoc-sec-design"><?php esc_html_e( 'デザイン', 'weblock-toc' ); ?></a>
+				<a href="#wbtoc-sec-scroll"><?php esc_html_e( 'スクロール', 'weblock-toc' ); ?></a>
+			</nav>
+
+			<div class="wb-ui-card" id="wbtoc-sec-display">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title"><?php esc_html_e( '表示', 'weblock-toc' ); ?></h2>
+				</div>
 			<table class="form-table" role="presentation">
 				<tr>
 					<th><?php esc_html_e( '自動挿入', 'weblock-toc' ); ?></th>
 					<td>
-						<label>
+						<label class="wb-ui-toggle">
 							<input type="checkbox" name="wbtoc_settings[auto_insert]" value="1" <?php checked( $s['auto_insert'] ); ?>>
-							<?php esc_html_e( '最初の見出しの前に目次を自動挿入する', 'weblock-toc' ); ?>
+							<span><?php esc_html_e( '最初の見出しの前に目次を自動挿入する', 'weblock-toc' ); ?></span>
 						</label>
 						<p class="description"><?php esc_html_e( 'ショートコード／ブロックがある記事では自動挿入しません。', 'weblock-toc' ); ?></p>
 					</td>
@@ -82,25 +135,29 @@ function weblock_toc_settings_screen() {
 				<tr>
 					<th><?php esc_html_e( '対象の投稿タイプ', 'weblock-toc' ); ?></th>
 					<td>
+						<div class="wb-ui-chips">
 						<?php foreach ( weblock_toc_available_post_types() as $type ) : ?>
-							<label style="margin-right:16px;">
+							<label class="wb-ui-chip">
 								<input type="checkbox" name="wbtoc_settings[post_types][]" value="<?php echo esc_attr( $type->name ); ?>"
 									<?php checked( in_array( $type->name, (array) $s['post_types'], true ) ); ?>>
 								<?php echo esc_html( $type->labels->name ); ?>
 							</label>
 						<?php endforeach; ?>
+						</div>
 					</td>
 				</tr>
 				<tr>
 					<th><?php esc_html_e( '対象の見出しレベル', 'weblock-toc' ); ?></th>
 					<td>
+						<div class="wb-ui-chips">
 						<?php for ( $level = 2; $level <= 6; $level++ ) : ?>
-							<label style="margin-right:16px;">
+							<label class="wb-ui-chip">
 								<input type="checkbox" name="wbtoc_settings[heading_levels][]" value="<?php echo (int) $level; ?>"
 									<?php checked( in_array( $level, array_map( 'intval', (array) $s['heading_levels'] ), true ) ); ?>>
 								h<?php echo (int) $level; ?>
 							</label>
 						<?php endfor; ?>
+						</div>
 					</td>
 				</tr>
 				<tr>
@@ -119,7 +176,12 @@ function weblock_toc_settings_screen() {
 				</tr>
 			</table>
 
-			<h2><?php esc_html_e( 'デザイン', 'weblock-toc' ); ?></h2>
+			</div>
+
+			<div class="wb-ui-card" id="wbtoc-sec-design">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title"><?php esc_html_e( 'デザイン', 'weblock-toc' ); ?></h2>
+				</div>
 			<table class="form-table" role="presentation">
 				<tr>
 					<th><label for="wbtoc-title"><?php esc_html_e( 'タイトル文言', 'weblock-toc' ); ?></label></th>
@@ -128,45 +190,47 @@ function weblock_toc_settings_screen() {
 				<tr>
 					<th><?php esc_html_e( '番号表示', 'weblock-toc' ); ?></th>
 					<td>
-						<label style="margin-right:16px;">
+						<div class="wb-ui-chips">
+						<label class="wb-ui-chip">
 							<input type="radio" name="wbtoc_settings[numbering]" value="hierarchical" <?php checked( $s['numbering'], 'hierarchical' ); ?>>
 							<?php esc_html_e( '階層番号（1. 1-1.）', 'weblock-toc' ); ?>
 						</label>
-						<label style="margin-right:16px;">
+						<label class="wb-ui-chip">
 							<input type="radio" name="wbtoc_settings[numbering]" value="simple" <?php checked( $s['numbering'], 'simple' ); ?>>
 							<?php esc_html_e( '通し番号（1. 2. 3.）', 'weblock-toc' ); ?>
 						</label>
-						<label>
+						<label class="wb-ui-chip">
 							<input type="radio" name="wbtoc_settings[numbering]" value="none" <?php checked( $s['numbering'], 'none' ); ?>>
 							<?php esc_html_e( 'なし', 'weblock-toc' ); ?>
 						</label>
+						</div>
 					</td>
 				</tr>
 				<tr>
 					<th><?php esc_html_e( '開閉トグル', 'weblock-toc' ); ?></th>
 					<td>
-						<label>
+						<label class="wb-ui-toggle">
 							<input type="checkbox" name="wbtoc_settings[toggle]" value="1" <?php checked( $s['toggle'] ); ?>>
-							<?php esc_html_e( '開閉ボタンを表示する', 'weblock-toc' ); ?>
+							<span><?php esc_html_e( '開閉ボタンを表示する', 'weblock-toc' ); ?></span>
 						</label>
-						<p>
-							<label style="margin-right:16px;">
+						<div class="wb-ui-chips">
+							<label class="wb-ui-chip">
 								<input type="radio" name="wbtoc_settings[initial_state]" value="open" <?php checked( $s['initial_state'], 'open' ); ?>>
 								<?php esc_html_e( '初期状態: 開く', 'weblock-toc' ); ?>
 							</label>
-							<label>
+							<label class="wb-ui-chip">
 								<input type="radio" name="wbtoc_settings[initial_state]" value="closed" <?php checked( $s['initial_state'], 'closed' ); ?>>
 								<?php esc_html_e( '初期状態: 閉じる', 'weblock-toc' ); ?>
 							</label>
-						</p>
+						</div>
 					</td>
 				</tr>
 				<tr>
 					<th><?php esc_html_e( '枠', 'weblock-toc' ); ?></th>
 					<td>
-						<label>
+						<label class="wb-ui-toggle">
 							<input type="checkbox" name="wbtoc_settings[show_border]" value="1" <?php checked( $s['show_border'] ); ?>>
-							<?php esc_html_e( '枠線を表示する', 'weblock-toc' ); ?>
+							<span><?php esc_html_e( '枠線を表示する', 'weblock-toc' ); ?></span>
 						</label>
 					</td>
 				</tr>
@@ -192,23 +256,28 @@ function weblock_toc_settings_screen() {
 				</tr>
 			</table>
 
-			<h2><?php esc_html_e( 'スクロール', 'weblock-toc' ); ?></h2>
+			</div>
+
+			<div class="wb-ui-card" id="wbtoc-sec-scroll">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title"><?php esc_html_e( 'スクロール', 'weblock-toc' ); ?></h2>
+				</div>
 			<table class="form-table" role="presentation">
 				<tr>
 					<th><?php esc_html_e( '追従ハイライト', 'weblock-toc' ); ?></th>
 					<td>
-						<label>
+						<label class="wb-ui-toggle">
 							<input type="checkbox" name="wbtoc_settings[scroll_highlight]" value="1" <?php checked( $s['scroll_highlight'] ); ?>>
-							<?php esc_html_e( '現在位置の見出しを目次でアクティブ表示する', 'weblock-toc' ); ?>
+							<span><?php esc_html_e( '現在位置の見出しを目次でアクティブ表示する', 'weblock-toc' ); ?></span>
 						</label>
 					</td>
 				</tr>
 				<tr>
 					<th><?php esc_html_e( 'スムーズスクロール', 'weblock-toc' ); ?></th>
 					<td>
-						<label>
+						<label class="wb-ui-toggle">
 							<input type="checkbox" name="wbtoc_settings[smooth_scroll]" value="1" <?php checked( $s['smooth_scroll'] ); ?>>
-							<?php esc_html_e( '目次クリック時にスムーズにスクロールする', 'weblock-toc' ); ?>
+							<span><?php esc_html_e( '目次クリック時にスムーズにスクロールする', 'weblock-toc' ); ?></span>
 						</label>
 					</td>
 				</tr>
@@ -221,7 +290,11 @@ function weblock_toc_settings_screen() {
 				</tr>
 			</table>
 
-			<?php submit_button(); ?>
+			</div>
+
+			<div class="wb-ui-footer-actions">
+				<?php submit_button(); ?>
+			</div>
 		</form>
 	</div>
 	<?php

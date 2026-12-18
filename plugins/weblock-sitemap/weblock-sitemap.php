@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       XMLサイトマップ（インデックス＋投稿タイプ別分割）とHTMLサイトマップ（ショートコード・ブロック）を生成。除外・noindex対応、robots.txt連携付き。完全無料。
  * Update URI:        https://weblock.works
- * Version:           1.0.3
+ * Version:           0.0.2
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_SITEMAP_VERSION', '1.0.3' );
+define( 'WEBLOCK_SITEMAP_VERSION', '0.0.2' );
 define( 'WEBLOCK_SITEMAP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_SITEMAP_URL', plugin_dir_url( __FILE__ ) );
 
@@ -79,4 +79,4 @@ register_deactivation_hook( __FILE__, 'weblock_sitemap_deactivate' );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'sitemap', __FILE__, '1.0.3', 'WeBlock XML Sitemap' );
+weblock_update_checker_init( 'sitemap', __FILE__, '0.0.2', 'WeBlock XML Sitemap' );

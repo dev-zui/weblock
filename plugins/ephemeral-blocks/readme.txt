@@ -4,7 +4,7 @@ Tags: blocks, pricing table, testimonials, comparison table, ranking, faq, cta
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.1.3
+Stable tag: 0.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,6 +60,10 @@ WeBlock Blocks は、どのWordPressテーマでも使えるブロックプラ�
 完全無料で全機能を使えます。サポートはWeBlockフォーラムで受け付けています。
 
 == Changelog ==
+
+= 0.0.2 =
+* ベータ版としてバージョン番号を 0.0.2 に統一しました（機能・ブロックの保存形式に変更はありません）。
+* WeBlock共通の管理画面UIアセット（admin-ui.css・ロゴ）を同梱しました。本プラグインに設定画面はないため、表示上の変更はありません。
 
 = 1.1.0 =
 * プラグイン名を「WeBlock Blocks」に変更（ブロック名・保存形式は従来どおりで、既存コンテンツはそのまま使えます）。

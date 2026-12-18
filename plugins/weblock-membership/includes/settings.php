@@ -108,6 +108,35 @@ function weblock_membership_sanitize_settings( $input ) {
 	);
 }
 
+/**
+ * Shared admin header: brand bar + page title (WeBlock Admin UI).
+ *
+ * @param string $title       Page title (already translated).
+ * @param string $description Optional description under the title (HTML allowed).
+ */
+function weblock_membership_admin_header( $title, $description = '' ) {
+	?>
+	<div class="wb-ui-header">
+		<div class="wb-ui-topbar">
+			<div class="wb-ui-brand">
+				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_MEMBERSHIP_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+				<span class="wb-ui-brand__sep"></span>
+				<span class="wb-ui-brand__name">WeBlock Membership</span>
+				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_MEMBERSHIP_VERSION ); ?></span>
+			</div>
+		</div>
+		<div class="wb-ui-header__row">
+			<div class="wb-ui-header__main">
+				<h1><?php echo esc_html( $title ); ?></h1>
+				<?php if ( $description ) : ?>
+					<p class="wb-ui-header__desc"><?php echo wp_kses_post( $description ); ?></p>
+				<?php endif; ?>
+			</div>
+		</div>
+	</div>
+	<?php
+}
+
 function weblock_membership_settings_screen() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
@@ -116,24 +145,31 @@ function weblock_membership_settings_screen() {
 	$roles    = get_editable_roles();
 	unset( $roles['administrator'] );
 	?>
-	<div class="wrap">
-		<h1><?php esc_html_e( 'WeBlock Membership', 'weblock-membership' ); ?></h1>
-		<p>
-			<?php esc_html_e( 'ショートコード:', 'weblock-membership' ); ?>
-			<code>[weblock_login]</code>
-			<code>[weblock_register]</code>
-			<code>[weblock_mypage]</code>
-			<code>[weblock_member_only]…[/weblock_member_only]</code>
-		</p>
+	<div class="wrap wb-ui">
+		<?php
+		weblock_membership_admin_header(
+			__( 'メンバーシップ設定', 'weblock-membership' ),
+			esc_html__( 'ショートコード:', 'weblock-membership' )
+			. ' <code>[weblock_login]</code> <code>[weblock_register]</code> <code>[weblock_mypage]</code> <code>[weblock_member_only]…[/weblock_member_only]</code>'
+		);
+		?>
+		<nav class="wb-ui-tabs">
+			<a href="#wbm-sec-basic"><?php esc_html_e( '基本設定', 'weblock-membership' ); ?></a>
+			<a href="#wbm-sec-mypage"><?php esc_html_e( 'マイページ設定', 'weblock-membership' ); ?></a>
+		</nav>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'wbm_settings_group' ); ?>
+			<div class="wb-ui-card" id="wbm-sec-basic">
+			<div class="wb-ui-card__head">
+				<h2 class="wb-ui-card__title"><?php esc_html_e( '基本設定', 'weblock-membership' ); ?></h2>
+			</div>
 			<table class="form-table" role="presentation">
 				<tr>
 					<th scope="row"><?php esc_html_e( '会員登録の受付', 'weblock-membership' ); ?></th>
 					<td>
-						<label>
+						<label class="wb-ui-toggle">
 							<input type="checkbox" name="wbm_settings[registration_open]" value="1" <?php checked( $settings['registration_open'] ); ?>>
-							<?php esc_html_e( '新規会員登録を受け付ける', 'weblock-membership' ); ?>
+							<span><?php esc_html_e( '新規会員登録を受け付ける', 'weblock-membership' ); ?></span>
 						</label>
 					</td>
 				</tr>
@@ -152,9 +188,9 @@ function weblock_membership_settings_screen() {
 				<tr>
 					<th scope="row"><?php esc_html_e( 'メール認証', 'weblock-membership' ); ?></th>
 					<td>
-						<label>
+						<label class="wb-ui-toggle">
 							<input type="checkbox" name="wbm_settings[email_verification]" value="1" <?php checked( $settings['email_verification'] ); ?>>
-							<?php esc_html_e( '登録時に認証メールを送り、リンクをクリックするまでログイン不可にする', 'weblock-membership' ); ?>
+							<span><?php esc_html_e( '登録時に認証メールを送り、リンクをクリックするまでログイン不可にする', 'weblock-membership' ); ?></span>
 						</label>
 					</td>
 				</tr>
@@ -171,7 +207,7 @@ function weblock_membership_settings_screen() {
 				<tr>
 					<th scope="row"><label for="wbm-password-reset-url"><?php esc_html_e( 'パスワード再設定ページ', 'weblock-membership' ); ?></label></th>
 					<td>
-						<input type="text" id="wbm-password-reset-url" class="regular-text" style="font-size:16px"
+						<input type="text" id="wbm-password-reset-url" class="regular-text"
 							name="wbm_settings[password_reset_url]"
 							value="<?php echo esc_attr( $settings['password_reset_url'] ); ?>"
 							placeholder="/password-reset/">
@@ -188,38 +224,42 @@ function weblock_membership_settings_screen() {
 				<tr>
 					<th scope="row"><?php esc_html_e( '管理画面の制限', 'weblock-membership' ); ?></th>
 					<td>
-						<label>
+						<label class="wb-ui-toggle">
 							<input type="checkbox" name="wbm_settings[restrict_admin]" value="1" <?php checked( $settings['restrict_admin'] ); ?>>
-							<?php esc_html_e( '購読者を管理画面に入れずマイページへ戻し、管理バーを非表示にする', 'weblock-membership' ); ?>
+							<span><?php esc_html_e( '購読者を管理画面に入れずマイページへ戻し、管理バーを非表示にする', 'weblock-membership' ); ?></span>
 						</label>
 					</td>
 				</tr>
 			</table>
-			<h2>マイページ設定</h2>
+			</div>
+			<div class="wb-ui-card" id="wbm-sec-mypage">
+			<div class="wb-ui-card__head">
+				<h2 class="wb-ui-card__title">マイページ設定</h2>
+			</div>
 			<table class="form-table" role="presentation">
 				<tr>
 					<th scope="row">2段階認証</th>
-					<td>
-						<label><input type="checkbox" name="wbm_settings[show_2fa]" value="1" <?php checked( $settings['show_2fa'] ); ?>> マイページに2段階認証のオン/オフ項目を表示する</label><br>
-						<label><input type="checkbox" name="wbm_settings[force_2fa]" value="1" <?php checked( $settings['force_2fa'] ); ?>> <strong>2段階認証を全会員に強制する</strong>（ログイン時にメール確認コードが必須になります）</label>
+					<td class="wbm-toggle-stack">
+						<label class="wb-ui-toggle"><input type="checkbox" name="wbm_settings[show_2fa]" value="1" <?php checked( $settings['show_2fa'] ); ?>> <span>マイページに2段階認証のオン/オフ項目を表示する</span></label>
+						<label class="wb-ui-toggle"><input type="checkbox" name="wbm_settings[force_2fa]" value="1" <?php checked( $settings['force_2fa'] ); ?>> <span><strong>2段階認証を全会員に強制する</strong>（ログイン時にメール確認コードが必須になります）</span></label>
 					</td>
 				</tr>
 				<tr>
 					<th scope="row">メルマガ</th>
-					<td>
-						<label><input type="checkbox" name="wbm_settings[show_newsletter]" value="1" <?php checked( $settings['show_newsletter'] ); ?>> マイページにメルマガのオン/オフ項目を表示する</label><br>
-						<label>表示名 <input type="text" name="wbm_settings[newsletter_label]" value="<?php echo esc_attr( $settings['newsletter_label'] ); ?>" style="font-size:16px" placeholder="例: WeBlockからのお知らせ"></label>
+					<td class="wbm-toggle-stack">
+						<label class="wb-ui-toggle"><input type="checkbox" name="wbm_settings[show_newsletter]" value="1" <?php checked( $settings['show_newsletter'] ); ?>> <span>マイページにメルマガのオン/オフ項目を表示する</span></label>
+						<label class="wbm-inline-label">表示名 <input type="text" name="wbm_settings[newsletter_label]" value="<?php echo esc_attr( $settings['newsletter_label'] ); ?>" placeholder="例: WeBlockからのお知らせ"></label>
 					</td>
 				</tr>
 				<tr>
 					<th scope="row">表示項目と順番</th>
 					<td>
-						<table class="widefat striped wbm-sortable-fields" style="max-width:640px">
+						<table class="widefat striped wbm-sortable-fields">
 							<thead><tr><th style="width:36px"></th><th>項目</th><th style="width:80px">表示</th></tr></thead>
 							<tbody>
 							<?php foreach ( wbm_mypage_fields() as $key => $conf ) : ?>
-								<tr draggable="true" style="cursor:grab">
-									<td style="text-align:center;color:#999;font-size:18px" title="ドラッグで並び替え">⠿</td>
+								<tr draggable="true">
+									<td class="wbm-drag-handle" title="ドラッグで並び替え">⠿</td>
 									<td><?php echo esc_html( wbm_mypage_field_defs()[ $key ] ); ?></td>
 									<td><input type="checkbox" name="wbm_settings[mypage_fields][<?php echo esc_attr( $key ); ?>][show]" value="1" <?php checked( $conf['show'] ); ?>><input type="hidden" class="wbm-field-order" name="wbm_settings[mypage_fields][<?php echo esc_attr( $key ); ?>][order]" value="<?php echo esc_attr( $conf['order'] ); ?>"></td>
 								</tr>
@@ -238,7 +278,10 @@ function weblock_membership_settings_screen() {
 					</td>
 				</tr>
 			</table>
-			<?php submit_button(); ?>
+			</div>
+			<div class="wb-ui-footer-actions">
+				<?php submit_button( null, 'primary', 'submit', false ); ?>
+			</div>
 		</form>
 	</div>
 	<?php

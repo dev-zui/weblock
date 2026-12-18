@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Rich Table
  * Description:       表（テーブル）ブロック。罫線・背景・見出し・スマホ表示を設定でき、入力した表を棒・折れ線・円など13種類のグラフに変換できます。完全無料。
- * Version:           1.0.6
+ * Version:           0.0.2
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/rich-table/
@@ -14,7 +14,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WEBLOCK_RICH_TABLE_VERSION', '1.0.6' );
+define( 'WEBLOCK_RICH_TABLE_VERSION', '0.0.2' );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
 weblock_rich_table_update_checker_init( 'rich-table', __FILE__, WEBLOCK_RICH_TABLE_VERSION, 'WeBlock Rich Table' );
 
@@ -223,6 +223,56 @@ add_action( 'admin_init', function () {
 		return $out;
 	} );
 } );
+add_action( 'admin_enqueue_scripts', function ( $hook ) {
+	if ( false === strpos( (string) $hook, 'weblock-rich-table' ) ) {
+		return;
+	}
+	wp_enqueue_style(
+		'weblock-admin-ui',
+		plugins_url( 'assets/admin-ui.css', __FILE__ ),
+		array(),
+		WEBLOCK_RICH_TABLE_VERSION
+	);
+	wp_enqueue_style(
+		'weblock-rich-table-admin',
+		plugins_url( 'assets/css/admin.css', __FILE__ ),
+		array( 'weblock-admin-ui' ),
+		WEBLOCK_RICH_TABLE_VERSION
+	);
+} );
+
+/**
+ * Shared admin header: brand bar with navigation + page title.
+ *
+ * @param string $title       Page title.
+ * @param string $description Optional description under the title.
+ */
+function wbrt_admin_header( $title, $description = '' ) {
+	?>
+	<div class="wb-ui-header">
+		<div class="wb-ui-topbar">
+			<div class="wb-ui-brand">
+				<img class="wb-ui-brand__logo" src="<?php echo esc_url( plugins_url( 'assets/weblock-logo.png', __FILE__ ) ); ?>" alt="WeBlock">
+				<span class="wb-ui-brand__sep"></span>
+				<span class="wb-ui-brand__name">WeBlock Rich Table</span>
+				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_RICH_TABLE_VERSION ); ?></span>
+			</div>
+			<nav class="wb-ui-nav" aria-label="WeBlock Rich Table">
+				<a class="wb-ui-nav__link is-active" href="<?php echo esc_url( admin_url( 'options-general.php?page=weblock-rich-table' ) ); ?>" aria-current="page">設定</a>
+			</nav>
+		</div>
+		<div class="wb-ui-header__row">
+			<div class="wb-ui-header__main">
+				<h1><?php echo esc_html( $title ); ?></h1>
+				<?php if ( $description ) : ?>
+					<p class="wb-ui-header__desc"><?php echo esc_html( $description ); ?></p>
+				<?php endif; ?>
+			</div>
+		</div>
+	</div>
+	<?php
+}
+
 function wbrt_settings_page() {
 	$colors = wbrt_symbol_colors();
 	$labels = array(
@@ -234,24 +284,34 @@ function wbrt_settings_page() {
 		'check'         => '✓ チェックの色',
 	);
 	?>
-	<div class="wrap">
-		<h1>WeBlock Rich Table 設定</h1>
-		<p>セルの ◎○×△★✓ アイコンの色を設定できます。</p>
+	<div class="wrap wb-ui">
+		<?php wbrt_admin_header( '設定', 'セルの ◎○×△★✓ アイコンの色を設定できます。' ); ?>
+		<?php settings_errors(); ?>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'wbrt_settings_group' ); ?>
+			<div class="wb-ui-card">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title">アイコンの色</h2>
+					<p class="wb-ui-card__desc">表のセルに ◎○×△★✓ だけを入力すると、ここで設定した色のアイコンで表示されます。</p>
+				</div>
 			<table class="form-table">
 				<?php foreach ( $labels as $key => $label ) : ?>
 				<tr>
 					<th><?php echo esc_html( $label ); ?></th>
 					<td>
-						<?php echo wbrt_symbol_icon( array_search( $key, array( '◎' => 'double_circle', '○' => 'circle', '△' => 'triangle', '×' => 'cross', '★' => 'star', '✓' => 'check' ), true ) ); // phpcs:ignore ?>
-						<input type="color" name="wbrt_settings[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $colors[ $key ] ); ?>" style="font-size:16px;vertical-align:middle">
-						<input type="text" value="<?php echo esc_attr( $colors[ $key ] ); ?>" readonly style="font-size:16px;width:90px">
+						<span class="wbrt-color-field">
+							<?php echo wbrt_symbol_icon( array_search( $key, array( '◎' => 'double_circle', '○' => 'circle', '△' => 'triangle', '×' => 'cross', '★' => 'star', '✓' => 'check' ), true ) ); // phpcs:ignore ?>
+							<input type="color" class="wbrt-color-input" name="wbrt_settings[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $colors[ $key ] ); ?>">
+							<input type="text" class="wbrt-color-hex" value="<?php echo esc_attr( $colors[ $key ] ); ?>" readonly>
+						</span>
 					</td>
 				</tr>
 				<?php endforeach; ?>
 			</table>
-			<?php submit_button(); ?>
+			</div>
+			<div class="wb-ui-footer-actions">
+				<?php submit_button(); ?>
+			</div>
 		</form>
 	</div>
 	<?php

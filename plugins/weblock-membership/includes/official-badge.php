@@ -56,9 +56,9 @@ function weblock_membership_official_field( $user ) {
 		<tr>
 			<th><?php esc_html_e( '公式マーク', 'weblock-membership' ); ?></th>
 			<td>
-				<label>
+				<label class="wb-ui-toggle">
 					<input type="checkbox" name="wbm_official" value="1" <?php checked( weblock_membership_is_official( $user->ID ) ); ?>>
-					<?php esc_html_e( '公式マークを付与する（管理者のみ設定できます）', 'weblock-membership' ); ?>
+					<span><?php esc_html_e( '公式マークを付与する（管理者のみ設定できます）', 'weblock-membership' ); ?></span>
 				</label>
 				<p class="description"><?php esc_html_e( 'フォーラムの投稿者名やマイページに公式マークが表示されます。', 'weblock-membership' ); ?></p>
 			</td>

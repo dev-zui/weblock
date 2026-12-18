@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       シンプルで軽いフォーラムプラグイン。不具合報告・質問・要望などのコミュニティを、インストールだけでサイトに追加できます。
  * Update URI:        https://weblock.works
- * Version:           1.0.13
+ * Version:           0.0.2
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_FORUM_VERSION', '1.0.13' );
+define( 'WEBLOCK_FORUM_VERSION', '0.0.2' );
 define( 'WEBLOCK_FORUM_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_FORUM_URL', plugin_dir_url( __FILE__ ) );
 define( 'WEBLOCK_FORUM_OPTION', 'weblock_forum_settings' );
@@ -827,6 +827,94 @@ function weblock_forum_guest_name_field() {
 /* -------------------------------------------------------------------------
  * Admin: settings + topic meta box
  * ---------------------------------------------------------------------- */
+
+/**
+ * Admin assets: shared WeBlock Admin UI + Forum-specific additions.
+ * Loaded only on the settings page and the forum/topic screens.
+ *
+ * @param string $hook Current admin page hook.
+ */
+function weblock_forum_admin_assets( $hook ) {
+	$screen   = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	$is_ours  = false !== strpos( (string) $hook, 'weblock-forum-settings' )
+		|| ( $screen && in_array( $screen->post_type, array( 'wb_forum', 'wb_topic' ), true ) );
+	if ( ! $is_ours ) {
+		return;
+	}
+	wp_enqueue_style(
+		'weblock-admin-ui',
+		WEBLOCK_FORUM_URL . 'assets/css/admin-ui.css',
+		array(),
+		WEBLOCK_FORUM_VERSION
+	);
+	wp_enqueue_style(
+		'weblock-forum-admin',
+		WEBLOCK_FORUM_URL . 'assets/css/admin.css',
+		array( 'weblock-admin-ui' ),
+		WEBLOCK_FORUM_VERSION
+	);
+}
+add_action( 'admin_enqueue_scripts', 'weblock_forum_admin_assets' );
+
+/**
+ * Shared admin header: brand bar with navigation + page title.
+ *
+ * @param string $active      Active nav key: forums|topics|settings.
+ * @param string $title       Page title; empty renders the brand bar only
+ *                            (forum/topic list & edit screens keep the
+ *                            WordPress title below the bar).
+ * @param string $description Optional description under the title.
+ */
+function weblock_forum_admin_header( $active, $title = '', $description = '' ) {
+	$nav = array(
+		'forums'   => array( __( 'フォーラム', 'weblock-forum' ), 'edit.php?post_type=wb_forum' ),
+		'topics'   => array( __( 'トピック', 'weblock-forum' ), 'edit.php?post_type=wb_topic' ),
+		'settings' => array( __( '設定', 'weblock-forum' ), 'admin.php?page=weblock-forum-settings' ),
+	);
+	?>
+	<div class="wb-ui-header">
+		<div class="wb-ui-topbar">
+			<div class="wb-ui-brand">
+				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_FORUM_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+				<span class="wb-ui-brand__sep"></span>
+				<span class="wb-ui-brand__name">WeBlock Forum</span>
+				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_FORUM_VERSION ); ?></span>
+			</div>
+			<nav class="wb-ui-nav" aria-label="<?php esc_attr_e( 'フォーラム', 'weblock-forum' ); ?>">
+				<?php foreach ( $nav as $key => $item ) : ?>
+					<a class="wb-ui-nav__link<?php echo $key === $active ? ' is-active' : ''; ?>" href="<?php echo esc_url( admin_url( $item[1] ) ); ?>"<?php echo $key === $active ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $item[0] ); ?></a>
+				<?php endforeach; ?>
+			</nav>
+		</div>
+		<?php if ( $title ) : ?>
+			<div class="wb-ui-header__row">
+				<div class="wb-ui-header__main">
+					<h1><?php echo esc_html( $title ); ?></h1>
+					<?php if ( $description ) : ?>
+						<p class="wb-ui-header__desc"><?php echo esc_html( $description ); ?></p>
+					<?php endif; ?>
+				</div>
+			</div>
+		<?php endif; ?>
+	</div>
+	<?php
+}
+
+/**
+ * Brand bar on the forum/topic list & edit screens
+ * (the settings page renders its own header with a title).
+ */
+function weblock_forum_admin_screen_header() {
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( ! $screen || ! in_array( $screen->post_type, array( 'wb_forum', 'wb_topic' ), true ) ) {
+		return;
+	}
+	echo '<div class="wb-ui wbf-admin-screen-head">';
+	weblock_forum_admin_header( 'wb_topic' === $screen->post_type ? 'topics' : 'forums' );
+	echo '</div>';
+}
+add_action( 'all_admin_notices', 'weblock_forum_admin_screen_header' );
+
 function weblock_forum_admin_menu() {
 	add_submenu_page(
 		'edit.php?post_type=wb_forum',
@@ -871,63 +959,82 @@ function weblock_forum_settings_page() {
 	}
 	$settings = weblock_forum_settings();
 	?>
-	<div class="wrap">
-		<h1><?php esc_html_e( 'フォーラム設定', 'weblock-forum' ); ?></h1>
+	<div class="wrap wb-ui">
+		<?php
+		weblock_forum_admin_header(
+			'settings',
+			__( 'フォーラム設定', 'weblock-forum' ),
+			__( 'ゲスト投稿・返信通知・表示件数・アクセントカラーと、トピック作成フォームの入力項目を設定できます。', 'weblock-forum' )
+		);
+		settings_errors();
+		?>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'weblock_forum' ); ?>
-			<table class="form-table" role="presentation">
-				<tr>
-					<th scope="row"><?php esc_html_e( 'ゲスト投稿', 'weblock-forum' ); ?></th>
-					<td>
-						<label>
-							<input type="checkbox" name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[guest_posting]" value="1" <?php checked( $settings['guest_posting'] ); ?>>
-							<?php esc_html_e( 'ログインしていない訪問者の投稿を許可する（承認後に表示されます）', 'weblock-forum' ); ?>
-						</label>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( '返信メール通知', 'weblock-forum' ); ?></th>
-					<td>
-						<label>
-							<input type="checkbox" name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[notify_reply]" value="1" <?php checked( $settings['notify_reply'] ); ?>>
-							<?php esc_html_e( 'トピックに返信が付いたら作成者へメールで知らせる', 'weblock-forum' ); ?>
-						</label>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><label for="wbf-per-page"><?php esc_html_e( '1ページのトピック数', 'weblock-forum' ); ?></label></th>
-					<td>
-						<input type="number" id="wbf-per-page" min="1" max="100"
-							name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[per_page]"
-							value="<?php echo esc_attr( $settings['per_page'] ); ?>">
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><label for="wbf-accent"><?php esc_html_e( 'アクセントカラー', 'weblock-forum' ); ?></label></th>
-					<td>
-						<input type="color" id="wbf-accent"
-							name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[accent_color]"
-							value="<?php echo esc_attr( $settings['accent_color'] ); ?>">
-						<code><?php echo esc_html( $settings['accent_color'] ); ?></code>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><label for="wbf-login-url"><?php esc_html_e( 'ログインボタンの遷移先', 'weblock-forum' ); ?></label></th>
-					<td><input type="text" id="wbf-login-url" class="regular-text" style="font-size:16px" name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[login_url]" value="<?php echo esc_attr( $settings['login_url'] ); ?>" placeholder="/login/"><p class="description"><?php esc_html_e( 'パーマリンク（例: /login/）またはURLを指定できます。空欄の場合は /login/ になります。', 'weblock-forum' ); ?></p></td>
-				</tr>
-				<tr>
-					<th scope="row"><label for="wbf-register-url"><?php esc_html_e( '会員登録ボタンの遷移先', 'weblock-forum' ); ?></label></th>
-					<td><input type="text" id="wbf-register-url" class="regular-text" style="font-size:16px" name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[register_url]" value="<?php echo esc_attr( $settings['register_url'] ); ?>" placeholder="/register/"><p class="description"><?php esc_html_e( 'パーマリンク（例: /register/）またはURLを指定できます。空欄の場合は /register/ になります。', 'weblock-forum' ); ?></p></td>
-				</tr>
-			</table>
+			<div class="wb-ui-card">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title"><?php esc_html_e( '基本設定', 'weblock-forum' ); ?></h2>
+				</div>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><?php esc_html_e( 'ゲスト投稿', 'weblock-forum' ); ?><p class="wb-ui-desc-text"><?php esc_html_e( 'ログインしていない訪問者の投稿は、承認後に表示されます。', 'weblock-forum' ); ?></p></th>
+						<td>
+							<label class="wb-ui-toggle">
+								<input type="checkbox" name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[guest_posting]" value="1" <?php checked( $settings['guest_posting'] ); ?>>
+								<span><?php esc_html_e( 'ログインしていない訪問者の投稿を許可する（承認後に表示されます）', 'weblock-forum' ); ?></span>
+							</label>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( '返信メール通知', 'weblock-forum' ); ?><p class="wb-ui-desc-text"><?php esc_html_e( 'トピック作成者へメールで知らせます。', 'weblock-forum' ); ?></p></th>
+						<td>
+							<label class="wb-ui-toggle">
+								<input type="checkbox" name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[notify_reply]" value="1" <?php checked( $settings['notify_reply'] ); ?>>
+								<span><?php esc_html_e( 'トピックに返信が付いたら作成者へメールで知らせる', 'weblock-forum' ); ?></span>
+							</label>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="wbf-per-page"><?php esc_html_e( '1ページのトピック数', 'weblock-forum' ); ?></label></th>
+						<td>
+							<input type="number" id="wbf-per-page" min="1" max="100"
+								name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[per_page]"
+								value="<?php echo esc_attr( $settings['per_page'] ); ?>">
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="wbf-accent"><?php esc_html_e( 'アクセントカラー', 'weblock-forum' ); ?></label></th>
+						<td>
+							<input type="color" id="wbf-accent"
+								name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[accent_color]"
+								value="<?php echo esc_attr( $settings['accent_color'] ); ?>">
+							<code><?php echo esc_html( $settings['accent_color'] ); ?></code>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="wbf-login-url"><?php esc_html_e( 'ログインボタンの遷移先', 'weblock-forum' ); ?></label></th>
+						<td><input type="text" id="wbf-login-url" name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[login_url]" value="<?php echo esc_attr( $settings['login_url'] ); ?>" placeholder="/login/"><p class="description"><?php esc_html_e( 'パーマリンク（例: /login/）またはURLを指定できます。空欄の場合は /login/ になります。', 'weblock-forum' ); ?></p></td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="wbf-register-url"><?php esc_html_e( '会員登録ボタンの遷移先', 'weblock-forum' ); ?></label></th>
+						<td><input type="text" id="wbf-register-url" name="<?php echo esc_attr( WEBLOCK_FORUM_OPTION ); ?>[register_url]" value="<?php echo esc_attr( $settings['register_url'] ); ?>" placeholder="/register/"><p class="description"><?php esc_html_e( 'パーマリンク（例: /register/）またはURLを指定できます。空欄の場合は /register/ になります。', 'weblock-forum' ); ?></p></td>
+					</tr>
+				</table>
+			</div>
 			<?php weblock_forum_fields_builder_html(); ?>
-			<?php submit_button(); ?>
+			<div class="wb-ui-footer-actions">
+				<?php submit_button( __( '変更を保存', 'weblock-forum' ), 'primary', 'submit', false ); ?>
+			</div>
 		</form>
-		<p>
-			<?php esc_html_e( 'フォーラム一覧:', 'weblock-forum' ); ?>
-			<a href="<?php echo esc_url( weblock_forum_url() ); ?>" target="_blank" rel="noopener"><?php echo esc_html( weblock_forum_url() ); ?></a>
-			／ <?php esc_html_e( 'ショートコード:', 'weblock-forum' ); ?> <code>[weblock_forum]</code>
-		</p>
+		<div class="wb-ui-card">
+			<div class="wb-ui-card__head">
+				<h2 class="wb-ui-card__title"><?php esc_html_e( 'フォーラムのURL・ショートコード', 'weblock-forum' ); ?></h2>
+			</div>
+			<p>
+				<?php esc_html_e( 'フォーラム一覧:', 'weblock-forum' ); ?>
+				<a href="<?php echo esc_url( weblock_forum_url() ); ?>" target="_blank" rel="noopener"><?php echo esc_html( weblock_forum_url() ); ?></a>
+				／ <?php esc_html_e( 'ショートコード:', 'weblock-forum' ); ?> <code>[weblock_forum]</code>
+			</p>
+		</div>
 	</div>
 	<?php
 }
@@ -956,9 +1063,10 @@ function weblock_forum_topic_meta_box_html( $post ) {
 	) );
 	$forum_id = (int) get_post_meta( $post->ID, '_wbf_forum_id', true );
 	?>
+	<div class="wb-ui wbf-admin-metabox">
 	<p>
 		<label for="wbf-forum-id"><?php esc_html_e( '所属フォーラム', 'weblock-forum' ); ?></label><br>
-		<select id="wbf-forum-id" name="wbf_forum_id" style="width:100%">
+		<select id="wbf-forum-id" name="wbf_forum_id">
 			<option value="0"><?php esc_html_e( '— 選択してください —', 'weblock-forum' ); ?></option>
 			<?php foreach ( $forums as $forum ) : ?>
 				<option value="<?php echo esc_attr( $forum->ID ); ?>" <?php selected( $forum_id, $forum->ID ); ?>>
@@ -976,17 +1084,17 @@ function weblock_forum_topic_meta_box_html( $post ) {
 	foreach ( $flags as $key => $label ) :
 		?>
 		<p>
-			<label>
+			<label class="wb-ui-toggle">
 				<input type="checkbox" name="<?php echo esc_attr( $key ); ?>" value="1"
 					<?php checked( get_post_meta( $post->ID, $key, true ) ); ?>>
-				<?php echo esc_html( $label ); ?>
+				<span><?php echo esc_html( $label ); ?></span>
 			</label>
 		</p>
 	<?php endforeach; ?>
 	<p>
-		<?php esc_html_e( '閲覧数:', 'weblock-forum' ); ?>
-		<?php echo esc_html( number_format_i18n( (int) get_post_meta( $post->ID, '_wbf_views', true ) ) ); ?>
+		<span class="wb-ui-badge"><?php esc_html_e( '閲覧数:', 'weblock-forum' ); ?> <?php echo esc_html( number_format_i18n( (int) get_post_meta( $post->ID, '_wbf_views', true ) ) ); ?></span>
 	</p>
+	</div>
 	<?php
 }
 
@@ -1012,4 +1120,4 @@ add_action( 'save_post', 'weblock_forum_save_topic_meta', 10, 2 );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'forum', __FILE__, '1.0.13', 'WeBlock Forum' );
+weblock_update_checker_init( 'forum', __FILE__, '0.0.2', 'WeBlock Forum' );

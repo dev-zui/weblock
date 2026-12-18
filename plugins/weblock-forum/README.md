@@ -2,7 +2,7 @@
 
 シンプルで軽いWordPressフォーラムプラグイン。WeBlockのプロダクトとして提供し、weblock.worksでも実際に使います。
 
-- Version: 1.0.0
+- Version: 0.0.2
 - Requires: WordPress 6.0+, PHP 7.4+
 - License: GPL-2.0-or-later
 

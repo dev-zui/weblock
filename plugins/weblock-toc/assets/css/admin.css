@@ -1,0 +1,25 @@
+/*
+ * WeBlock TOC — settings screen tweaks on top of the shared
+ * WeBlock Admin UI (assets/admin-ui.css, wb-ui-* classes).
+ * Keep this file minimal; the shared design lives in admin-ui.css.
+ */
+
+/* Number inputs (WP .small-text is 50px, too narrow for the
+   shared 16px input padding). */
+.wbtoc-settings .form-table input.small-text {
+	width: 96px;
+}
+
+/* Colour picker: keep the hex field compact instead of the
+   shared form-table text-input width. */
+.wbtoc-settings .wp-picker-container input[type="text"].wbtoc-color {
+	width: 110px;
+}
+.wbtoc-settings .wp-picker-container .wp-color-result {
+	margin: 0 8px 0 0;
+}
+
+/* Chips directly under a toggle (initial-state radios). */
+.wbtoc-settings td .wb-ui-toggle + .wb-ui-chips {
+	margin-top: 10px;
+}

@@ -184,8 +184,11 @@ function weblock_forum_fields_builder_html() {
 	$fields = weblock_forum_topic_fields();
 	$types  = weblock_forum_field_types();
 	?>
-	<h2>トピック入力項目</h2>
-	<p>トピック作成フォームに追加する入力項目を設定できます。選択肢は1行に1つ入力してください。取得元に投稿タイプ（例: wb_plugin）を指定すると、その投稿タイトルが選択肢になります。</p>
+	<div class="wb-ui-card">
+	<div class="wb-ui-card__head">
+		<h2 class="wb-ui-card__title">トピック入力項目</h2>
+		<p class="wb-ui-card__desc">トピック作成フォームに追加する入力項目を設定できます。選択肢は1行に1つ入力してください。取得元に投稿タイプ（例: wb_plugin）を指定すると、その投稿タイトルが選択肢になります。</p>
+	</div>
 	<div id="wbf-fields-builder">
 		<?php
 		$rows = $fields ? $fields : array();
@@ -194,7 +197,8 @@ function weblock_forum_fields_builder_html() {
 		endforeach;
 		?>
 	</div>
-	<p><button type="button" class="button" id="wbf-add-field">＋ 項目を追加</button></p>
+	<p><button type="button" class="wb-ui-btn wb-ui-btn--primary" id="wbf-add-field">＋ 項目を追加</button></p>
+	</div>
 	<template id="wbf-field-template">
 		<?php weblock_forum_field_row_html( '__INDEX__', array(), $types ); ?>
 	</template>
@@ -222,12 +226,6 @@ function weblock_forum_fields_builder_html() {
 		});
 	})();
 	</script>
-	<style>
-	.wbf-field-row{border:1px solid #dcdcde;background:#fff;padding:14px;margin-bottom:12px;border-radius:8px}
-	.wbf-field-row input[type=text],.wbf-field-row select,.wbf-field-row textarea{font-size:16px}
-	.wbf-field-row .wbf-row-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-	.wbf-field-row label{display:block;font-weight:600;margin-bottom:4px}
-	</style>
 	<?php
 }
 
@@ -242,11 +240,11 @@ function weblock_forum_field_row_html( $i, $field, $types ) {
 		<div class="wbf-row-grid">
 			<div>
 				<label>項目名</label>
-				<input type="text" name="<?php echo esc_attr( $base ); ?>[label]" value="<?php echo esc_attr( $field['label'] ); ?>" style="width:100%">
+				<input type="text" name="<?php echo esc_attr( $base ); ?>[label]" value="<?php echo esc_attr( $field['label'] ); ?>">
 			</div>
 			<div>
 				<label>種類</label>
-				<select name="<?php echo esc_attr( $base ); ?>[type]" style="width:100%">
+				<select name="<?php echo esc_attr( $base ); ?>[type]">
 					<?php foreach ( $types as $value => $label ) : ?>
 						<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $field['type'], $value ); ?>><?php echo esc_html( $label ); ?></option>
 					<?php endforeach; ?>
@@ -254,35 +252,35 @@ function weblock_forum_field_row_html( $i, $field, $types ) {
 			</div>
 			<div>
 				<label>プレースホルダー</label>
-				<input type="text" name="<?php echo esc_attr( $base ); ?>[placeholder]" value="<?php echo esc_attr( $field['placeholder'] ); ?>" style="width:100%">
+				<input type="text" name="<?php echo esc_attr( $base ); ?>[placeholder]" value="<?php echo esc_attr( $field['placeholder'] ); ?>">
 			</div>
 			<div>
 				<label>説明文</label>
-				<input type="text" name="<?php echo esc_attr( $base ); ?>[help]" value="<?php echo esc_attr( $field['help'] ); ?>" style="width:100%">
+				<input type="text" name="<?php echo esc_attr( $base ); ?>[help]" value="<?php echo esc_attr( $field['help'] ); ?>">
 			</div>
 			<div>
 				<label>選択肢（1行に1つ）</label>
-				<textarea name="<?php echo esc_attr( $base ); ?>[options]" rows="3" style="width:100%"><?php echo esc_textarea( $field['options'] ); ?></textarea>
+				<textarea name="<?php echo esc_attr( $base ); ?>[options]" rows="3"><?php echo esc_textarea( $field['options'] ); ?></textarea>
 			</div>
 			<div>
 				<label>選択肢の取得元（投稿タイプ、例: wb_plugin）</label>
-				<input type="text" name="<?php echo esc_attr( $base ); ?>[source]" value="<?php echo esc_attr( $field['source'] ); ?>" style="width:100%">
+				<input type="text" name="<?php echo esc_attr( $base ); ?>[source]" value="<?php echo esc_attr( $field['source'] ); ?>">
 			</div>
 		</div>
-		<p>
-			<label style="display:inline"><input type="checkbox" name="<?php echo esc_attr( $base ); ?>[required]" value="1" <?php checked( $field['required'] ); ?>> 必須</label>
-			<label style="display:inline;margin-left:16px"><input type="checkbox" name="<?php echo esc_attr( $base ); ?>[select2]" value="1" <?php checked( $field['select2'] ); ?>> Select2（検索付きセレクト）</label>
-			<label style="display:inline;margin-left:16px">幅
+		<p class="wbf-field-row__options">
+			<label class="wb-ui-chip"><input type="checkbox" name="<?php echo esc_attr( $base ); ?>[required]" value="1" <?php checked( $field['required'] ); ?>> 必須</label>
+			<label class="wb-ui-chip"><input type="checkbox" name="<?php echo esc_attr( $base ); ?>[select2]" value="1" <?php checked( $field['select2'] ); ?>> Select2（検索付きセレクト）</label>
+			<label class="wbf-field-row__width">幅
 				<select name="<?php echo esc_attr( $base ); ?>[width]">
 					<option value="full" <?php selected( $field['width'], 'full' ); ?>>全幅</option>
 					<option value="half" <?php selected( $field['width'], 'half' ); ?>>半分</option>
 				</select>
 			</label>
 		</p>
-		<p>
-			<button type="button" class="button wbf-move-up">↑ 上へ</button>
-			<button type="button" class="button wbf-move-down">↓ 下へ</button>
-			<button type="button" class="button wbf-remove-field">削除</button>
+		<p class="wbf-field-row__actions">
+			<button type="button" class="wb-ui-btn wb-ui-btn--sm wbf-move-up">↑ 上へ</button>
+			<button type="button" class="wb-ui-btn wb-ui-btn--sm wbf-move-down">↓ 下へ</button>
+			<button type="button" class="wb-ui-btn wb-ui-btn--sm wb-ui-btn--danger wbf-remove-field">削除</button>
 		</p>
 	</div>
 	<?php

@@ -4,7 +4,7 @@ Tags: membership, login, register, mypage, member
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.2.5
+Stable tag: 0.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. 管理画面「メンバーシップ」で設定を調整してください。
 
 == Changelog ==
+
+= 0.0.2 =
+* 管理画面を WeBlock 共通UIデザイン（黒ヘッダーバー＋白カード）に刷新。
 
 = 1.0.0 =
 * 初回リリース。

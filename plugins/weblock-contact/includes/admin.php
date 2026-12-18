@@ -13,11 +13,99 @@ function weblock_contact_admin_assets( $hook ) {
 		return;
 	}
 	if ( 'wbc_form' === $screen->post_type || false !== strpos( $hook, 'weblock-contact' ) ) {
-		wp_enqueue_style( 'weblock-contact-admin', WEBLOCK_CONTACT_URL . 'assets/css/admin.css', array(), WEBLOCK_CONTACT_VERSION );
+		wp_enqueue_style( 'weblock-admin-ui', WEBLOCK_CONTACT_URL . 'assets/css/admin-ui.css', array(), WEBLOCK_CONTACT_VERSION );
+		wp_enqueue_style( 'weblock-contact-admin', WEBLOCK_CONTACT_URL . 'assets/css/admin.css', array( 'weblock-admin-ui' ), WEBLOCK_CONTACT_VERSION );
 		wp_enqueue_script( 'weblock-contact-admin', WEBLOCK_CONTACT_URL . 'assets/js/admin.js', array(), WEBLOCK_CONTACT_VERSION, true );
 	}
 }
 add_action( 'admin_enqueue_scripts', 'weblock_contact_admin_assets' );
+
+/**
+ * Shared admin topbar: black brand bar (logo + plugin name + version) with navigation.
+ *
+ * @param string $active Active nav key: forms|entries|settings|''.
+ */
+function weblock_contact_admin_topbar( $active ) {
+	$nav = array(
+		'forms'   => array( __( 'フォーム一覧', 'weblock-contact' ), 'edit.php?post_type=wbc_form' ),
+		'entries' => array( __( '送信履歴', 'weblock-contact' ), 'edit.php?post_type=wbc_form&page=weblock-contact-entries' ),
+	);
+	if ( current_user_can( 'manage_options' ) ) {
+		$nav['settings'] = array( __( '設定', 'weblock-contact' ), 'edit.php?post_type=wbc_form&page=weblock-contact-settings' );
+	}
+	?>
+	<div class="wb-ui-topbar">
+		<div class="wb-ui-brand">
+			<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CONTACT_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+			<span class="wb-ui-brand__sep"></span>
+			<span class="wb-ui-brand__name">Contact</span>
+			<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CONTACT_VERSION ); ?></span>
+		</div>
+		<nav class="wb-ui-nav" aria-label="<?php esc_attr_e( 'WeBlock Contact', 'weblock-contact' ); ?>">
+			<?php foreach ( $nav as $key => $item ) : ?>
+				<a class="wb-ui-nav__link<?php echo $key === $active ? ' is-active' : ''; ?>" href="<?php echo esc_url( admin_url( $item[1] ) ); ?>"<?php echo $key === $active ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $item[0] ); ?></a>
+			<?php endforeach; ?>
+		</nav>
+	</div>
+	<?php
+}
+
+/**
+ * Shared admin header: brand bar with navigation + page title.
+ *
+ * @param string $active      Active nav key: forms|entries|settings|''.
+ * @param string $title       Page title (already translated).
+ * @param string $description Optional description under the title.
+ * @param array  $action      Optional action button: label, url, primary.
+ */
+function weblock_contact_admin_header( $active, $title, $description = '', $action = array() ) {
+	?>
+	<div class="wb-ui-header">
+		<?php weblock_contact_admin_topbar( $active ); ?>
+		<div class="wb-ui-header__row">
+			<div class="wb-ui-header__main">
+				<h1><?php echo esc_html( $title ); ?></h1>
+				<?php if ( $description ) : ?>
+					<p class="wb-ui-header__desc"><?php echo esc_html( $description ); ?></p>
+				<?php endif; ?>
+			</div>
+			<?php if ( ! empty( $action['label'] ) && ! empty( $action['url'] ) ) : ?>
+				<div class="wb-ui-header__actions">
+					<a href="<?php echo esc_url( $action['url'] ); ?>" class="wb-ui-btn<?php echo ! empty( $action['primary'] ) ? ' wb-ui-btn--primary' : ''; ?>"><?php echo esc_html( $action['label'] ); ?></a>
+				</div>
+			<?php endif; ?>
+		</div>
+	</div>
+	<hr class="wp-header-end">
+	<?php
+}
+
+/**
+ * Form list / edit screens are core screens: apply the shared UI via a
+ * body class and inject the brand bar above the core heading.
+ */
+function weblock_contact_is_form_screen() {
+	$screen = get_current_screen();
+	return $screen && in_array( $screen->id, array( 'edit-wbc_form', 'wbc_form' ), true );
+}
+
+function weblock_contact_admin_body_class( $classes ) {
+	if ( weblock_contact_is_form_screen() ) {
+		$classes .= ' wb-ui wbc-admin-screen';
+	}
+	return $classes;
+}
+add_filter( 'admin_body_class', 'weblock_contact_admin_body_class' );
+
+function weblock_contact_form_screen_topbar() {
+	if ( ! weblock_contact_is_form_screen() ) {
+		return;
+	}
+	echo '<div class="wbc-topbar-wrap">';
+	weblock_contact_admin_topbar( 'forms' );
+	echo '</div>';
+}
+add_action( 'admin_notices', 'weblock_contact_form_screen_topbar' );
 
 /* Shortcode column in the form list. */
 function weblock_contact_list_columns( $columns ) {
@@ -41,8 +129,10 @@ function weblock_contact_meta_boxes() {
 add_action( 'add_meta_boxes', 'weblock_contact_meta_boxes' );
 
 function weblock_contact_shortcode_box( $post ) {
+	echo '<div class="wb-ui wbc-admin">';
 	echo '<p>' . esc_html__( 'このフォームを表示したいページに貼り付けてください。', 'weblock-contact' ) . '</p>';
 	echo '<code>[weblock_contact id="' . esc_html( $post->ID ) . '"]</code>';
+	echo '</div>';
 }
 
 function weblock_contact_field_row( $index, $field ) {
@@ -63,9 +153,9 @@ function weblock_contact_field_row( $index, $field ) {
 		<td><input type="text" name="wbc_fields[<?php echo esc_attr( $index ); ?>][placeholder]" value="<?php echo esc_attr( $field['placeholder'] ?? '' ); ?>"></td>
 		<td><textarea name="wbc_fields[<?php echo esc_attr( $index ); ?>][options]" rows="2" placeholder="<?php esc_attr_e( '選択肢（1行に1つ）', 'weblock-contact' ); ?>"><?php echo esc_textarea( $field['options'] ?? '' ); ?></textarea></td>
 		<td class="wbc-center">
-			<button type="button" class="button wbc-move-up">↑</button>
-			<button type="button" class="button wbc-move-down">↓</button>
-			<button type="button" class="button wbc-remove-field"><?php esc_html_e( '削除', 'weblock-contact' ); ?></button>
+			<button type="button" class="wb-ui-btn wb-ui-btn--sm wbc-move-up">↑</button>
+			<button type="button" class="wb-ui-btn wb-ui-btn--sm wbc-move-down">↓</button>
+			<button type="button" class="wb-ui-btn wb-ui-btn--sm wb-ui-btn--danger wbc-remove-field"><?php esc_html_e( '削除', 'weblock-contact' ); ?></button>
 		</td>
 	</tr>
 	<?php
@@ -75,6 +165,7 @@ function weblock_contact_fields_box( $post ) {
 	wp_nonce_field( 'wbc_save_form', 'wbc_nonce' );
 	$fields = weblock_contact_form_fields( $post->ID );
 	?>
+	<div class="wb-ui wbc-admin">
 	<p class="description"><?php esc_html_e( '名前（name）は英数字と _ - のみ。メール本文では {your_name} のように置換できます。選択・チェックボックス・ラジオは選択肢を1行に1つ入力してください。', 'weblock-contact' ); ?></p>
 	<table class="widefat wbc-fields-table">
 		<thead>
@@ -93,18 +184,20 @@ function weblock_contact_fields_box( $post ) {
 			<?php foreach ( $fields as $i => $field ) { weblock_contact_field_row( $i, $field ); } ?>
 		</tbody>
 	</table>
-	<p><button type="button" class="button button-primary" id="wbc-add-field"><?php esc_html_e( 'フィールドを追加', 'weblock-contact' ); ?></button></p>
+	<p><button type="button" class="wb-ui-btn wb-ui-btn--primary" id="wbc-add-field"><?php esc_html_e( '＋ フィールドを追加', 'weblock-contact' ); ?></button></p>
 	<template id="wbc-field-template"><?php weblock_contact_field_row( '__INDEX__', array( 'label' => '', 'name' => '', 'type' => 'text', 'required' => 0, 'placeholder' => '', 'options' => '' ) ); ?></template>
+	</div>
 	<?php
 }
 
 function weblock_contact_form_settings_box( $post ) {
 	$s = weblock_contact_form_settings( $post->ID );
 	?>
+	<div class="wb-ui wbc-admin">
 	<table class="form-table" role="presentation">
 		<tr>
 			<th><?php esc_html_e( '確認画面', 'weblock-contact' ); ?></th>
-			<td><label><input type="checkbox" name="wbc_settings[confirm]" value="1" <?php checked( ! empty( $s['confirm'] ) ); ?>> <?php esc_html_e( '送信前に確認画面を表示する', 'weblock-contact' ); ?></label></td>
+			<td><label class="wb-ui-toggle"><input type="checkbox" name="wbc_settings[confirm]" value="1" <?php checked( ! empty( $s['confirm'] ) ); ?>> <span><?php esc_html_e( '送信前に確認画面を表示する', 'weblock-contact' ); ?></span></label></td>
 		</tr>
 		<tr>
 			<th><?php esc_html_e( 'スパム対策（CAPTCHA）', 'weblock-contact' ); ?></th>
@@ -126,7 +219,7 @@ function weblock_contact_form_settings_box( $post ) {
 			<th><?php esc_html_e( '完了メッセージ', 'weblock-contact' ); ?></th>
 			<td><textarea class="large-text" rows="2" name="wbc_settings[complete_message]"><?php echo esc_textarea( $s['complete_message'] ); ?></textarea></td>
 		</tr>
-		<tr><th colspan="2"><h3><?php esc_html_e( '管理者宛通知メール', 'weblock-contact' ); ?></h3></th></tr>
+		<tr><th colspan="2"><h3 class="wb-ui-section-title"><?php esc_html_e( '管理者宛通知メール', 'weblock-contact' ); ?></h3></th></tr>
 		<tr>
 			<th><?php esc_html_e( '宛先メールアドレス', 'weblock-contact' ); ?></th>
 			<td><input type="text" class="regular-text" name="wbc_settings[mail_to]" value="<?php echo esc_attr( $s['mail_to'] ); ?>"><p class="description"><?php esc_html_e( 'カンマ区切りで複数指定できます。', 'weblock-contact' ); ?></p></td>
@@ -140,10 +233,10 @@ function weblock_contact_form_settings_box( $post ) {
 			<td><textarea class="large-text" rows="6" name="wbc_settings[mail_body]"><?php echo esc_textarea( $s['mail_body'] ); ?></textarea>
 			<p class="description">{all_fields} / {フィールド名} / {form_title} / {site_name} / {date} が使えます。</p></td>
 		</tr>
-		<tr><th colspan="2"><h3><?php esc_html_e( '自動返信メール（送信者宛）', 'weblock-contact' ); ?></h3></th></tr>
+		<tr><th colspan="2"><h3 class="wb-ui-section-title"><?php esc_html_e( '自動返信メール（送信者宛）', 'weblock-contact' ); ?></h3></th></tr>
 		<tr>
 			<th><?php esc_html_e( '自動返信', 'weblock-contact' ); ?></th>
-			<td><label><input type="checkbox" name="wbc_settings[autoreply]" value="1" <?php checked( ! empty( $s['autoreply'] ) ); ?>> <?php esc_html_e( '送信者に自動返信メールを送る（メールアドレス項目が必要です）', 'weblock-contact' ); ?></label></td>
+			<td><label class="wb-ui-toggle"><input type="checkbox" name="wbc_settings[autoreply]" value="1" <?php checked( ! empty( $s['autoreply'] ) ); ?>> <span><?php esc_html_e( '送信者に自動返信メールを送る（メールアドレス項目が必要です）', 'weblock-contact' ); ?></span></label></td>
 		</tr>
 		<tr>
 			<th><?php esc_html_e( '件名', 'weblock-contact' ); ?></th>
@@ -154,6 +247,7 @@ function weblock_contact_form_settings_box( $post ) {
 			<td><textarea class="large-text" rows="6" name="wbc_settings[autoreply_body]"><?php echo esc_textarea( $s['autoreply_body'] ); ?></textarea></td>
 		</tr>
 	</table>
+	</div>
 	<?php
 }
 
@@ -275,56 +369,94 @@ function weblock_contact_settings_page() {
 	}
 	$s = weblock_contact_settings();
 	?>
-	<div class="wrap">
-		<h1><?php esc_html_e( 'WeBlock Contact 設定', 'weblock-contact' ); ?></h1>
+	<div class="wrap wb-ui wbc-admin">
+		<?php
+		weblock_contact_admin_header(
+			'settings',
+			__( '設定', 'weblock-contact' ),
+			__( 'メール送信元やスパム対策（CAPTCHA）のキーを設定します。', 'weblock-contact' )
+		);
+		?>
 		<?php if ( ! weblock_contact_from_configured() ) : ?><div class="notice notice-error"><p><strong><?php esc_html_e( '送信元名と送信元メールアドレスが未設定です。設定するまでフォームは送信できません。', 'weblock-contact' ); ?></strong></p></div><?php endif; ?>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'weblock_contact' ); ?>
-			<table class="form-table" role="presentation">
-				<tr><th colspan="2"><h2><?php esc_html_e( 'メール送信元', 'weblock-contact' ); ?></h2></th></tr>
-				<tr>
-					<th><?php esc_html_e( '送信元名', 'weblock-contact' ); ?></th>
-					<td><input type="text" class="regular-text" name="weblock_contact_settings[from_name]" required value="<?php echo esc_attr( $s['from_name'] ); ?>"></td>
-				</tr>
-				<tr>
-					<th><?php esc_html_e( '送信元メールアドレス', 'weblock-contact' ); ?></th>
-					<td><input type="email" class="regular-text" name="weblock_contact_settings[from_email]" required value="<?php echo esc_attr( $s['from_email'] ); ?>"></td>
-				</tr>
-				<tr><th colspan="2"><h2>Cloudflare Turnstile</h2></th></tr>
-				<tr>
-					<th><?php esc_html_e( 'サイトキー', 'weblock-contact' ); ?></th>
-					<td><input type="text" class="regular-text" name="weblock_contact_settings[turnstile_site_key]" value="<?php echo esc_attr( $s['turnstile_site_key'] ); ?>" autocomplete="off"></td>
-				</tr>
-				<tr>
-					<th><?php esc_html_e( 'シークレットキー', 'weblock-contact' ); ?></th>
-					<td><input type="password" class="regular-text" name="weblock_contact_settings[turnstile_secret]" value="<?php echo esc_attr( $s['turnstile_secret'] ); ?>" autocomplete="new-password"></td>
-				</tr>
-				<tr><th colspan="2"><h2>Google reCAPTCHA</h2></th></tr>
-				<tr>
-					<th><?php esc_html_e( 'サイトキー', 'weblock-contact' ); ?></th>
-					<td><input type="text" class="regular-text" name="weblock_contact_settings[recaptcha_site_key]" value="<?php echo esc_attr( $s['recaptcha_site_key'] ); ?>" autocomplete="off">
-					<p class="description"><?php esc_html_e( 'v2とv3でキーが異なります。使うバージョンのキーを登録してください。', 'weblock-contact' ); ?></p></td>
-				</tr>
-				<tr>
-					<th><?php esc_html_e( 'シークレットキー', 'weblock-contact' ); ?></th>
-					<td><input type="password" class="regular-text" name="weblock_contact_settings[recaptcha_secret]" value="<?php echo esc_attr( $s['recaptcha_secret'] ); ?>" autocomplete="new-password"></td>
-				</tr>
-				<tr><th colspan="2"><h2><?php esc_html_e( 'その他', 'weblock-contact' ); ?></h2></th></tr>
-				<tr>
-					<th><?php esc_html_e( 'アクセントカラー', 'weblock-contact' ); ?></th>
-					<td><input type="color" name="weblock_contact_settings[accent]" value="<?php echo esc_attr( $s['accent'] ); ?>"></td>
-				</tr>
-				<tr>
-					<th><?php esc_html_e( '送信間隔制限（秒）', 'weblock-contact' ); ?></th>
-					<td><input type="number" min="0" name="weblock_contact_settings[rate_limit_seconds]" value="<?php echo esc_attr( $s['rate_limit_seconds'] ); ?>">
-					<p class="description"><?php esc_html_e( '同じIPアドレスからの連続送信をこの秒数ブロックします（0で無効）。', 'weblock-contact' ); ?></p></td>
-				</tr>
-				<tr>
-					<th><?php esc_html_e( '添付ファイル最大サイズ（MB）', 'weblock-contact' ); ?></th>
-					<td><input type="number" min="1" name="weblock_contact_settings[max_file_mb]" value="<?php echo esc_attr( $s['max_file_mb'] ); ?>"></td>
-				</tr>
-			</table>
-			<?php submit_button(); ?>
+
+			<div class="wb-ui-card">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title"><?php esc_html_e( 'メール送信元', 'weblock-contact' ); ?></h2>
+					<p class="wb-ui-card__desc"><?php esc_html_e( '通知メール・自動返信メールの送信元として使われます。どちらも必須です。', 'weblock-contact' ); ?></p>
+				</div>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th><?php esc_html_e( '送信元名', 'weblock-contact' ); ?></th>
+						<td><input type="text" class="regular-text" name="weblock_contact_settings[from_name]" required value="<?php echo esc_attr( $s['from_name'] ); ?>"></td>
+					</tr>
+					<tr>
+						<th><?php esc_html_e( '送信元メールアドレス', 'weblock-contact' ); ?></th>
+						<td><input type="email" class="regular-text" name="weblock_contact_settings[from_email]" required value="<?php echo esc_attr( $s['from_email'] ); ?>"></td>
+					</tr>
+				</table>
+			</div>
+
+			<div class="wb-ui-card">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title">Cloudflare Turnstile</h2>
+					<p class="wb-ui-card__desc"><?php esc_html_e( '使うフォームごとに「フォーム設定・メール設定」で有効化してください。', 'weblock-contact' ); ?></p>
+				</div>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th><?php esc_html_e( 'サイトキー', 'weblock-contact' ); ?></th>
+						<td><input type="text" class="regular-text" name="weblock_contact_settings[turnstile_site_key]" value="<?php echo esc_attr( $s['turnstile_site_key'] ); ?>" autocomplete="off"></td>
+					</tr>
+					<tr>
+						<th><?php esc_html_e( 'シークレットキー', 'weblock-contact' ); ?></th>
+						<td><input type="password" class="regular-text" name="weblock_contact_settings[turnstile_secret]" value="<?php echo esc_attr( $s['turnstile_secret'] ); ?>" autocomplete="new-password"></td>
+					</tr>
+				</table>
+			</div>
+
+			<div class="wb-ui-card">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title">Google reCAPTCHA</h2>
+					<p class="wb-ui-card__desc"><?php esc_html_e( '使うフォームごとに「フォーム設定・メール設定」で有効化してください。', 'weblock-contact' ); ?></p>
+				</div>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th><?php esc_html_e( 'サイトキー', 'weblock-contact' ); ?></th>
+						<td><input type="text" class="regular-text" name="weblock_contact_settings[recaptcha_site_key]" value="<?php echo esc_attr( $s['recaptcha_site_key'] ); ?>" autocomplete="off">
+						<p class="description"><?php esc_html_e( 'v2とv3でキーが異なります。使うバージョンのキーを登録してください。', 'weblock-contact' ); ?></p></td>
+					</tr>
+					<tr>
+						<th><?php esc_html_e( 'シークレットキー', 'weblock-contact' ); ?></th>
+						<td><input type="password" class="regular-text" name="weblock_contact_settings[recaptcha_secret]" value="<?php echo esc_attr( $s['recaptcha_secret'] ); ?>" autocomplete="new-password"></td>
+					</tr>
+				</table>
+			</div>
+
+			<div class="wb-ui-card">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title"><?php esc_html_e( 'その他', 'weblock-contact' ); ?></h2>
+				</div>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th><?php esc_html_e( 'アクセントカラー', 'weblock-contact' ); ?></th>
+						<td><input type="color" name="weblock_contact_settings[accent]" value="<?php echo esc_attr( $s['accent'] ); ?>"></td>
+					</tr>
+					<tr>
+						<th><?php esc_html_e( '送信間隔制限（秒）', 'weblock-contact' ); ?></th>
+						<td><input type="number" min="0" name="weblock_contact_settings[rate_limit_seconds]" value="<?php echo esc_attr( $s['rate_limit_seconds'] ); ?>">
+						<p class="description"><?php esc_html_e( '同じIPアドレスからの連続送信をこの秒数ブロックします（0で無効）。', 'weblock-contact' ); ?></p></td>
+					</tr>
+					<tr>
+						<th><?php esc_html_e( '添付ファイル最大サイズ（MB）', 'weblock-contact' ); ?></th>
+						<td><input type="number" min="1" name="weblock_contact_settings[max_file_mb]" value="<?php echo esc_attr( $s['max_file_mb'] ); ?>"></td>
+					</tr>
+				</table>
+			</div>
+
+			<div class="wb-ui-footer-actions">
+				<?php submit_button( null, 'primary', 'submit', false ); ?>
+			</div>
 		</form>
 	</div>
 	<?php

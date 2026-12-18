@@ -4,7 +4,7 @@ Tags: forum, community, support, bbpress alternative
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.0.6
+Stable tag: 0.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -54,6 +54,9 @@ URL:
 返信はWordPress標準のコメントとして保存されるため、管理画面「コメント」から承認・削除できます。
 
 == Changelog ==
+
+= 0.0.2 =
+* 管理画面にWeBlock共通UIデザイン（黒ヘッダーバー＋白カード）を適用。
 
 = 1.0.0 =
 * 初回リリース。
