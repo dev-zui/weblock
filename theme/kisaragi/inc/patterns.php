@@ -81,6 +81,10 @@ function kisaragi_pattern_review( $name, $rating, $good, $bad ) {
 }
 
 function kisaragi_register_patterns() {
+	// 機能停止タブで停止中はカテゴリ含め登録しない（挿入済みパターンは通常ブロックとして残る）。
+	if ( kisaragi_setting( 'stop_patterns' ) ) {
+		return;
+	}
 	register_block_pattern_category( 'kisaragi', array(
 		'label' => __( 'KISARAGI', 'kisaragi' ),
 	) );

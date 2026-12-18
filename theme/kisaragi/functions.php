@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KISARAGI_VERSION', '1.10.13' );
+define( 'KISARAGI_VERSION', '1.10.14' );
 define( 'KISARAGI_DIR', get_template_directory() );
 define( 'KISARAGI_URI', get_template_directory_uri() );
 
@@ -245,6 +245,9 @@ function kisaragi_body_classes( $classes ) {
 	$classes[] = 'ksg-sidebar-' . kisaragi_sidebar_position();
 	if ( kisaragi_has_mobile_fixed() ) {
 		$classes[] = 'ksg-has-mobile-fixed';
+	}
+	if ( kisaragi_setting( 'stop_smooth_scroll' ) ) {
+		$classes[] = 'ksg-no-smooth-scroll';
 	}
 	// 投稿単位の上書き（コンテンツ幅・ヘッダー／フッター非表示）。
 	if ( is_singular() ) {

@@ -17,6 +17,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * CPT: 広告タグ
  * ---------------------------------------------------------------------- */
 function kisaragi_register_ad_type() {
+	// 機能停止タブで停止中は登録しない（データはDBに残る）。
+	if ( kisaragi_setting( 'stop_ad_cpt' ) ) {
+		return;
+	}
 	register_post_type( 'ksg_ad', array(
 		'labels'          => array(
 			'name'          => __( '広告タグ', 'kisaragi' ),
@@ -262,7 +266,8 @@ add_action( 'admin_post_kisaragi_ad_reset', 'kisaragi_ad_reset_handler' );
  * 描画（ブロック／ショートコード共用）
  * ---------------------------------------------------------------------- */
 function kisaragi_tracking_enabled() {
-	return (bool) kisaragi_setting( 'tracking_enabled' );
+	// 機能停止タブの stop_tracking と同期するが、不整合時も停止を優先する。
+	return (bool) kisaragi_setting( 'tracking_enabled' ) && ! kisaragi_setting( 'stop_tracking' );
 }
 
 /** 計測対象要素に付けるdata属性文字列。計測OFF時は空。 */
@@ -275,7 +280,8 @@ function kisaragi_track_attrs( $type, $id ) {
 
 function kisaragi_render_ad( $ad_id ) {
 	$ad_id = (int) $ad_id;
-	if ( ! $ad_id ) {
+	// 停止中は既存ブロック／ショートコードが残っていても何も出さない。
+	if ( ! $ad_id || kisaragi_setting( 'stop_ad_cpt' ) ) {
 		return '';
 	}
 	$post = get_post( $ad_id );
@@ -362,6 +368,10 @@ function kisaragi_track_handler() {
 	$type  = isset( $_POST['track_type'] ) && is_scalar( $_POST['track_type'] ) ? sanitize_key( wp_unslash( $_POST['track_type'] ) ) : '';
 	$event = isset( $_POST['track_event'] ) && is_scalar( $_POST['track_event'] ) ? sanitize_key( wp_unslash( $_POST['track_event'] ) ) : '';
 	if ( ! in_array( $type, array( 'ad', 'cta', 'ab' ), true ) || ! in_array( $event, array( 'view', 'click' ), true ) ) {
+		$done();
+	}
+	// ABテスト計測だけ停止（ブロック表示・出し分け自体は残る）。
+	if ( 'ab' === $type && kisaragi_setting( 'stop_ab_tracking' ) ) {
 		$done();
 	}
 	// 管理者の自己アクセスとボットは数えない。

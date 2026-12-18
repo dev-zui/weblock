@@ -353,6 +353,20 @@ function kisaragi_settings_defaults() {
 		// 基本
 		'news_enabled'          => 1,
 		'youtube_pip_enabled'   => 1,
+		// 機能停止（1=停止。news/youtube_pip/tracking は既存キーと同期）
+		'stop_seo'              => 0,
+		'stop_toc'              => 0,
+		'stop_pv'               => 0,
+		'stop_smooth_scroll'    => 0,
+		'stop_patterns'         => 0,
+		'stop_news'             => 0,
+		'stop_ad_cpt'           => 0,
+		'stop_part_cpt'         => 0,
+		'stop_youtube_pip'      => 0,
+		'stop_tracking'         => 0,
+		'stop_ab_tracking'      => 0,
+		'stop_pr'               => 0,
+		'stop_breadcrumb'       => 0,
 		'body_end_code'         => '',
 		'ogp_default_image'     => '',
 		// エディター
@@ -907,7 +921,8 @@ function kisaragi_author_name( $user_id = null ) {
  * Breadcrumb
  * ---------------------------------------------------------------------- */
 function kisaragi_breadcrumb() {
-	if ( is_front_page() || ! kisaragi_mod( 'breadcrumb_show' ) ) {
+	// 機能停止タブで停止中は、カスタマイザーの表示設定を保持したまま出力だけ止める。
+	if ( kisaragi_setting( 'stop_breadcrumb' ) || is_front_page() || ! kisaragi_mod( 'breadcrumb_show' ) ) {
 		return;
 	}
 	$items   = array();
@@ -972,7 +987,7 @@ function kisaragi_reading_time( $post_id = null ) {
 }
 
 function kisaragi_count_view() {
-	if ( ! is_single() || is_preview() ) {
+	if ( kisaragi_setting( 'stop_pv' ) || ! is_single() || is_preview() ) {
 		return;
 	}
 	if ( current_user_can( 'manage_options' ) ) {
@@ -1082,7 +1097,7 @@ function kisaragi_thumb_html( $size = 'kisaragi-card', $post = null ) {
  * TOC (single post, H2/H3)
  * ---------------------------------------------------------------------- */
 function kisaragi_add_toc( $content ) {
-	if ( ! is_single() || ! in_the_loop() || ! is_main_query() ) {
+	if ( kisaragi_setting( 'stop_toc' ) || ! is_single() || ! in_the_loop() || ! is_main_query() ) {
 		return $content;
 	}
 	$toc_mode = get_post_meta( get_the_ID(), '_ksg_toc_mode', true );
@@ -1123,6 +1138,10 @@ add_filter( 'the_content', 'kisaragi_add_toc', 20 );
  * Block parts (ksg_part)
  * ---------------------------------------------------------------------- */
 function kisaragi_register_part_type() {
+	// 機能停止タブで停止中は登録しない（データはDBに残る）。
+	if ( kisaragi_setting( 'stop_part_cpt' ) ) {
+		return;
+	}
 	register_post_type( 'ksg_part', array(
 		'labels'       => array(
 			'name'          => __( 'ブロックパーツ', 'kisaragi' ),
@@ -1142,7 +1161,8 @@ add_action( 'init', 'kisaragi_register_part_type' );
 
 function kisaragi_render_part( $part_id ) {
 	$part_id = (int) $part_id;
-	if ( ! $part_id ) {
+	// 停止中は既存ブロック／ショートコード／配置が残っていても何も出さない。
+	if ( ! $part_id || kisaragi_setting( 'stop_part_cpt' ) ) {
 		return '';
 	}
 	$part = get_post( $part_id );
@@ -1177,7 +1197,7 @@ function kisaragi_output_slot( $part_key, $ad_key = '' ) {
  * OGP / Twitter card / Article schema / head code
  * ---------------------------------------------------------------------- */
 function kisaragi_head_meta() {
-	if ( kisaragi_mod( 'ogp_show' ) ) {
+	if ( ! kisaragi_setting( 'stop_seo' ) && kisaragi_mod( 'ogp_show' ) ) {
 		$title = wp_get_document_title();
 		$desc  = get_bloginfo( 'description' );
 		$url   = home_url( '/' );
@@ -1208,7 +1228,7 @@ function kisaragi_head_meta() {
 		}
 		echo '<meta name="twitter:card" content="' . ( $image ? 'summary_large_image' : 'summary' ) . '">' . "\n";
 	}
-	if ( kisaragi_mod( 'schema_show' ) && is_single() ) {
+	if ( ! kisaragi_setting( 'stop_seo' ) && kisaragi_mod( 'schema_show' ) && is_single() ) {
 		$post   = get_queried_object();
 		$schema = array(
 			'@context'         => 'https://schema.org',
