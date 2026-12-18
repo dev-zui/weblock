@@ -3,7 +3,7 @@ Contributors: weblock
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.4
+Stable tag: 0.1.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,9 @@ SESERAGIは、Web制作者が子テーマで作り込むことを前提にした
 * JavaScriptは設定またはフィルターでOFFにできます
 
 == Changelog ==
+
+= 0.1.5 =
+* 管理画面に「SESERAGI」設定ページを追加（WeBlock共通UI：黒ヘッダーバー＋白カード＋ピルタブ＋トグル）。カスタマイザーの全69項目を編集でき、保存先はカスタマイザーと同じ seseragi_settings オプションで完全同期
 
 = 0.1.4 =
 * スマホ幅で全幅セクション（alignfullグループ）内の見出し・説明文が左右にはみ出す問題を修正（セクションに左右paddingを付与）

@@ -1,0 +1,40 @@
+/**
+ * SESERAGI admin settings（SESERAGI固有の調整）。
+ * 共通UI wb-ui-* は assets/css/admin-ui.css が原本（WeBlock Custom Field
+ * の admin-ui.css と同一内容のコピー）。ここにはテーマ設定画面だけの
+ * 調整を置き、共通CSSには手を入れない。入力は16px以上。
+ */
+/* 横幅いっぱい（共通UIの .wb-ui.wrap が右余白を持つ） */
+.ssr-settings{max-width:none}
+/* 黒ヘッダーバーのロゴは白ロゴをそのまま置く（共通UIの白ピル背景を外す） */
+.ssr-settings .wb-ui-brand__logo{background:transparent;padding:0;height:34px}
+/* タブパネル（JS有効時のみ非アクティブを隠す。JS無効時は全セクション表示） */
+.ssr-settings .ssr-panel[hidden]{display:none}
+.ssr-settings .wb-ui-card{padding:26px 30px}
+/* 項目行: ラベル列＋コントロール列（共通UIの wb-ui-field-row を使う） */
+.ssr-settings .wb-ui-field-row__control{display:flex;align-items:center;min-height:44px}
+.ssr-settings .wb-ui-field-row__control input[type="text"],
+.ssr-settings .wb-ui-field-row__control input[type="url"],
+.ssr-settings .wb-ui-field-row__control select{width:min(420px,100%);font-size:16px}
+.ssr-settings .wb-ui-field-row__control textarea{width:min(640px,100%);font-size:16px}
+/* レンジ＋数値 */
+.ssr-range{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ssr-range__slider{width:min(320px,60vw);accent-color:#c80100;height:44px;margin:0}
+.ssr-range__number{width:110px;font-size:16px;text-align:right}
+/* カラーピッカー */
+.ssr-settings .wp-picker-container{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ssr-settings .wp-picker-container input[type="text"].wp-color-picker{width:110px;font-size:16px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.ssr-settings .wp-picker-container .button{min-height:44px}
+/* 画像選択 */
+.ssr-image-field{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ssr-image-field__url{flex:1 1 260px}
+.ssr-image-field__preview{max-width:160px;max-height:64px;width:auto;height:auto;border:1px solid #dcdcde;border-radius:8px;background:#f8f8f9;padding:4px}
+.ssr-image-field__preview[hidden]{display:none}
+/* 保存バーは画面下に追従 */
+.ssr-savebar{position:sticky;bottom:12px;z-index:5}
+.ssr-savebar .description{color:var(--wb-ui-muted)}
+@media (max-width:782px){
+.ssr-settings .wb-ui-card{padding:20px 18px}
+.ssr-settings .wb-ui-brand__logo{height:28px}
+.ssr-range__slider{width:min(220px,55vw)}
+}
