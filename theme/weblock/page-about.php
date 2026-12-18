@@ -14,19 +14,23 @@ get_header();
 <section class="wb-section wb-about">
 	<div class="wb-container wb-container--narrow">
 		<div class="wb-profile-card">
-			<div class="wb-profile-card__photo">
-				<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/zui-developer.jpg' ); ?>" alt="ずい" width="800" height="800">
+			<div class="wb-profile-card__head">
+				<div class="wb-profile-card__photo">
+					<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/img/zui-developer.jpg' ); ?>" alt="ずい" width="800" height="800">
+				</div>
+				<div class="wb-profile-card__ident">
+					<p class="wb-profile-card__role">WeBlock 開発者</p>
+				<h2 class="wb-profile-card__name">ずい<?php if ( function_exists( 'weblock_membership_official_badge' ) ) { $wb_admin = get_users( array( 'role' => 'administrator', 'number' => 1 ) ); if ( $wb_admin ) { echo weblock_membership_official_badge( $wb_admin[0]->ID ); } } ?></h2>
+				</div>
 			</div>
 			<div class="wb-profile-card__body">
-				<p class="wb-profile-card__role">WeBlock 開発者</p>
-				<h2 class="wb-profile-card__name">ずい<?php if ( function_exists( 'weblock_membership_official_badge' ) ) { $wb_admin = get_users( array( 'role' => 'administrator', 'number' => 1 ) ); if ( $wb_admin ) { echo weblock_membership_official_badge( $wb_admin[0]->ID ); } } ?></h2>
 				<p class="wb-profile-card__bio">アフィリエイトサイト運営からWeb制作、地域メディア、システム開発を経て、2026年12月にWeBlockを開始しました。WordPressのテーマやプラグインを開発しています。</p>
 				<p class="wb-profile-card__bio">「インストールだけで使える」「テーマを変えても崩れない」ことを大事に、実際に動く形で確かめながら作っています。</p>
 				<ul class="wb-profile-card__sns">
-					<li><a href="https://x.com/dev_zui" target="_blank" rel="noopener">X <span>@dev_zui</span></a></li>
-					<li><a href="https://note.com/dev_zui" target="_blank" rel="noopener">note <span>@dev_zui</span></a></li>
-					<li><a href="https://www.instagram.com/dev_zui" target="_blank" rel="noopener">Instagram <span>@dev_zui</span></a></li>
-					<li><a href="https://github.com/dev-zui" target="_blank" rel="noopener">GitHub <span>@dev-zui</span></a></li>
+					<li><a href="https://x.com/dev_zui" target="_blank" rel="noopener" aria-label="X @dev_zui" title="X @dev_zui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L2.8 2h6.4l4.4 5.9L18.9 2zm-1.1 18h1.7L7.1 3.9H5.3L17.8 20z"/></svg></a></li>
+					<li><a href="https://note.com/dev_zui" target="_blank" rel="noopener" aria-label="note @dev_zui" title="note @dev_zui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V6.5C4 5.1 5.1 4 6.5 4H9l7 9.3V4h4v16h-2.5L10.5 10.7V20H4z"/></svg></a></li>
+					<li><a href="https://www.instagram.com/dev_zui" target="_blank" rel="noopener" aria-label="Instagram @dev_zui" title="Instagram @dev_zui"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg></a></li>
+					<li><a href="https://github.com/dev-zui" target="_blank" rel="noopener" aria-label="GitHub @dev-zui" title="GitHub @dev-zui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.2-.2-4.6-1.1-4.6-4.9 0-1.1.4-2 1-2.7-.1-.2-.4-1.2.1-2.6 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.6.6.7 1 1.6 1 2.7 0 3.8-2.4 4.7-4.6 4.9.4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></svg></a></li>
 				</ul>
 				<p class="wb-profile-card__actions">
 					<a class="wb-btn wb-btn--primary" href="<?php echo esc_url( home_url( '/products/' ) ); ?>">プロダクトを見る</a>
