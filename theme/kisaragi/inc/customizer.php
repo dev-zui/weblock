@@ -576,6 +576,7 @@ function kisaragi_customize_register( $wp_customize ) {
 	/* SNS */
 	kisaragi_add_setting( $wp_customize, 'ksg_sns', 'sns_x', array( 'label' => 'X URL', 'type' => 'url' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_sns', 'sns_instagram', array( 'label' => 'Instagram URL', 'type' => 'url' ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_sns', 'sns_tiktok', array( 'label' => 'TikTok URL', 'type' => 'url' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_sns', 'sns_youtube', array( 'label' => 'YouTube URL', 'type' => 'url' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_sns', 'sns_note', array( 'label' => 'note URL', 'type' => 'url' ) );
 

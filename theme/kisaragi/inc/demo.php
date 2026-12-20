@@ -657,7 +657,7 @@ function kisaragi_run_demo_import() {
 	// SNSリンク・広告枠コード・headコード・OGP／構造化データのON/OFFは
 	// サイト固有の運用設定として保持し、計測数値にも触らない。
 	$keep_mods = array(
-		'sns_x', 'sns_instagram', 'sns_youtube', 'sns_note',
+		'sns_x', 'sns_instagram', 'sns_tiktok', 'sns_youtube', 'sns_note',
 		'ad_header_under', 'ad_article_top', 'ad_article_bottom', 'ad_sidebar',
 		'head_code', 'ogp_show', 'schema_show',
 	);
