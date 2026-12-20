@@ -18,6 +18,7 @@ function kisaragi_author_sns_definitions() {
 	$definitions = array(
 		'x'         => array( 'label' => 'X', 'icon' => 'x', 'meta' => 'ksg_sns_x' ),
 		'instagram' => array( 'label' => 'Instagram', 'icon' => 'instagram', 'meta' => 'ksg_sns_instagram' ),
+		'tiktok'    => array( 'label' => 'TikTok', 'icon' => 'tiktok', 'meta' => 'ksg_sns_tiktok' ),
 		'youtube'   => array( 'label' => 'YouTube', 'icon' => 'youtube', 'meta' => 'ksg_sns_youtube' ),
 		'note'      => array( 'label' => 'note', 'icon' => 'note', 'meta' => 'ksg_sns_note' ),
 		'github'    => array( 'label' => 'GitHub', 'icon' => 'github', 'meta' => 'ksg_sns_github' ),
