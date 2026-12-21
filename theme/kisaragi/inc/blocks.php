@@ -370,11 +370,18 @@ function kisaragi_block_schemas() {
 			'adId' => $num( 0 ),
 		) ),
 		'kisaragi/accordion' => array_merge( $class_name, array(
-			'faqSchema' => $bool( false ),
+			'faqSchema'      => $bool( false ),
+			'design'         => $str( 'simple' ),
+			'titleBgColor'   => $str(),
+			'titleTextColor' => $str(),
+			'bodyBgColor'    => $str(),
+			'bodyTextColor'  => $str(),
 		) ),
 		'kisaragi/accordion-item' => array_merge( $class_name, array(
 			'title'            => $str(),
 			'open'             => $bool( false ),
+			'iconCustomize'    => $bool( false ),
+			'iconMode'         => $str(),
 			'titleIcon'        => $str(),
 			'titleIconColor'   => $str(),
 			'contentIcon'      => $str(),
@@ -1972,21 +1979,100 @@ function kisaragi_render_ad_block( $attributes ) {
 	return $html;
 }
 
+/**
+ * アコーディオンのデザイン一覧（キー => ラベル）。
+ * simple=シンプル / card=カード / line=ライン / filled=見出し塗り / soft=やわらか。
+ *
+ * @return array<string,string>
+ */
+function kisaragi_accordion_designs() {
+	$designs = array(
+		'simple' => __( 'シンプル', 'kisaragi' ),
+		'card'   => __( 'カード', 'kisaragi' ),
+		'line'   => __( 'ライン', 'kisaragi' ),
+		'filled' => __( '見出し塗り', 'kisaragi' ),
+		'soft'   => __( 'やわらか', 'kisaragi' ),
+	);
+	/**
+	 * アコーディオンのデザイン一覧を変更する。
+	 * 追加したキーには .ksg-accordion--{キー} のCSSを用意すること。
+	 *
+	 * @param array $designs キー => ラベル。
+	 */
+	$designs = apply_filters( 'kisaragi_accordion_designs', $designs );
+	return is_array( $designs ) && $designs ? $designs : array( 'simple' => __( 'シンプル', 'kisaragi' ) );
+}
+
 function kisaragi_render_accordion( $attributes, $content, $block = null ) {
 	$faq = '';
 	if ( ! empty( $attributes['faqSchema'] ) && function_exists( 'kisaragi_schema_faq_jsonld' ) ) {
 		$faq = kisaragi_schema_faq_jsonld( $block );
 	}
-	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-accordion' ) ) . '">' . $content . '</div>' . $faq;
+	$designs = kisaragi_accordion_designs();
+	$design  = kisaragi_block_str( $attributes, 'design' );
+	if ( ! isset( $designs[ $design ] ) ) {
+		$design = isset( $designs['simple'] ) ? 'simple' : (string) array_key_first( $designs );
+	}
+	// 見出し／内容の色はCSS変数で渡す（未指定はデザイン既定色）。
+	$vars = array(
+		'--ksg-acc-title-bg'   => 'titleBgColor',
+		'--ksg-acc-title-text' => 'titleTextColor',
+		'--ksg-acc-body-bg'    => 'bodyBgColor',
+		'--ksg-acc-body-text'  => 'bodyTextColor',
+	);
+	$styles = array();
+	foreach ( $vars as $var => $key ) {
+		$color = sanitize_hex_color( kisaragi_block_str( $attributes, $key ) );
+		if ( $color ) {
+			$styles[] = $var . ':' . $color;
+		}
+	}
+	$style = $styles ? ' style="' . esc_attr( implode( ';', $styles ) ) . '"' : '';
+	$class = kisaragi_block_classes( $attributes, 'ksg-accordion ksg-accordion--' . sanitize_html_class( $design ) );
+	return '<div class="' . esc_attr( $class ) . '"' . $style . '>' . $content . '</div>' . $faq;
+}
+
+/**
+ * アコーディオン項目のアイコン表示モードを解決する。
+ * - 'custom': 見出し・内容アイコンを個別設定（iconCustomize=true、または
+ *   iconMode未設定の既存コンテンツでアイコン設定済みの場合の互換）
+ * - 'qa': FAQ用Q/Aバッジ
+ * - 'none': アイコンなし（iconMode='none' 明示、または未設定でアイコンも未設定）
+ *
+ * @param array $attributes ブロック属性。
+ * @return string 'custom'|'qa'|'none'
+ */
+function kisaragi_accordion_icon_mode( $attributes ) {
+	if ( ! empty( $attributes['iconCustomize'] ) ) {
+		return 'custom';
+	}
+	$mode = kisaragi_block_str( $attributes, 'iconMode' );
+	if ( 'qa' === $mode || 'none' === $mode ) {
+		return $mode;
+	}
+	// 既存コンテンツ互換: モード未設定でもアイコンが入っていれば従来表示。
+	if ( '' !== kisaragi_block_str( $attributes, 'titleIcon' ) || '' !== kisaragi_block_str( $attributes, 'contentIcon' ) ) {
+		return 'custom';
+	}
+	return 'none';
 }
 
 function kisaragi_render_accordion_item( $attributes, $content ) {
-	$open         = ! empty( $attributes['open'] ) ? ' open' : '';
-	$title_icon   = kisaragi_accordion_icon_html( $attributes, 'titleIcon', 'titleIconColor' );
-	$content_icon = kisaragi_accordion_icon_html( $attributes, 'contentIcon', 'contentIconColor' );
-	$title_class  = 'ksg-accordion__title' . ( '' !== $title_icon ? ' has-icon' : '' );
-	$body_class   = 'ksg-accordion__body' . ( '' !== $content_icon ? ' has-icon' : '' );
-	$body         = '' !== $content_icon
+	$open = ! empty( $attributes['open'] ) ? ' open' : '';
+	$mode = kisaragi_accordion_icon_mode( $attributes );
+	if ( 'qa' === $mode ) {
+		$title_icon   = kisaragi_accordion_qa_html( $attributes, 'Q' );
+		$content_icon = kisaragi_accordion_qa_html( $attributes, 'A' );
+	} elseif ( 'custom' === $mode ) {
+		$title_icon   = kisaragi_accordion_icon_html( $attributes, 'titleIcon', 'titleIconColor' );
+		$content_icon = kisaragi_accordion_icon_html( $attributes, 'contentIcon', 'contentIconColor' );
+	} else {
+		$title_icon   = '';
+		$content_icon = '';
+	}
+	$title_class = 'ksg-accordion__title' . ( '' !== $title_icon ? ' has-icon' : '' );
+	$body_class  = 'ksg-accordion__body' . ( '' !== $content_icon ? ' has-icon' : '' );
+	$body        = '' !== $content_icon
 		? $content_icon . '<div class="ksg-accordion__body-inner">' . $content . '</div>'
 		: $content;
 	return '<details class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-accordion__item' ) ) . '"' . $open . '>'
@@ -2010,9 +2096,18 @@ function kisaragi_accordion_icon_html( $attributes, $icon_key, $color_key ) {
 	 *
 	 * @param string $html       HTML。
 	 * @param array  $attributes ブロック属性。
-	 * @param string $icon_key   アイコン属性キー。
+	 * @param string $icon_key   アイコン属性キー（Q/Aバッジは 'qaQ' / 'qaA'）。
 	 */
 	return apply_filters( 'kisaragi_accordion_icon_html', $html, $attributes, $icon_key );
+}
+
+/** FAQ用Q/AバッジHTML（円形バッジ。見出し=Q、内容=A）。 */
+function kisaragi_accordion_qa_html( $attributes, $letter ) {
+	$letter = 'A' === $letter ? 'A' : 'Q';
+	$html   = '<span class="ksg-accordion__qa ksg-accordion__qa--' . strtolower( $letter ) . '" aria-hidden="true">'
+		. $letter . '</span>';
+	/** This filter is documented in kisaragi_accordion_icon_html(). */
+	return apply_filters( 'kisaragi_accordion_icon_html', $html, $attributes, 'qa' . $letter );
 }
 
 function kisaragi_render_tabs( $attributes, $content ) {
