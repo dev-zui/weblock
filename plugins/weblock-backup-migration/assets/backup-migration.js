@@ -93,6 +93,20 @@
 		});
 	}
 
+	var forceReleaseBtn = $('wbm-force-release');
+	if (forceReleaseBtn) {
+		forceReleaseBtn.addEventListener('click', function () {
+			if (!window.confirm(cfg.i18n.confirmForceRelease)) { return; }
+			forceReleaseBtn.disabled = true;
+			post('weblock_backup_migration_job_force_release', {}).then(function () {
+				location.reload();
+			}).catch(function (err) {
+				forceReleaseBtn.disabled = false;
+				window.alert(err.message);
+			});
+		});
+	}
+
 	var cancelBtn = $('wbm-cancel');
 	if (cancelBtn) {
 		cancelBtn.addEventListener('click', function () {

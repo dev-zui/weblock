@@ -27,8 +27,8 @@ function weblock_backup_migration_backup_start( $origin = 'manual', $skip_lock =
 	}
 
 	$job_id = wp_generate_password( 12, false );
-	if ( ! $skip_lock && ! weblock_backup_migration_job_lock( $job_id ) ) {
-		return new WP_Error( 'locked', __( '別のバックアップ／復元が実行中です。完了してから再度お試しください。', 'weblock-backup-migration' ) );
+	if ( ! $skip_lock && ! weblock_backup_migration_job_lock( $job_id, 'backup' ) ) {
+		return new WP_Error( 'locked', weblock_backup_migration_job_locked_message() );
 	}
 
 	$settings = array_merge( weblock_backup_migration_settings(), $overrides );
@@ -457,13 +457,20 @@ function weblock_backup_migration_run_backup_to_completion( $origin = 'scheduled
 	if ( is_wp_error( $state ) ) {
 		return $state;
 	}
-	$guard = 0;
-	while ( 'done' !== $state['phase'] && $guard++ < 100000 ) {
-		$state = weblock_backup_migration_backup_step( $state );
-		if ( is_wp_error( $state ) ) {
-			return $state;
+	weblock_backup_migration_job_register_shutdown_release( $state['job_id'] );
+	try {
+		$guard = 0;
+		while ( 'done' !== $state['phase'] && $guard++ < 100000 ) {
+			$state = weblock_backup_migration_backup_step( $state );
+			if ( is_wp_error( $state ) ) {
+				return $state;
+			}
 		}
+		return $state['result'] ?? new WP_Error( 'incomplete', __( 'バックアップが完了しませんでした。', 'weblock-backup-migration' ) );
+	} catch ( Throwable $e ) {
+		return new WP_Error( 'exception', $e->getMessage() );
+	} finally {
+		// 完了・エラー・例外の全経路でロックを解放する。
+		weblock_backup_migration_job_delete( $state['job_id'] );
 	}
-	weblock_backup_migration_job_delete( $state['job_id'] );
-	return $state['result'] ?? new WP_Error( 'incomplete', __( 'バックアップが完了しませんでした。', 'weblock-backup-migration' ) );
 }

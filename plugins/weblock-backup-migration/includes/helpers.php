@@ -293,13 +293,85 @@ function weblock_backup_migration_is_excluded_table( $table ) {
 }
 
 /**
- * ジョブ状態を保存する（transient、6時間）。
+ * ジョブロックの有効期限（秒）。最終進捗からこの時間が過ぎたら自動解放する。
+ *
+ * @return int
+ */
+function weblock_backup_migration_job_lock_ttl() {
+	return 30 * MINUTE_IN_SECONDS;
+}
+
+/**
+ * ロック情報を正規化する（旧形式 job/time のみにも対応）。
+ *
+ * @param mixed $lock 保存値。
+ * @return array|null job/kind/started/updated/expires を持つ配列。無ければ null。
+ */
+function weblock_backup_migration_job_lock_normalize( $lock ) {
+	if ( ! is_array( $lock ) || empty( $lock['job'] ) ) {
+		return null;
+	}
+	$updated = (int) ( $lock['updated'] ?? $lock['time'] ?? 0 );
+	$started = (int) ( $lock['started'] ?? $updated );
+	if ( $updated <= 0 ) {
+		$updated = $started;
+	}
+	return array(
+		'job'     => (string) $lock['job'],
+		'kind'    => (string) ( $lock['kind'] ?? '' ),
+		'started' => $started,
+		'updated' => $updated,
+		// time は旧形式との互換用（最終進捗時刻）。
+		'time'    => $updated,
+		'expires' => $updated > 0 ? $updated + weblock_backup_migration_job_lock_ttl() : 0,
+	);
+}
+
+/**
+ * ジョブ状態に紐づく作業フォルダを片付ける。
+ *
+ * @param array|null $state ジョブ状態。
+ */
+function weblock_backup_migration_job_cleanup_state( $state ) {
+	if ( ! is_array( $state ) ) {
+		return;
+	}
+	if ( ! empty( $state['prebackup']['tmp_dir'] ) ) {
+		weblock_backup_migration_rmdir_recursive( $state['prebackup']['tmp_dir'] );
+	}
+	if ( ! empty( $state['tmp_dir'] ) ) {
+		weblock_backup_migration_rmdir_recursive( $state['tmp_dir'] );
+	}
+}
+
+/**
+ * 現在のジョブロック情報を返す。期限切れなら自動解放して null を返す。
+ *
+ * @param bool $auto_release 期限切れを自動解放するか。
+ * @return array|null
+ */
+function weblock_backup_migration_job_lock_info( $auto_release = true ) {
+	$lock = weblock_backup_migration_job_lock_normalize( get_option( 'weblock_backup_migration_job_lock' ) );
+	if ( ! $lock ) {
+		return null;
+	}
+	if ( $auto_release && ( $lock['expires'] <= 0 || time() >= $lock['expires'] ) ) {
+		weblock_backup_migration_job_cleanup_state( weblock_backup_migration_job_get( $lock['job'] ) );
+		weblock_backup_migration_job_delete( $lock['job'] );
+		return null;
+	}
+	return $lock;
+}
+
+/**
+ * ジョブ状態を保存する（transient、6時間）。保存のたびにロック期限を延長する。
  *
  * @param string $job_id ジョブID。
  * @param array  $state  状態。
  */
 function weblock_backup_migration_job_save( $job_id, $state ) {
 	set_transient( 'weblock_backup_migration_job_' . $job_id, $state, 6 * HOUR_IN_SECONDS );
+	weblock_backup_migration_job_touch( $job_id );
 }
 
 /**
@@ -314,34 +386,106 @@ function weblock_backup_migration_job_get( $job_id ) {
 }
 
 /**
+ * ロックの最終進捗時刻を更新し、有効期限を延長する。
+ *
+ * @param string $job_id ジョブID。
+ */
+function weblock_backup_migration_job_touch( $job_id ) {
+	$lock = weblock_backup_migration_job_lock_normalize( get_option( 'weblock_backup_migration_job_lock' ) );
+	if ( ! $lock || $lock['job'] !== $job_id ) {
+		return;
+	}
+	$lock['updated'] = time();
+	$lock['time']    = $lock['updated'];
+	$lock['expires'] = $lock['updated'] + weblock_backup_migration_job_lock_ttl();
+	update_option( 'weblock_backup_migration_job_lock', $lock, false );
+}
+
+/**
  * ジョブを終了し、ロックを解放する。
  *
  * @param string $job_id ジョブID。
  */
 function weblock_backup_migration_job_delete( $job_id ) {
 	delete_transient( 'weblock_backup_migration_job_' . sanitize_key( $job_id ) );
-	$lock = get_option( 'weblock_backup_migration_job_lock' );
-	if ( is_array( $lock ) && ( $lock['job'] ?? '' ) === $job_id ) {
+	$lock = weblock_backup_migration_job_lock_normalize( get_option( 'weblock_backup_migration_job_lock' ) );
+	if ( $lock && $lock['job'] === $job_id ) {
 		delete_option( 'weblock_backup_migration_job_lock' );
 	}
 }
 
 /**
- * ジョブロックを取得する。同時実行を防ぐ。
+ * 実行中ジョブを強制終了し、ロックを解放する。
+ *
+ * @return array|null 解放したロック情報。無ければ null。
+ */
+function weblock_backup_migration_job_force_release() {
+	$lock = weblock_backup_migration_job_lock_normalize( get_option( 'weblock_backup_migration_job_lock' ) );
+	if ( ! $lock ) {
+		return null;
+	}
+	weblock_backup_migration_job_cleanup_state( weblock_backup_migration_job_get( $lock['job'] ) );
+	weblock_backup_migration_job_delete( $lock['job'] );
+	return $lock;
+}
+
+/**
+ * 致命的エラーで処理が落ちてもロックが残らないよう、シャットダウン時に解放する。
  *
  * @param string $job_id ジョブID。
+ */
+function weblock_backup_migration_job_register_shutdown_release( $job_id ) {
+	register_shutdown_function(
+		static function () use ( $job_id ) {
+			$error = error_get_last();
+			if ( ! $error || ! in_array( $error['type'], array( E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR ), true ) ) {
+				return;
+			}
+			weblock_backup_migration_job_delete( $job_id );
+		}
+	);
+}
+
+/**
+ * ロック中エラーの文言（開始・最終進捗・自動解放時刻付き）。
+ *
+ * @return string
+ */
+function weblock_backup_migration_job_locked_message() {
+	$lock = weblock_backup_migration_job_lock_info();
+	if ( ! $lock ) {
+		return __( '別のバックアップ／復元が実行中です。完了してから再度お試しください。', 'weblock-backup-migration' );
+	}
+	return sprintf(
+		/* translators: 1: start datetime, 2: last progress datetime, 3: auto-release datetime */
+		__( '別のバックアップ／復元が実行中です（開始: %1$s / 最終進捗: %2$s）。進捗が止まっている場合は、%3$s に自動解放されます。管理画面の「実行中ジョブを強制終了」から今すぐ解除することもできます。', 'weblock-backup-migration' ),
+		wp_date( 'Y-m-d H:i', $lock['started'] ),
+		wp_date( 'Y-m-d H:i', $lock['updated'] ),
+		wp_date( 'Y-m-d H:i', $lock['expires'] )
+	);
+}
+
+/**
+ * ジョブロックを取得する。同時実行を防ぐ。期限切れロックは自動解放する。
+ *
+ * @param string $job_id ジョブID。
+ * @param string $kind   backup|restore。
  * @return bool 取得できたら true。
  */
-function weblock_backup_migration_job_lock( $job_id ) {
-	$lock = get_option( 'weblock_backup_migration_job_lock' );
-	if ( is_array( $lock ) && ! empty( $lock['time'] ) && time() - (int) $lock['time'] < 30 * MINUTE_IN_SECONDS ) {
+function weblock_backup_migration_job_lock( $job_id, $kind = '' ) {
+	if ( weblock_backup_migration_job_lock_info() ) {
 		return false;
 	}
+	$now = time();
 	update_option(
 		'weblock_backup_migration_job_lock',
 		array(
-			'job'  => $job_id,
-			'time' => time(),
+			'job'     => $job_id,
+			'kind'    => $kind,
+			'started' => $now,
+			'updated' => $now,
+			'time'    => $now,
+			'expires' => $now + weblock_backup_migration_job_lock_ttl(),
 		),
 		false
 	);
