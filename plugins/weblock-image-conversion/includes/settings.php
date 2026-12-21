@@ -21,6 +21,7 @@ function weblock_image_conversion_default_settings() {
 		'max_height'   => 0,
 		'auto_convert' => 1,
 		'keep_original' => 1,
+		'rewrite_content_urls' => 1,
 		'source_jpeg'  => 1,
 		'source_png'   => 1,
 		'source_gif'   => 1,
@@ -59,6 +60,7 @@ function weblock_image_conversion_sanitize_settings( $in ) {
 		'max_height'    => absint( $in['max_height'] ?? 0 ),
 		'auto_convert'  => empty( $in['auto_convert'] ) ? 0 : 1,
 		'keep_original' => empty( $in['keep_original'] ) ? 0 : 1,
+		'rewrite_content_urls' => empty( $in['rewrite_content_urls'] ) ? 0 : 1,
 		'source_jpeg'   => empty( $in['source_jpeg'] ) ? 0 : 1,
 		'source_png'    => empty( $in['source_png'] ) ? 0 : 1,
 		'source_gif'    => empty( $in['source_gif'] ) ? 0 : 1,
@@ -100,12 +102,17 @@ function weblock_image_conversion_admin_assets( $hook ) {
 		array(
 			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 			'nonce'   => wp_create_nonce( 'wbic_bulk' ),
+			'cleanupNonce' => wp_create_nonce( 'wbic_cleanup' ),
 			'i18n'    => array(
 				'running' => __( '変換中…', 'weblock-image-conversion' ),
 				'done'    => __( '一括変換が完了しました。', 'weblock-image-conversion' ),
 				'error'   => __( 'エラーが発生しました。', 'weblock-image-conversion' ),
 				/* translators: %d: remaining count. */
 				'remaining' => __( '残り %d 件', 'weblock-image-conversion' ),
+				'confirmDeleteOriginals' => __( '削除可能な元ファイルをすべて削除します。削除したファイルは戻せません。よろしいですか？', 'weblock-image-conversion' ),
+				'confirmDeleteOne' => __( 'この画像の元ファイルを削除します。削除したファイルは戻せません。よろしいですか？', 'weblock-image-conversion' ),
+				'deleting' => __( '削除中…', 'weblock-image-conversion' ),
+				'deleteDone' => __( '削除が完了しました。画面を再読み込みします。', 'weblock-image-conversion' ),
 			),
 		)
 	);
@@ -236,6 +243,13 @@ function weblock_image_conversion_settings_page() {
 							<p class="description"><?php esc_html_e( 'オフにすると、変換後に元のファイル（と旧サムネイル）を削除して容量を節約します。添付画像自体はどちらの場合も変換後のファイルに差し替わります。', 'weblock-image-conversion' ); ?></p>
 						</td>
 					</tr>
+					<tr>
+						<th><?php esc_html_e( '本文内の旧URL書き換え', 'weblock-image-conversion' ); ?></th>
+						<td>
+							<label class="wb-ui-toggle"><input type="checkbox" name="weblock_image_conversion_settings[rewrite_content_urls]" value="1" <?php checked( ! empty( $s['rewrite_content_urls'] ) ); ?>> <span><?php esc_html_e( '既存画像の変換時に、投稿本文内の旧URLを新しいURLに書き換える', 'weblock-image-conversion' ); ?></span></label>
+							<p class="description"><?php esc_html_e( 'フルURL・相対パス・サムネイルサイズのURLに対応します。書き換えた投稿は変更前の本文をバックアップし、下の「本文URL書き換えのバックアップ」から元に戻せます。アップロード時の自動変換では書き換えません。', 'weblock-image-conversion' ); ?></p>
+						</td>
+					</tr>
 				</table>
 			</div>
 
@@ -247,7 +261,7 @@ function weblock_image_conversion_settings_page() {
 		<div class="wb-ui-card">
 			<div class="wb-ui-card__head">
 				<h2 class="wb-ui-card__title"><?php esc_html_e( '既存画像の一括変換', 'weblock-image-conversion' ); ?></h2>
-				<p class="wb-ui-card__desc"><?php esc_html_e( 'メディアライブラリ内の未変換画像を、上記の設定でまとめて変換します。変換した画像は添付画像自体が差し替わるため、記事内の画像URLも新しいファイルになります（同じ添付IDのままです）。', 'weblock-image-conversion' ); ?></p>
+				<p class="wb-ui-card__desc"><?php esc_html_e( 'メディアライブラリ内の未変換画像を、上記の設定でまとめて変換します。変換した画像は添付画像自体が差し替わり（同じ添付IDのままです）、設定がオンの場合は投稿本文内に直書きされた旧URLも新しいURLに書き換えます。', 'weblock-image-conversion' ); ?></p>
 			</div>
 			<p>
 				<?php
@@ -270,6 +284,10 @@ function weblock_image_conversion_settings_page() {
 			<ul class="wbic-bulk-log" id="wbic-bulk-log"></ul>
 			<p class="description"><?php esc_html_e( '変換できない画像（アニメーションGIFなど）はスキップされ、次回以降の対象から外れます。1件ずつ変換したい場合はメディアライブラリの各画像の「WebPに変換」「AVIFに変換」から行えます。', 'weblock-image-conversion' ); ?></p>
 		</div>
+
+		<?php weblock_image_conversion_render_cleanup_section(); ?>
+
+		<?php weblock_image_conversion_render_backups_section(); ?>
 	</div>
 	<?php
 }

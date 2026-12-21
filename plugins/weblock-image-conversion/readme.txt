@@ -4,7 +4,7 @@ Tags: webp, avif, image optimization, 画像圧縮, 高速化
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.1
+Stable tag: 0.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,6 +23,8 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 * 既存画像の一括変換（進捗表示付き、少しずつ処理）
 * メディアライブラリの各画像から1件ずつ「WebPに変換」「AVIFに変換」
 * ブロックエディタの画像ブロック（core/image）のツールバー・サイドバーから変換し、その場で差し替え
+* 既存画像の変換時に投稿本文内の旧URL（フルURL・相対パス・サムネイルサイズ）を新しいURLへ自動書き換え。書き換えた投稿はバックアップから復元可能
+* 変換後も残っている元ファイルを、安全確認（変換後ファイルの存在・本文に旧URLが残っていないこと）のうえで一括／個別削除。削除ログ付き
 * サーバーのWebP / AVIF対応を自動判定し、非対応のフォーマットは無効化して表示
 * 変換エンジンはImagick優先、無ければGD。変換に失敗した場合は元の画像をそのまま使います
 
@@ -35,6 +37,10 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. 既存画像は同画面の「既存画像の一括変換」からまとめて変換できます。
 
 == Changelog ==
+
+= 0.0.2 =
+* 既存画像の変換時に、投稿本文内に直書きされた旧URLを新しいURLに書き換える機能を追加しました（設定でオン／オフ、書き換えた投稿はバックアップから復元できます）。
+* 変換後も残っている元ファイルを安全確認のうえで削除できる「変換前の画像を削除」セクションと削除ログを追加しました。
 
 = 0.0.1 =
 * ベータ版リリースです。

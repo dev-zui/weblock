@@ -46,3 +46,19 @@
 	margin-left: 12px;
 	font-size: 14px;
 }
+
+#wbic-cleanup-status {
+	margin-left: 12px;
+	font-size: 14px;
+}
+
+.wbic-admin .wb-ui-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.wbic-admin .wb-ui-table th,
+.wbic-admin .wb-ui-table td {
+	text-align: left;
+	vertical-align: top;
+}
