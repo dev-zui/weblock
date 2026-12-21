@@ -12,7 +12,8 @@ WordPressコア機能の停止（絵文字・oEmbed・不要タグ・アーカ�
 
 - 設定は `weblock_core_control_settings` オプション。保存は独自ハンドラ（`admin_post_wbcc_save_settings`）で、衝突時は保存不可。
 - 過去のURL設定は `weblock_core_control_permalink_history`（最大10件）、スラッグ変更前のパスは `weblock_core_control_old_paths`（最大500件）に保持して301。
-- リライトルールは設定保存・無効化時に `rewrite_rules` オプションを削除して次リクエストで再生成。
+- リライトルールは設定保存・無効化時に `rewrite_rules` オプションを削除して次リクエストで再生成。バージョン変更時も一度だけ削除して再生成する。
+- `add_rewrite_rule(..., 'top')` は先頭挿入ではなく登録順に並ぶ。貪欲なタクソノミーベースルール（`^news/(.+?)/?$`）は記事ルールより後に登録すること（0.0.1では逆順で記事が404になった）。順序は「タクソノミーのfeed/page → 記事 → タクソノミーベース」。
 - 更新チェッカーの slug は `core-control`。アイコンはテーマ内 `assets/img/products/core-control.png` を参照。
 
 License: GPL-2.0-or-later
