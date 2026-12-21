@@ -43,7 +43,7 @@
 .eb-comparison__scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .eb-comparison table{border-collapse:separate;border-spacing:0;min-width:560px;width:100%}
 .eb-comparison th,.eb-comparison td{border-bottom:1px solid var(--eb-line);padding:14px 16px;text-align:center;vertical-align:middle}
-.eb-comparison thead th{background:var(--eb-soft);font-weight:800}
+.eb-comparison thead th{background:var(--eb-soft);font-weight:800;white-space:nowrap}
 .eb-comparison thead th.is-highlight{background:var(--eb-accent);color:#fff}
 .eb-comparison tbody th{background:var(--eb-soft);font-weight:700;text-align:left;white-space:nowrap}
 .eb-comparison thead th:first-child,.eb-comparison tbody th{border-right:3px double #c3cad6}
