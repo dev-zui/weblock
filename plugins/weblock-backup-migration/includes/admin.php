@@ -44,6 +44,7 @@ function weblock_backup_migration_admin_assets( $hook ) {
 			'i18n'    => array(
 				'confirmDelete'  => __( 'このバックアップを削除しますか？', 'weblock-backup-migration' ),
 				'confirmCancel'  => __( '実行中の処理を中止しますか？', 'weblock-backup-migration' ),
+				'confirmForceRelease' => __( '実行中ジョブを強制終了してロックを解除しますか？実際に処理が動いている場合は、途中で止まります。', 'weblock-backup-migration' ),
 				'error'          => __( 'エラーが発生しました。', 'weblock-backup-migration' ),
 				'uploading'      => __( 'アップロードしています…', 'weblock-backup-migration' ),
 				'reloadNote'     => __( '画面を再読み込みすると一覧が更新されます。', 'weblock-backup-migration' ),
@@ -80,6 +81,41 @@ function weblock_backup_migration_render_header( $active ) {
 						<?php echo $key === $active ? 'aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
 				<?php endforeach; ?>
 			</nav>
+		</div>
+	</div>
+	<?php
+}
+
+/**
+ * 実行中ジョブの表示＋強制終了ボタン（期限切れロックは自動解放される）。
+ */
+function weblock_backup_migration_render_running_job() {
+	$lock = weblock_backup_migration_job_lock_info();
+	if ( ! $lock ) {
+		return;
+	}
+	$state = weblock_backup_migration_job_get( $lock['job'] );
+	$kind  = $lock['kind'] ?: ( $state['kind'] ?? '' );
+	$labels = array(
+		'backup'  => __( 'バックアップ', 'weblock-backup-migration' ),
+		'restore' => __( '復元', 'weblock-backup-migration' ),
+	);
+	?>
+	<div class="wb-ui-card wbm-running">
+		<div class="wb-ui-card__head">
+			<h2 class="wb-ui-card__title"><?php esc_html_e( '実行中のジョブがあります', 'weblock-backup-migration' ); ?></h2>
+			<p class="wb-ui-card__desc">
+				<?php esc_html_e( '別のバックアップ／復元が実行中として記録されています。進捗が止まっている場合は、自動解放時刻にロックが解除されます。今すぐ解除する場合は強制終了してください。', 'weblock-backup-migration' ); ?>
+			</p>
+		</div>
+		<dl class="wbm-manifest">
+			<div><dt><?php esc_html_e( '種類', 'weblock-backup-migration' ); ?></dt><dd><?php echo esc_html( $labels[ $kind ] ?? ( $kind ?: '-' ) ); ?></dd></div>
+			<div><dt><?php esc_html_e( '開始時刻', 'weblock-backup-migration' ); ?></dt><dd><?php echo esc_html( wp_date( 'Y-m-d H:i:s', $lock['started'] ) ); ?></dd></div>
+			<div><dt><?php esc_html_e( '最終進捗時刻', 'weblock-backup-migration' ); ?></dt><dd><?php echo esc_html( wp_date( 'Y-m-d H:i:s', $lock['updated'] ) ); ?></dd></div>
+			<div><dt><?php esc_html_e( '自動解放時刻', 'weblock-backup-migration' ); ?></dt><dd><?php echo esc_html( wp_date( 'Y-m-d H:i:s', $lock['expires'] ) ); ?></dd></div>
+		</dl>
+		<div class="wb-ui-actions">
+			<button type="button" class="wb-ui-btn wb-ui-btn--danger" id="wbm-force-release"><?php esc_html_e( '実行中ジョブを強制終了', 'weblock-backup-migration' ); ?></button>
 		</div>
 	</div>
 	<?php
@@ -392,6 +428,7 @@ function weblock_backup_migration_render_admin() {
 		<?php if ( isset( $_GET['saved'] ) ) : // phpcs:ignore ?>
 			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( '設定を保存しました。', 'weblock-backup-migration' ); ?></p></div>
 		<?php endif; ?>
+		<?php weblock_backup_migration_render_running_job(); ?>
 		<?php weblock_backup_migration_render_progress(); ?>
 		<?php weblock_backup_migration_render_restore_confirm(); ?>
 		<?php
@@ -514,14 +551,17 @@ function weblock_backup_migration_job_authorize( $job_id ) {
 function weblock_backup_migration_ajax_job_step() {
 	$job_id = isset( $_POST['job_id'] ) ? sanitize_key( wp_unslash( $_POST['job_id'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 	$state  = weblock_backup_migration_job_authorize( $job_id );
-	// ロックの生存確認を更新する。
-	$lock = get_option( 'weblock_backup_migration_job_lock' );
-	if ( is_array( $lock ) && ( $lock['job'] ?? '' ) === $job_id ) {
-		$lock['time'] = time();
-		update_option( 'weblock_backup_migration_job_lock', $lock, false );
-	}
+	// ロックの生存確認（最終進捗・期限延長）を更新する。
+	weblock_backup_migration_job_touch( $job_id );
+	weblock_backup_migration_job_register_shutdown_release( $job_id );
 
-	$state = ( 'restore' === $state['kind'] ) ? weblock_backup_migration_restore_step( $state ) : weblock_backup_migration_backup_step( $state );
+	try {
+		$state = ( 'restore' === $state['kind'] ) ? weblock_backup_migration_restore_step( $state ) : weblock_backup_migration_backup_step( $state );
+	} catch ( Throwable $e ) {
+		// 例外時もロックを解放し、原因を直して再実行できるようにする。
+		weblock_backup_migration_job_delete( $job_id );
+		wp_send_json_error( array( 'message' => $e->getMessage() ) );
+	}
 	if ( is_wp_error( $state ) ) {
 		// エラー時はロックを解放し、原因を直して再実行できるようにする。
 		weblock_backup_migration_job_delete( $job_id );
@@ -565,6 +605,16 @@ function weblock_backup_migration_ajax_job_cancel() {
 	wp_send_json_success();
 }
 add_action( 'wp_ajax_weblock_backup_migration_job_cancel', 'weblock_backup_migration_ajax_job_cancel' );
+
+/**
+ * AJAX: 実行中ジョブを強制終了し、ロックを解除する。
+ */
+function weblock_backup_migration_ajax_job_force_release() {
+	weblock_backup_migration_ajax_guard();
+	weblock_backup_migration_job_force_release();
+	wp_send_json_success();
+}
+add_action( 'wp_ajax_weblock_backup_migration_job_force_release', 'weblock_backup_migration_ajax_job_force_release' );
 
 /**
  * AJAX: バックアップ削除。

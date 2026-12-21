@@ -4,7 +4,7 @@ Tags: backup, restore, migration, database
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.4
+Stable tag: 0.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,6 +50,10 @@ wp-content/uploads/weblock-backups/ です。.htaccess 等で直接アクセス�
 WP-Cron はサイトへのアクセスで動作します。アクセスの少ないサイトでは実行が遅れる場合があります。サーバーの cron で wp-cron.php を定期実行すると確実です。
 
 == 変更履歴 ==
+
+= 0.0.5 =
+* ジョブロックが残留してバックアップ／復元を開始できなくなる不具合を修正。最終進捗から30分で自動解放し、進捗のたびに期限を延長、完了・エラー・例外・致命的エラーの全経路で解放するよう変更
+* 管理画面に実行中ジョブの開始・最終進捗・自動解放時刻の表示と「実行中ジョブを強制終了」ボタンを追加
 
 = 0.0.4 =
 * バックアップ一覧が保存先ディレクトリの解決変化で空にならないよう、標準の uploads 配下も探索するよう修正

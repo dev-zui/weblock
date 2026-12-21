@@ -53,8 +53,8 @@ function weblock_backup_migration_restore_start( $source_path, $is_import = fals
 
 	weblock_backup_migration_ensure_backup_dir();
 	$job_id = wp_generate_password( 12, false );
-	if ( ! weblock_backup_migration_job_lock( $job_id ) ) {
-		return new WP_Error( 'locked', __( '別のバックアップ／復元が実行中です。完了してから再度お試しください。', 'weblock-backup-migration' ) );
+	if ( ! weblock_backup_migration_job_lock( $job_id, 'restore' ) ) {
+		return new WP_Error( 'locked', weblock_backup_migration_job_locked_message() );
 	}
 	$tmp_dir = weblock_backup_migration_backup_dir() . '.tmp-restore-' . $job_id;
 	wp_mkdir_p( $tmp_dir . '/extract' );
@@ -384,8 +384,12 @@ function weblock_backup_migration_restore_fix_after_db( $state ) {
 	weblock_backup_migration_direct_set_option(
 		'weblock_backup_migration_job_lock',
 		array(
-			'job'  => $state['job_id'],
-			'time' => time(),
+			'job'     => $state['job_id'],
+			'kind'    => 'restore',
+			'started' => (int) ( $state['started'] ?? time() ),
+			'updated' => time(),
+			'time'    => time(),
+			'expires' => time() + weblock_backup_migration_job_lock_ttl(),
 		)
 	);
 
