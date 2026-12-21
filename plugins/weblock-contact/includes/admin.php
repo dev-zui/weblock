@@ -240,7 +240,7 @@ function weblock_contact_field_row( $index, $field, $all_fields = array() ) {
 						</select>
 						<span class="wbc-detail-text"><?php esc_html_e( 'の選択によって選択肢を切り替える', 'weblock-contact' ); ?></span>
 					</div>
-					<p class="description"><?php esc_html_e( '連動元を選ぶと、選択肢を「条件値 | 選択肢」の形式で書けます。条件値が連動元の現在の値と一致する選択肢だけが表示され、「|」のない行はどの値でも表示される共通選択肢になります。表示できる選択肢がないとき（連動元が未選択、またはその値の選択肢が未設定）は、このフィールド自体が非表示になります（必須チェック・送信の対象外）。', 'weblock-contact' ); ?></p>
+					<p class="description"><?php esc_html_e( '連動元を選ぶと、選択肢を「条件値 | 選択肢」の形式で書けます。条件値が連動元の現在の値と一致する選択肢だけが表示され（対象外の選択肢は一覧に表示されません）、「|」のない行はどの値でも表示される共通選択肢になります。表示できる選択肢がないとき（連動元が未選択、またはその値の選択肢が未設定）は、このフィールド自体が非表示になります（必須チェック・送信の対象外）。', 'weblock-contact' ); ?></p>
 					<p class="wbc-link-hints" hidden>
 						<span class="wbc-detail-text"><?php esc_html_e( '条件値の書き方:', 'weblock-contact' ); ?></span>
 						<span class="wbc-link-hint-list"></span>
