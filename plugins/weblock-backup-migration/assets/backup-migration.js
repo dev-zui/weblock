@@ -9,6 +9,114 @@
 
 	function $(id) { return document.getElementById(id); }
 
+	// ページ内モーダル（window.confirm / window.alert の置き換え）。
+	// ブラウザ設定や自動操作環境でネイティブダイアログが即キャンセル・
+	// ブロックされると操作が実行できないため、共通UIのモーダルを使う。
+	// confirmDialog は Promise<boolean>、noticeDialog は Promise<void> を返す。
+	// 同時に複数呼ばれた場合はキューで順番に表示する。
+	var modalEl = null;
+	var modalQueue = [];
+	var modalOpen = false;
+
+	function buildModal() {
+		var overlay = document.createElement('div');
+		overlay.className = 'wb-ui wbm-modal-overlay';
+		overlay.hidden = true;
+		overlay.innerHTML = '<div class="wbm-modal" role="dialog" aria-modal="true"'
+			+ ' aria-labelledby="wbm-modal-title" aria-describedby="wbm-modal-message">'
+			+ '<h2 class="wb-ui-card__title wbm-modal__title" id="wbm-modal-title"></h2>'
+			+ '<p class="wbm-modal__message" id="wbm-modal-message"></p>'
+			+ '<div class="wb-ui-actions wbm-modal__actions">'
+			+ '<button type="button" class="wb-ui-btn wb-ui-btn--ghost" id="wbm-modal-cancel">キャンセル</button>'
+			+ '<button type="button" class="wb-ui-btn wb-ui-btn--primary" id="wbm-modal-ok">実行する</button>'
+			+ '</div></div>';
+		document.body.appendChild(overlay);
+		return overlay;
+	}
+
+	function openModal(options) {
+		return new Promise(function (resolve) {
+			modalQueue.push({ options: options, resolve: resolve });
+			runModalQueue();
+		});
+	}
+
+	function runModalQueue() {
+		if (modalOpen || !modalQueue.length) { return; }
+		modalOpen = true;
+		var item = modalQueue.shift();
+		var options = item.options;
+		if (!modalEl) { modalEl = buildModal(); }
+		var titleEl = modalEl.querySelector('#wbm-modal-title');
+		var messageEl = modalEl.querySelector('#wbm-modal-message');
+		var okBtn = modalEl.querySelector('#wbm-modal-ok');
+		var cancelBtn = modalEl.querySelector('#wbm-modal-cancel');
+		var previouslyFocused = document.activeElement;
+		titleEl.textContent = options.title || '確認';
+		messageEl.textContent = options.message || '';
+		okBtn.textContent = options.okLabel || '実行する';
+		cancelBtn.hidden = !options.cancelLabel;
+		if (options.cancelLabel) { cancelBtn.textContent = options.cancelLabel; }
+		modalEl.hidden = false;
+		document.body.classList.add('wbm-modal-open');
+
+		function close(result) {
+			modalEl.hidden = true;
+			document.body.classList.remove('wbm-modal-open');
+			okBtn.removeEventListener('click', onOk);
+			cancelBtn.removeEventListener('click', onCancel);
+			modalEl.removeEventListener('click', onOverlayClick);
+			document.removeEventListener('keydown', onKeydown, true);
+			if (previouslyFocused && previouslyFocused.focus) { previouslyFocused.focus(); }
+			modalOpen = false;
+			item.resolve(result);
+			runModalQueue();
+		}
+		function onOk() { close(true); }
+		function onCancel() { close(false); }
+		function onOverlayClick(e) { if (e.target === modalEl) { close(false); } }
+		function onKeydown(e) {
+			if (e.key === 'Escape') {
+				e.preventDefault();
+				close(false);
+			} else if (e.key === 'Tab') {
+				// フォーカスをモーダル内のボタンに閉じ込める。
+				var focusable = options.cancelLabel ? [cancelBtn, okBtn] : [okBtn];
+				var idx = focusable.indexOf(document.activeElement);
+				e.preventDefault();
+				if (e.shiftKey) {
+					focusable[(idx <= 0 ? focusable.length : idx) - 1].focus();
+				} else {
+					focusable[(idx + 1) % focusable.length].focus();
+				}
+			}
+		}
+		okBtn.addEventListener('click', onOk);
+		cancelBtn.addEventListener('click', onCancel);
+		modalEl.addEventListener('click', onOverlayClick);
+		document.addEventListener('keydown', onKeydown, true);
+		// 破壊的操作の誤実行を防ぐため、初期フォーカスはキャンセル側。
+		(options.cancelLabel ? cancelBtn : okBtn).focus();
+	}
+
+	function confirmDialog(message, okLabel) {
+		return openModal({
+			title: '確認',
+			message: message,
+			okLabel: okLabel || '実行する',
+			cancelLabel: 'キャンセル'
+		});
+	}
+
+	function noticeDialog(message) {
+		return openModal({
+			title: 'お知らせ',
+			message: message,
+			okLabel: 'OK',
+			cancelLabel: null
+		}).then(function () { return undefined; });
+	}
+
 	function parseResponse(res) {
 		return res.text().then(function (text) {
 			var json = null;
@@ -146,13 +254,15 @@
 			if (btn.dataset.wbmBound) { return; }
 			btn.dataset.wbmBound = '1';
 			btn.addEventListener('click', function () {
-				if (!window.confirm(cfg.i18n.confirmDelete)) { return; }
 				btn.disabled = true;
-				post('weblock_backup_migration_delete_backup', { file: btn.dataset.file }).then(function () {
-					return refreshBackupList();
-				}).catch(function (err) {
-					btn.disabled = false;
-					window.alert(err.message);
+				confirmDialog(cfg.i18n.confirmDelete, '削除する').then(function (ok) {
+					if (!ok) { btn.disabled = false; return; }
+					post('weblock_backup_migration_delete_backup', { file: btn.dataset.file }).then(function () {
+						return refreshBackupList();
+					}).catch(function (err) {
+						btn.disabled = false;
+						noticeDialog(err.message);
+					});
 				});
 			});
 		});
@@ -166,7 +276,7 @@
 					showConfirm(data.file, data.manifest);
 				}).catch(function (err) {
 					btn.disabled = false;
-					window.alert(err.message);
+					noticeDialog(err.message);
 				});
 			});
 		});
@@ -253,15 +363,17 @@
 	var forceReleaseBtn = $('wbm-force-release');
 	if (forceReleaseBtn) {
 		forceReleaseBtn.addEventListener('click', function () {
-			if (!window.confirm(cfg.i18n.confirmForceRelease)) { return; }
 			forceReleaseBtn.disabled = true;
-			post('weblock_backup_migration_job_force_release', {}).then(function () {
-				var running = $('wbm-running-job');
-				if (running) { running.remove(); }
-				return refreshBackupList();
-			}).catch(function (err) {
-				forceReleaseBtn.disabled = false;
-				window.alert(err.message);
+			confirmDialog(cfg.i18n.confirmForceRelease, '強制終了する').then(function (ok) {
+				if (!ok) { forceReleaseBtn.disabled = false; return; }
+				post('weblock_backup_migration_job_force_release', {}).then(function () {
+					var running = $('wbm-running-job');
+					if (running) { running.remove(); }
+					return refreshBackupList();
+				}).catch(function (err) {
+					forceReleaseBtn.disabled = false;
+					noticeDialog(err.message);
+				});
 			});
 		});
 	}
@@ -269,15 +381,21 @@
 	var cancelBtn = $('wbm-cancel');
 	if (cancelBtn) {
 		cancelBtn.addEventListener('click', function () {
-			if (!currentJob || !window.confirm(cfg.i18n.confirmCancel)) { return; }
-			var jobId = currentJob;
-			var jobToken = currentJobToken;
-			currentJob = null;
-			currentJobToken = '';
-			post('weblock_backup_migration_job_cancel', { job_id: jobId, job_token: jobToken }).then(function () {
-				showResult('<h2 class="wb-ui-card__title">中止しました。</h2>');
-			}).catch(function (err) {
-				showError(err);
+			if (!currentJob) { return; }
+			cancelBtn.disabled = true;
+			confirmDialog(cfg.i18n.confirmCancel, '中止する').then(function (ok) {
+				cancelBtn.disabled = false;
+				// モーダル表示中にジョブが完了していたら何もしない。
+				if (!ok || !currentJob) { return; }
+				var jobId = currentJob;
+				var jobToken = currentJobToken;
+				currentJob = null;
+				currentJobToken = '';
+				post('weblock_backup_migration_job_cancel', { job_id: jobId, job_token: jobToken }).then(function () {
+					showResult('<h2 class="wb-ui-card__title">中止しました。</h2>');
+				}).catch(function (err) {
+					showError(err);
+				});
 			});
 		});
 	}
@@ -386,7 +504,7 @@
 			if (!pendingRestoreFile) { return; }
 			var targetUrl = ($('wbm-target-url') ? $('wbm-target-url').value.trim() : '');
 			if (!validTargetUrl(targetUrl)) {
-				window.alert('移行先URLが正しくありません。https://example.com の形式で入力してください。');
+				noticeDialog('移行先URLが正しくありません。https://example.com の形式で入力してください。');
 				return;
 			}
 			$('wbm-confirm').hidden = true;
@@ -441,33 +559,40 @@
 	var discardBtn = $('wbm-discard-job');
 	if (discardBtn) {
 		discardBtn.addEventListener('click', function () {
-			if (!window.confirm('中断したジョブを破棄しますか？続きから再開できなくなります。')) { return; }
 			discardBtn.disabled = true;
-			post('weblock_backup_migration_job_discard', { job_id: discardBtn.dataset.jobId }).then(function () {
-				var interrupted = $('wbm-interrupted-job');
-				if (interrupted) { interrupted.remove(); }
-				showResult('<h2 class="wb-ui-card__title">中断ジョブを破棄しました。</h2>');
-			}).catch(showError);
+			confirmDialog('中断したジョブを破棄しますか？続きから再開できなくなります。', '破棄する').then(function (ok) {
+				if (!ok) { discardBtn.disabled = false; return; }
+				post('weblock_backup_migration_job_discard', { job_id: discardBtn.dataset.jobId }).then(function () {
+					var interrupted = $('wbm-interrupted-job');
+					if (interrupted) { interrupted.remove(); }
+					showResult('<h2 class="wb-ui-card__title">中断ジョブを破棄しました。</h2>');
+				}).catch(function (err) {
+					discardBtn.disabled = false;
+					showError(err);
+				});
+			});
 		});
 	}
 
 	var repairBtn = $('wbm-repair-placeholder');
 	if (repairBtn) {
 		repairBtn.addEventListener('click', function () {
-			if (!window.confirm('データベース全体を走査して、壊れた % 表記（{ハッシュ文字列}）を % に戻します。実行前にバックアップを作成しましたか？')) { return; }
 			repairBtn.disabled = true;
-			var resultBox = $('wbm-repair-placeholder-result');
-			if (resultBox) { resultBox.hidden = false; resultBox.textContent = '修復しています…'; }
-			post('weblock_backup_migration_repair_placeholder', {}).then(function (data) {
-				repairBtn.disabled = false;
-				if (resultBox) {
-					resultBox.textContent = data.replacements > 0
-						? '修復が完了しました。' + data.rows + ' 行・' + data.replacements + ' 件の % 表記を元に戻しました。'
-						: '壊れた % 表記は見つかりませんでした。';
-				}
-			}).catch(function (err) {
-				repairBtn.disabled = false;
-				if (resultBox) { resultBox.textContent = err.message; }
+			confirmDialog('データベース全体を走査して、壊れた % 表記（{ハッシュ文字列}）を % に戻します。実行前にバックアップを作成しましたか？', '修復する').then(function (ok) {
+				if (!ok) { repairBtn.disabled = false; return; }
+				var resultBox = $('wbm-repair-placeholder-result');
+				if (resultBox) { resultBox.hidden = false; resultBox.textContent = '修復しています…'; }
+				post('weblock_backup_migration_repair_placeholder', {}).then(function (data) {
+					repairBtn.disabled = false;
+					if (resultBox) {
+						resultBox.textContent = data.replacements > 0
+							? '修復が完了しました。' + data.rows + ' 行・' + data.replacements + ' 件の % 表記を元に戻しました。'
+							: '壊れた % 表記は見つかりませんでした。';
+					}
+				}).catch(function (err) {
+					repairBtn.disabled = false;
+					if (resultBox) { resultBox.textContent = err.message; }
+				});
 			});
 		});
 	}

@@ -3,7 +3,7 @@
  * Plugin Name:       WeBlock Backup & Migration
  * Plugin URI:        https://weblock.works/products/backup-migration/
  * Description:       WordPressサイトのバックアップ作成・復元・移行を、ドラッグ不要の簡単操作で行えるプラグインです。データベースとwp-contentを1つのzipにまとめ、自動バックアップのスケジュールにも対応します。
- * Version:           0.0.8
+ * Version:           0.0.9
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            WeBlock
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_BACKUP_MIGRATION_VERSION', '0.0.8' );
+define( 'WEBLOCK_BACKUP_MIGRATION_VERSION', '0.0.9' );
 define( 'WEBLOCK_BACKUP_MIGRATION_FILE', __FILE__ );
 define( 'WEBLOCK_BACKUP_MIGRATION_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_BACKUP_MIGRATION_URL', plugin_dir_url( __FILE__ ) );
