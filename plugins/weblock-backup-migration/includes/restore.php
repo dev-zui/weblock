@@ -16,10 +16,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param string $source_path バックアップzipのパス。
  * @param bool   $is_import   アップロードされたファイルか。
  * @param string $target_url  移行先URL（空欄なら現在のサイトURL）。
- * @param bool   $keep_admin  現在の管理者アカウントを復元後も保持するか。
+ * @param bool   $keep_users           このサイトの全ユーザーを復元後も保持するか。
+ * @param bool   $keep_users_overwrite 同名・同メールの移行元ユーザーを上書きするか
+ *                                     （false なら重なったこのサイトのユーザーは保存しない）。
  * @return array|WP_Error ジョブ状態。job_token は継続実行用の秘密トークン。
  */
-function weblock_backup_migration_restore_start( $source_path, $is_import = false, $target_url = '', $keep_admin = true ) {
+function weblock_backup_migration_restore_start( $source_path, $is_import = false, $target_url = '', $keep_users = true, $keep_users_overwrite = true ) {
 	if ( ! class_exists( 'ZipArchive' ) ) {
 		return new WP_Error( 'no_zip', __( 'サーバーに ZipArchive 拡張が無いため、復元できません。', 'weblock-backup-migration' ) );
 	}
@@ -52,14 +54,15 @@ function weblock_backup_migration_restore_start( $source_path, $is_import = fals
 		$target_siteurl = $target_home;
 	}
 
-	// 現在の管理者を控える。DBを上書きするとユーザーは移行元のものに
-	// 置き換わり、復元先の管理者が消えてログインできなくなるため、
-	// 保持が有効なら復元後にこのアカウントを復活させる。
-	$keep_admin_snapshot = $keep_admin ? weblock_backup_migration_snapshot_current_admin() : null;
-	if ( $keep_admin && ! $keep_admin_snapshot ) {
-		// 保持できないまま復元を始めると、復元先管理者が消えてログイン
-		// できなくなる。静かに進めず、開始前にエラーで止める。
-		return new WP_Error( 'keep_admin_snapshot', __( '現在の管理者アカウントを控えられなかったため、復元を開始できませんでした。再ログインしてからもう一度お試しください。', 'weblock-backup-migration' ) );
+	// このサイトの全ユーザーを控える。DBを上書きするとユーザーは移行元の
+	// ものに置き換わるため、保持が有効なら復元後に全アカウントを復活させ、
+	// 移行元のユーザーは追加される形にする（同名・同メールは設定により
+	// 上書きするか、保存せず移行元のままにする）。
+	$keep_users_snapshot = $keep_users ? weblock_backup_migration_snapshot_all_users() : null;
+	if ( $keep_users && ! $keep_users_snapshot ) {
+		// 保持できないまま復元を始めると、このサイトのユーザーが消えて
+		// ログインできなくなる。静かに進めず、開始前にエラーで止める。
+		return new WP_Error( 'keep_users_snapshot', __( 'このサイトのユーザーを控えられなかったため、復元を開始できませんでした。再ログインしてからもう一度お試しください。', 'weblock-backup-migration' ) );
 	}
 
 	weblock_backup_migration_ensure_backup_dir();
@@ -115,9 +118,11 @@ function weblock_backup_migration_restore_start( $source_path, $is_import = fals
 		'url_pks'         => array(),
 		'url_replacements' => 0,
 		'url_rows'        => 0,
-		'keep_admin'      => $keep_admin_snapshot,
-		'keep_admin_requested' => (bool) $keep_admin,
-		'kept_admin'      => null,
+		'keep_users'      => $keep_users_snapshot,
+		'keep_users_requested' => (bool) $keep_users,
+		'keep_users_overwrite' => (bool) $keep_users_overwrite,
+		'kept_users'      => null,
+		'kept_user_ids'   => array(),
 		'placeholder_repairs' => 0,
 		'theme_warning'   => '',
 		'db_table'        => '',
@@ -130,60 +135,103 @@ function weblock_backup_migration_restore_start( $source_path, $is_import = fals
 }
 
 /**
- * 現在の管理者アカウントを控える（復元後の復活に使う）。
+ * このサイトの全ユーザーを控える（復元後の復活に使う）。
  *
- * 現在ログイン中のユーザーだけでなく、復元先の管理者全員を控える。
- * DBを上書きするとユーザーは移行元のものに置き換わるため、保持が
- * 有効な場合は復元後にこれらを復活させる。
+ * 管理者だけでなく全アカウント（users 行＋usermeta）を控える。DBを
+ * 上書きするとユーザーは移行元のものに置き換わるため、保持が有効な
+ * 場合は復元後にこれらを復活させ、移行元のユーザーは追加される形に
+ * する。処理順は現在ユーザー → 管理者 → その他（ID順）で、ログイン
+ * できなくなる事態を最優先で防ぐ。
  *
- * @return array|null user / meta（現在ユーザー）、admins（管理者全員）、prefix。
+ * @return array|null user / meta（現在ユーザー）、users（全員）、
+ *                    admins（管理者のログイン名一覧）、prefix。
  */
-function weblock_backup_migration_snapshot_current_admin() {
+function weblock_backup_migration_snapshot_all_users() {
 	global $wpdb;
 	$user_id = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
 	if ( $user_id <= 0 ) {
 		return null;
 	}
-	// 管理者全員のIDを探す（capabilities に administrator を含むユーザー）。
-	$admin_ids = array( $user_id );
-	$cap_rows  = $wpdb->get_results( // phpcs:ignore
-		$wpdb->prepare( "SELECT user_id, meta_value FROM {$wpdb->usermeta} WHERE meta_key = %s", $wpdb->prefix . 'capabilities' ),
-		ARRAY_A
-	);
-	foreach ( (array) $cap_rows as $row ) {
-		$caps = @unserialize( (string) ( $row['meta_value'] ?? '' ) ); // phpcs:ignore
-		if ( is_array( $caps ) && ! empty( $caps['administrator'] ) ) {
-			$admin_ids[] = (int) $row['user_id'];
-		}
+	$user_rows = $wpdb->get_results( "SELECT * FROM {$wpdb->users} ORDER BY ID ASC", ARRAY_A ); // phpcs:ignore
+	if ( ! is_array( $user_rows ) || ! $user_rows ) {
+		return null;
 	}
-	$admin_ids = array_slice( array_values( array_unique( array_filter( $admin_ids ) ) ), 0, 20 );
-
-	$admins  = array();
-	$current = null;
-	foreach ( $admin_ids as $admin_id ) {
-		$user = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->users} WHERE ID = %d", $admin_id ), ARRAY_A ); // phpcs:ignore
-		if ( ! is_array( $user ) || empty( $user['user_login'] ) ) {
+	$meta_rows    = $wpdb->get_results( "SELECT user_id, meta_key, meta_value FROM {$wpdb->usermeta} ORDER BY user_id ASC, umeta_id ASC", ARRAY_A ); // phpcs:ignore
+	$meta_by_user = array();
+	foreach ( (array) $meta_rows as $row ) {
+		if ( ! isset( $row['user_id'], $row['meta_key'] ) ) {
 			continue;
 		}
-		$meta    = $wpdb->get_results( $wpdb->prepare( "SELECT meta_key, meta_value FROM {$wpdb->usermeta} WHERE user_id = %d", $admin_id ), ARRAY_A ); // phpcs:ignore
-		$entry   = array(
-			'user' => $user,
-			'meta' => is_array( $meta ) ? $meta : array(),
+		$meta_by_user[ (int) $row['user_id'] ][] = array(
+			'meta_key'   => (string) $row['meta_key'],
+			'meta_value' => $row['meta_value'] ?? '',
 		);
-		$admins[] = $entry;
-		if ( $admin_id === $user_id ) {
+	}
+
+	$entries = array();
+	$current = null;
+	foreach ( $user_rows as $user ) {
+		if ( ! is_array( $user ) || empty( $user['user_login'] ) || empty( $user['ID'] ) ) {
+			continue;
+		}
+		$uid     = (int) $user['ID'];
+		$meta    = $meta_by_user[ $uid ] ?? array();
+		$is_admin = false;
+		foreach ( $meta as $row ) {
+			if ( $wpdb->prefix . 'capabilities' === $row['meta_key'] ) {
+				$caps = @unserialize( (string) $row['meta_value'] ); // phpcs:ignore
+				if ( is_array( $caps ) && ! empty( $caps['administrator'] ) ) {
+					$is_admin = true;
+				}
+			}
+		}
+		$entry = array(
+			'user'       => $user,
+			'meta'       => $meta,
+			'is_admin'   => $is_admin,
+			'is_current' => $uid === $user_id,
+		);
+		$entries[] = $entry;
+		if ( $uid === $user_id ) {
 			$current = $entry;
 		}
 	}
-	if ( ! $current ) {
+	if ( ! $current || ! $entries ) {
 		return null;
+	}
+	// 現在ユーザー → 管理者 → その他（ID順）の順に並べ替える。
+	usort(
+		$entries,
+		static function ( $a, $b ) {
+			$rank = static function ( $e ) {
+				return ! empty( $e['is_current'] ) ? 0 : ( ! empty( $e['is_admin'] ) ? 1 : 2 );
+			};
+			$diff = $rank( $a ) <=> $rank( $b );
+			return 0 !== $diff ? $diff : ( (int) $a['user']['ID'] <=> (int) $b['user']['ID'] );
+		}
+	);
+	$admin_logins = array();
+	foreach ( $entries as $entry ) {
+		if ( ! empty( $entry['is_admin'] ) ) {
+			$admin_logins[] = (string) $entry['user']['user_login'];
+		}
 	}
 	return array(
 		'user'   => $current['user'],
 		'meta'   => $current['meta'],
 		'prefix' => $wpdb->prefix,
-		'admins' => $admins,
+		'users'  => $entries,
+		'admins' => $admin_logins,
 	);
+}
+
+/**
+ * 旧名（互換用）。現在は全ユーザーを控える。
+ *
+ * @return array|null snapshot_all_users() と同じ。
+ */
+function weblock_backup_migration_snapshot_current_admin() {
+	return weblock_backup_migration_snapshot_all_users();
 }
 
 /**
@@ -212,39 +260,100 @@ function weblock_backup_migration_users_table_columns() {
 }
 
 /**
- * 控えた管理者1名を復元後のDBへ復活させる。
+ * 控えたユーザー1名を復元後のDBへ復活させる。
  *
- * 同じログイン名が移行元にもある場合はその行を、同じメールアドレスが
- * 別ログイン名である場合はその行を、復元先管理者のものへ上書きする。
- * どちらも無ければ新規作成する。書き込み失敗は握りつぶさず error で返し、
- * 最後にDBを読み直してログイン名・メール・パスワード・管理者権限を検証する。
+ * 同じログイン名、または同じメールアドレスの移行元ユーザーがいる場合:
+ * - 上書き有効: その行をこのサイトのユーザーの情報（パスワード・メール・
+ *   権限・セッション含む）で上書きする。ユーザーIDは移行元行のIDのまま
+ *   なので、移行元の投稿等の author 参照はそのままこのユーザーに付く。
+ * - 上書き無効: このユーザーは保存せず、移行元ユーザーをそのまま残す
+ *   （action = skipped_conflict）。
+ * どちらも無ければ新規作成する。その際、控えた側のユーザーIDは再利用
+ * せず新しいIDを採番する。IDが同じでも別人の移行元ユーザー（や、その
+ * IDで書かれた投稿・コメント）を引き継いでしまわないためで、ID衝突は
+ * これで回避する（このサイト側の投稿はDB上書きで消えているため、旧IDを
+ * 保つ必要もない）。
+ *
+ * 書き込み失敗は握りつぶさず error で返し、最後にDBを読み直して
+ * ログイン名・メール・パスワード・権限を検証する。管理者でないユーザー
+ * を管理者に昇格させることはしない（権限は控えたとおりに復活させる）。
  *
  * @param array  $entry           user / meta を持つスナップショット1名分。
  * @param string $snapshot_prefix スナップショット取得時のテーブル接頭辞。
+ * @param array  $options         overwrite（同名・同メールを上書きするか）、
+ *                                protected_logins（メール重複整理で触らない
+ *                                ログイン名一覧）、already_ids（このジョブで
+ *                                復活済みのユーザーID一覧）、url_pairs
+ *                                （このサイトのURL→移行先URLの置換ペア）。
  * @return array login / id / action、失敗時は error を含む。
  */
-function weblock_backup_migration_restore_one_kept_admin( $entry, $snapshot_prefix = '' ) {
+function weblock_backup_migration_restore_one_kept_user( $entry, $snapshot_prefix = '', $options = array() ) {
 	global $wpdb;
+	$overwrite        = ! isset( $options['overwrite'] ) || (bool) $options['overwrite'];
+	$protected_logins = array_map( 'strval', (array) ( $options['protected_logins'] ?? array() ) );
+	$already_ids      = array_map( 'intval', (array) ( $options['already_ids'] ?? array() ) );
+	$url_pairs        = (array) ( $options['url_pairs'] ?? array() );
+
 	$user  = is_array( $entry['user'] ?? null ) ? $entry['user'] : array();
 	$login = (string) ( $user['user_login'] ?? '' );
 	if ( '' === $login ) {
 		return array( 'login' => '', 'id' => 0, 'action' => 'failed', 'error' => 'snapshot has no user_login' );
 	}
 	// 既に壊れた % 表記がスナップショットに混ざっていても戻してから書く。
+	// このサイトのURLは移行先URLへ寄せる（user_url 等）。
 	foreach ( $user as $key => $value ) {
 		if ( is_string( $value ) ) {
-			$user[ $key ] = weblock_backup_migration_repair_placeholder_value( $value );
+			$value = weblock_backup_migration_repair_placeholder_value( $value );
+			if ( $url_pairs ) {
+				$count = 0;
+				$seen  = array();
+				$value = weblock_backup_migration_replace_url_pairs_value( $value, $url_pairs, $count, 0, $seen );
+			}
+			$user[ $key ] = $value;
 		}
 	}
 	$columns = weblock_backup_migration_users_table_columns();
 	$data    = array_intersect_key( $user, array_flip( $columns ) );
 	unset( $data['ID'] );
 
+	// 控えた権限（capabilities）を先に読み取る。管理者判定と検証に使う。
+	$snapshot_caps = null;
+	foreach ( (array) ( $entry['meta'] ?? array() ) as $row ) {
+		if ( is_array( $row ) && isset( $row['meta_key'] )
+			&& ( $snapshot_prefix . 'capabilities' === (string) $row['meta_key']
+				|| preg_match( '/capabilities\z/', (string) $row['meta_key'] ) ) ) {
+			$caps = @unserialize( (string) ( $row['meta_value'] ?? '' ) ); // phpcs:ignore
+			if ( is_array( $caps ) ) {
+				$snapshot_caps = $caps;
+			}
+		}
+	}
+	$is_admin = ! empty( $entry['is_admin'] )
+		|| ( is_array( $snapshot_caps ) && ! empty( $snapshot_caps['administrator'] ) );
+
 	$existing_id = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE user_login = %s LIMIT 1", $login ) ); // phpcs:ignore
 	if ( ! $existing_id && ! empty( $data['user_email'] ) ) {
-		// 同じメールアドレスの別ユーザーがいる場合は、その行を引き継ぐ
-		// （メールアドレスでのログインが別ユーザーに当たるのを防ぐ）。
+		// 同じメールアドレスの別ユーザーがいる場合は、その行が競合相手。
 		$existing_id = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE user_email = %s LIMIT 1", $data['user_email'] ) ); // phpcs:ignore
+	}
+	$existing_id = $existing_id ? (int) $existing_id : 0;
+
+	if ( $existing_id && in_array( $existing_id, $already_ids, true ) ) {
+		// このジョブで復活済み（仕上げ時の再適用等）。ログイン情報と権限が
+		// 控えたとおりなら書き直さない（その間に作られたセッション等を消さない）。
+		$check = $wpdb->get_row( $wpdb->prepare( "SELECT user_login, user_email, user_pass FROM {$wpdb->users} WHERE ID = %d", $existing_id ), ARRAY_A ); // phpcs:ignore
+		if ( is_array( $check )
+			&& (string) $check['user_login'] === $login
+			&& (string) $check['user_email'] === (string) ( $data['user_email'] ?? '' )
+			&& (string) $check['user_pass'] === (string) ( $data['user_pass'] ?? '' )
+			&& weblock_backup_migration_kept_user_caps_match( $existing_id, $snapshot_caps, $is_admin ) ) {
+			return array( 'login' => $login, 'id' => $existing_id, 'action' => 'already' );
+		}
+	}
+
+	if ( $existing_id && ! $overwrite ) {
+		// 重なったこのサイトのユーザーは保存せず、移行元のままにする。
+		return array( 'login' => $login, 'id' => $existing_id, 'action' => 'skipped_conflict' );
 	}
 
 	$minimal = array_intersect_key(
@@ -253,7 +362,7 @@ function weblock_backup_migration_restore_one_kept_admin( $entry, $snapshot_pref
 	);
 
 	if ( $existing_id ) {
-		$user_id = (int) $existing_id;
+		$user_id = $existing_id;
 		$result  = $wpdb->update( $wpdb->users, $data, array( 'ID' => $user_id ) ); // phpcs:ignore
 		if ( false === $result ) {
 			$result = $wpdb->update( $wpdb->users, $minimal, array( 'ID' => $user_id ) ); // phpcs:ignore
@@ -263,17 +372,9 @@ function weblock_backup_migration_restore_one_kept_admin( $entry, $snapshot_pref
 		}
 		$action = 'updated';
 	} else {
-		$snapshot_id = (int) ( $user['ID'] ?? 0 );
-		$id_taken    = $snapshot_id > 0
-			? $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE ID = %d LIMIT 1", $snapshot_id ) ) // phpcs:ignore
-			: null;
-		if ( $snapshot_id > 0 && ! $id_taken && in_array( 'ID', $columns, true ) ) {
-			$data['ID']    = $snapshot_id;
-			$minimal['ID'] = $snapshot_id;
-		}
-		$result = $wpdb->insert( $wpdb->users, $data ); // phpcs:ignore
+		// 控えたIDは再利用せず新規採番する（ID衝突・他人の投稿の引き継ぎ防止）。
+		$result  = $wpdb->insert( $wpdb->users, $data ); // phpcs:ignore
 		if ( false === $result ) {
-			unset( $minimal['ID'] );
 			$result = $wpdb->insert( $wpdb->users, $minimal ); // phpcs:ignore
 		}
 		$user_id = (int) $wpdb->insert_id;
@@ -285,12 +386,16 @@ function weblock_backup_migration_restore_one_kept_admin( $entry, $snapshot_pref
 
 	// 同じメールアドレスを持つ別ユーザーが残っていると、メールアドレスでの
 	// ログインがそちらに当たってしまうため、別ユーザーのメールを変更する。
+	// ただしこのサイトの保持対象ユーザーは触らない（各自の復活で揃う）。
 	if ( ! empty( $data['user_email'] ) ) {
 		$dupes = $wpdb->get_results( // phpcs:ignore
 			$wpdb->prepare( "SELECT ID, user_login FROM {$wpdb->users} WHERE user_email = %s AND ID <> %d", $data['user_email'], $user_id ),
 			ARRAY_A
 		);
 		foreach ( (array) $dupes as $dupe ) {
+			if ( in_array( (string) $dupe['user_login'], $protected_logins, true ) ) {
+				continue;
+			}
 			$wpdb->update( // phpcs:ignore
 				$wpdb->users,
 				array( 'user_email' => $dupe['user_login'] . '+weblock-migrated-' . (int) $dupe['ID'] . '@invalid.local' ),
@@ -299,7 +404,7 @@ function weblock_backup_migration_restore_one_kept_admin( $entry, $snapshot_pref
 		}
 	}
 
-	// usermeta を復元先管理者のものへ置き換える（セッション含む）。
+	// usermeta をこのサイトのユーザーのものへ置き換える（セッション含む）。
 	// 接頭辞付きキー（capabilities / user_level 等）は現在の接頭辞へ寄せる。
 	$wpdb->delete( $wpdb->usermeta, array( 'user_id' => $user_id ) ); // phpcs:ignore
 	$meta_by_key = array();
@@ -318,18 +423,28 @@ function weblock_backup_migration_restore_one_kept_admin( $entry, $snapshot_pref
 		$value = $row['meta_value'] ?? '';
 		if ( is_string( $value ) ) {
 			$value = weblock_backup_migration_repair_placeholder_value( $value );
+			if ( $url_pairs ) {
+				$count = 0;
+				$seen  = array();
+				$value = weblock_backup_migration_replace_url_pairs_value( $value, $url_pairs, $count, 0, $seen );
+			}
 		}
 		$meta_by_key[ $key ] = $value;
 	}
-	// 管理者権限を保証する（スナップショット側で欠けていても付ける）。
-	$caps_key = $wpdb->prefix . 'capabilities';
-	$caps     = isset( $meta_by_key[ $caps_key ] ) ? @unserialize( (string) $meta_by_key[ $caps_key ] ) : null; // phpcs:ignore
-	if ( ! is_array( $caps ) ) {
-		$caps = array();
+	if ( $is_admin ) {
+		// 管理者だったユーザーは管理者権限を保証する（控えた時点で欠けていても付ける）。
+		$caps_key = $wpdb->prefix . 'capabilities';
+		$caps     = isset( $meta_by_key[ $caps_key ] ) ? @unserialize( (string) $meta_by_key[ $caps_key ] ) : null; // phpcs:ignore
+		if ( ! is_array( $caps ) ) {
+			$caps = array();
+		}
+		$caps['administrator']     = true;
+		$meta_by_key[ $caps_key ]  = serialize( $caps ); // phpcs:ignore
+		$meta_by_key[ $wpdb->prefix . 'user_level' ] = '10';
+		if ( ! is_array( $snapshot_caps ) ) {
+			$snapshot_caps = array( 'administrator' => true );
+		}
 	}
-	$caps['administrator']     = true;
-	$meta_by_key[ $caps_key ]  = serialize( $caps ); // phpcs:ignore
-	$meta_by_key[ $wpdb->prefix . 'user_level' ] = '10';
 
 	$meta_failures = 0;
 	foreach ( $meta_by_key as $key => $value ) {
@@ -349,21 +464,17 @@ function weblock_backup_migration_restore_one_kept_admin( $entry, $snapshot_pref
 	// DBを読み直して検証する（書けたつもりで終わらない）。
 	wp_cache_flush();
 	$check = $wpdb->get_row( $wpdb->prepare( "SELECT user_login, user_email, user_pass FROM {$wpdb->users} WHERE ID = %d", $user_id ), ARRAY_A ); // phpcs:ignore
-	$check_caps_raw = $wpdb->get_var( // phpcs:ignore
-		$wpdb->prepare( "SELECT meta_value FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = %s LIMIT 1", $user_id, $caps_key )
-	);
-	$check_caps = @unserialize( (string) $check_caps_raw ); // phpcs:ignore
-	$verified   = is_array( $check )
+	$verified = is_array( $check )
 		&& (string) $check['user_login'] === $login
 		&& (string) $check['user_email'] === (string) ( $data['user_email'] ?? '' )
 		&& (string) $check['user_pass'] === (string) ( $data['user_pass'] ?? '' )
-		&& is_array( $check_caps ) && ! empty( $check_caps['administrator'] );
+		&& weblock_backup_migration_kept_user_caps_match( $user_id, $snapshot_caps, $is_admin );
 	if ( ! $verified ) {
 		return array(
 			'login'  => $login,
 			'id'     => $user_id,
 			'action' => 'failed',
-			'error'  => 'kept admin verification failed (meta failures: ' . $meta_failures . ')',
+			'error'  => 'kept user verification failed (meta failures: ' . $meta_failures . ')',
 		);
 	}
 	return array(
@@ -374,78 +485,219 @@ function weblock_backup_migration_restore_one_kept_admin( $entry, $snapshot_pref
 }
 
 /**
- * 控えた管理者アカウント（全員）を復元後のDBへ復活させる。
+ * 復活したユーザーの権限が控えたとおりか確認する。
  *
- * @param array|null $snapshot snapshot_current_admin() の戻り値。
- * @return array|null login / id / action / admins / errors。対象が無ければ null。
+ * @param int        $user_id       ユーザーID。
+ * @param array|null $snapshot_caps 控えた capabilities。無ければ権限は問わない。
+ * @param bool       $is_admin      管理者だったか。
+ * @return bool
  */
-function weblock_backup_migration_restore_kept_admin( $snapshot ) {
+function weblock_backup_migration_kept_user_caps_match( $user_id, $snapshot_caps, $is_admin ) {
+	global $wpdb;
+	if ( ! is_array( $snapshot_caps ) && ! $is_admin ) {
+		return true;
+	}
+	$raw  = $wpdb->get_var( // phpcs:ignore
+		$wpdb->prepare( "SELECT meta_value FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = %s LIMIT 1", $user_id, $wpdb->prefix . 'capabilities' )
+	);
+	$caps = @unserialize( (string) $raw ); // phpcs:ignore
+	if ( ! is_array( $caps ) ) {
+		return false;
+	}
+	if ( $is_admin && empty( $caps['administrator'] ) ) {
+		return false;
+	}
+	foreach ( (array) $snapshot_caps as $role => $granted ) {
+		if ( $granted && empty( $caps[ $role ] ) ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * 旧名（互換用）。管理者として復活させる。
+ *
+ * @param array  $entry           スナップショット1名分。
+ * @param string $snapshot_prefix 接頭辞。
+ * @return array restore_one_kept_user() と同じ。
+ */
+function weblock_backup_migration_restore_one_kept_admin( $entry, $snapshot_prefix = '' ) {
+	$entry['is_admin'] = true;
+	return weblock_backup_migration_restore_one_kept_user( $entry, $snapshot_prefix );
+}
+
+/**
+ * 控えた全ユーザーを復元後のDBへ復活させる。
+ *
+ * 移行先に無い移行元ユーザーはそのまま残る（追加される形）。同名・
+ * 同メールの扱いは $options['overwrite'] で切り替える。
+ *
+ * @param array|null $snapshot snapshot_all_users() の戻り値
+ *                             （旧形式 admins 配列も受け付ける）。
+ * @param array      $options  overwrite / already_ids / url_pairs。
+ * @return array|null login / id / action / users / admins / counts /
+ *                    applied_ids / errors。対象が無ければ null。
+ */
+function weblock_backup_migration_restore_kept_users( $snapshot, $options = array() ) {
 	if ( ! is_array( $snapshot ) || empty( $snapshot['user']['user_login'] ) ) {
 		return null;
 	}
-	$list = ! empty( $snapshot['admins'] ) && is_array( $snapshot['admins'] )
-		? $snapshot['admins']
-		: array( array( 'user' => $snapshot['user'], 'meta' => $snapshot['meta'] ?? array() ) );
-	$prefix  = (string) ( $snapshot['prefix'] ?? '' );
-	$results = array();
-	$errors  = array();
+	if ( ! empty( $snapshot['users'] ) && is_array( $snapshot['users'] ) ) {
+		$list = $snapshot['users'];
+	} elseif ( ! empty( $snapshot['admins'] ) && is_array( $snapshot['admins'] )
+		&& is_array( $snapshot['admins'][0] ?? null ) ) {
+		// 旧形式（管理者のみ・各要素が user/meta）。
+		$list = array();
+		foreach ( $snapshot['admins'] as $entry ) {
+			$entry['is_admin'] = true;
+			$list[]            = $entry;
+		}
+	} else {
+		$list = array( array( 'user' => $snapshot['user'], 'meta' => $snapshot['meta'] ?? array(), 'is_admin' => true ) );
+	}
+	$prefix           = (string) ( $snapshot['prefix'] ?? '' );
+	$protected_logins = array();
 	foreach ( $list as $entry ) {
-		$result = weblock_backup_migration_restore_one_kept_admin( $entry, $prefix );
+		if ( ! empty( $entry['user']['user_login'] ) ) {
+			$protected_logins[] = (string) $entry['user']['user_login'];
+		}
+	}
+	$options['protected_logins'] = $protected_logins;
+
+	$results     = array();
+	$errors      = array();
+	$counts      = array(
+		'kept'        => 0,
+		'overwritten' => 0,
+		'added'       => 0,
+		'already'     => 0,
+		'skipped'     => 0,
+		'failed'      => 0,
+	);
+	$applied_ids = array();
+	foreach ( $list as $entry ) {
+		$result = weblock_backup_migration_restore_one_kept_user( $entry, $prefix, $options );
 		if ( ! empty( $result['error'] ) ) {
+			$counts['failed']++;
 			$errors[] = $result['login'] . ': ' . $result['error'];
-		} else {
-			$results[] = $result;
+			continue;
+		}
+		$results[] = $result;
+		switch ( $result['action'] ) {
+			case 'updated':
+				$counts['overwritten']++;
+				$counts['kept']++;
+				$applied_ids[] = (int) $result['id'];
+				break;
+			case 'created':
+				$counts['added']++;
+				$counts['kept']++;
+				$applied_ids[] = (int) $result['id'];
+				break;
+			case 'already':
+				$counts['already']++;
+				$counts['kept']++;
+				$applied_ids[] = (int) $result['id'];
+				break;
+			case 'skipped_conflict':
+				$counts['skipped']++;
+				break;
 		}
 	}
 	wp_cache_flush();
-	if ( ! $results ) {
-		return array(
-			'login'   => '',
-			'id'      => 0,
-			'action'  => 'failed',
-			'admins'  => array(),
-			'errors'  => $errors,
-		);
-	}
-	$primary = $results[0];
+	$primary = null;
 	foreach ( $results as $result ) {
 		if ( $result['login'] === (string) $snapshot['user']['user_login'] ) {
 			$primary = $result;
 			break;
 		}
 	}
-	$primary['admins'] = array_map(
-		static function ( $r ) {
-			return $r['login'];
-		},
-		$results
-	);
-	$primary['errors'] = $errors;
+	if ( ! $primary ) {
+		$primary = $results[0] ?? array(
+			'login'  => '',
+			'id'     => 0,
+			'action' => 'failed',
+		);
+	}
+	$kept_logins  = array();
+	$admin_logins = array();
+	$admin_set    = array();
+	foreach ( $list as $entry ) {
+		if ( ! empty( $entry['is_admin'] ) && ! empty( $entry['user']['user_login'] ) ) {
+			$admin_set[ (string) $entry['user']['user_login'] ] = true;
+		}
+	}
+	foreach ( $results as $result ) {
+		if ( 'skipped_conflict' === $result['action'] ) {
+			continue;
+		}
+		$kept_logins[] = $result['login'];
+		if ( isset( $admin_set[ $result['login'] ] ) ) {
+			$admin_logins[] = $result['login'];
+		}
+	}
+	$primary['users']       = $kept_logins;
+	$primary['admins']      = $admin_logins;
+	$primary['counts']      = $counts;
+	$primary['applied_ids'] = array_values( array_unique( $applied_ids ) );
+	$primary['errors']      = $errors;
 	return $primary;
 }
 
 /**
- * 保持管理者を復活させ、失敗を状態のエラーとログに残す。
+ * 旧名（互換用）。
+ *
+ * @param array|null $snapshot スナップショット。
+ * @return array|null restore_kept_users() と同じ。
+ */
+function weblock_backup_migration_restore_kept_admin( $snapshot ) {
+	return weblock_backup_migration_restore_kept_users( $snapshot );
+}
+
+/**
+ * 保持ユーザーを復活させ、失敗を状態のエラーとログに残す。
  *
  * DB復元直後・仕上げ・エラー中断時のすべてから呼ぶ（冪等）。
  *
  * @param array $state ジョブ状態（参照渡し）。
  * @return array|null 復活結果。
  */
-function weblock_backup_migration_restore_apply_kept_admin( &$state ) {
-	if ( empty( $state['keep_admin'] ) ) {
+function weblock_backup_migration_restore_apply_kept_users( &$state ) {
+	$snapshot = $state['keep_users'] ?? $state['keep_admin'] ?? null;
+	if ( empty( $snapshot ) ) {
 		return null;
 	}
-	$result              = weblock_backup_migration_restore_kept_admin( $state['keep_admin'] );
-	$state['kept_admin'] = $result;
-	$errors              = array();
+	$options = array(
+		'overwrite'   => ! isset( $state['keep_users_overwrite'] ) || (bool) $state['keep_users_overwrite'],
+		'already_ids' => (array) ( $state['kept_user_ids'] ?? array() ),
+		// このサイトのURLで書かれた user_url 等は移行先URLへ寄せる。
+		'url_pairs'   => weblock_backup_migration_build_url_pairs(
+			array(
+				(string) ( $state['current_home'] ?? '' )    => (string) ( $state['target_home'] ?? '' ),
+				(string) ( $state['current_siteurl'] ?? '' ) => (string) ( $state['target_siteurl'] ?? '' ),
+			)
+		),
+	);
+	$result                = weblock_backup_migration_restore_kept_users( $snapshot, $options );
+	$state['kept_users']   = $result;
+	$state['kept_admin']   = $result;
+	$state['kept_user_ids'] = array_values(
+		array_unique(
+			array_merge(
+				(array) ( $state['kept_user_ids'] ?? array() ),
+				(array) ( $result['applied_ids'] ?? array() )
+			)
+		)
+	);
+	$errors = array();
 	if ( null === $result ) {
-		$errors[] = __( '現在の管理者アカウントを保持できませんでした（スナップショットがありません）。', 'weblock-backup-migration' );
+		$errors[] = __( 'このサイトのユーザーを保持できませんでした（スナップショットがありません）。', 'weblock-backup-migration' );
 	} elseif ( ! empty( $result['errors'] ) ) {
 		foreach ( $result['errors'] as $error ) {
 			$errors[] = sprintf(
 				/* translators: %s: error detail */
-				__( '現在の管理者アカウントの保持に失敗しました: %s', 'weblock-backup-migration' ),
+				__( 'このサイトのユーザーの保持に失敗しました: %s', 'weblock-backup-migration' ),
 				$error
 			);
 		}
@@ -454,9 +706,19 @@ function weblock_backup_migration_restore_apply_kept_admin( &$state ) {
 		if ( ! in_array( $error, (array) ( $state['errors'] ?? array() ), true ) ) {
 			$state['errors'][] = $error;
 		}
-		weblock_backup_migration_log_error( 'restore:keep_admin', $error );
+		weblock_backup_migration_log_error( 'restore:keep_users', $error );
 	}
 	return $result;
+}
+
+/**
+ * 旧名（互換用）。
+ *
+ * @param array $state ジョブ状態（参照渡し）。
+ * @return array|null 復活結果。
+ */
+function weblock_backup_migration_restore_apply_kept_admin( &$state ) {
+	return weblock_backup_migration_restore_apply_kept_users( $state );
 }
 
 /**
@@ -543,16 +805,16 @@ function weblock_backup_migration_parse_sql_tuples( $values ) {
 }
 
 /**
- * バックアップzip（復元前バックアップ等）から管理者スナップショットを取り出す。
+ * バックアップzip（復元前バックアップ等）から全ユーザーを取り出す。
  *
- * 旧バージョンで開始した復元ジョブを再開する場合、状態に管理者
- * スナップショットが無い。復元前バックアップには復元先の管理者が
- * 残っているため、そこから復活対象を取り出す。
+ * 旧バージョンで開始した復元ジョブを再開する場合、状態にユーザー
+ * スナップショットが無い。復元前バックアップにはこのサイトの全
+ * ユーザーが残っているため、そこから復活対象を取り出す。
  *
  * @param string $zip_path バックアップzipのパス。
- * @return array|null snapshot_current_admin() と同じ形式。取れなければ null。
+ * @return array|null snapshot_all_users() と同じ形式。取れなければ null。
  */
-function weblock_backup_migration_snapshot_admins_from_backup( $zip_path ) {
+function weblock_backup_migration_snapshot_users_from_backup( $zip_path ) {
 	if ( ! class_exists( 'ZipArchive' ) || ! is_file( $zip_path ) ) {
 		return null;
 	}
@@ -573,6 +835,7 @@ function weblock_backup_migration_snapshot_admins_from_backup( $zip_path ) {
 	$user_rows    = array();
 	$buffer       = '';
 	$row_count    = 0;
+	$truncated    = false;
 	while ( true ) {
 		$statement = weblock_backup_migration_sql_next_statement( $buffer, feof( $stream ) );
 		if ( null === $statement ) {
@@ -607,6 +870,8 @@ function weblock_backup_migration_snapshot_admins_from_backup( $zip_path ) {
 		);
 		foreach ( weblock_backup_migration_parse_sql_tuples( $m[3] ) as $tuple ) {
 			if ( ++$row_count > 200000 ) {
+				// 一部だけ取り出して「全員保持」と誤認させない。
+				$truncated = true;
 				break 2;
 			}
 			$row = array();
@@ -633,28 +898,56 @@ function weblock_backup_migration_snapshot_admins_from_backup( $zip_path ) {
 	fclose( $stream ); // phpcs:ignore
 	$zip->close();
 
-	$admins = array();
-	foreach ( array_keys( $admin_ids ) as $uid ) {
-		if ( empty( $user_rows[ $uid ]['user_login'] ) ) {
-			continue;
-		}
-		$admins[] = array(
-			'user' => $user_rows[ $uid ],
-			'meta' => $meta_by_user[ $uid ] ?? array(),
-		);
-		if ( count( $admins ) >= 20 ) {
-			break;
-		}
-	}
-	if ( ! $admins ) {
+	if ( $truncated || ! $user_rows ) {
 		return null;
 	}
-	return array(
-		'user'   => $admins[0]['user'],
-		'meta'   => $admins[0]['meta'],
-		'prefix' => $prefix,
-		'admins' => $admins,
+	ksort( $user_rows );
+	$entries      = array();
+	$admin_logins = array();
+	foreach ( $user_rows as $uid => $user ) {
+		if ( empty( $user['user_login'] ) ) {
+			continue;
+		}
+		$is_admin  = isset( $admin_ids[ $uid ] );
+		$entries[] = array(
+			'user'       => $user,
+			'meta'       => $meta_by_user[ $uid ] ?? array(),
+			'is_admin'   => $is_admin,
+			'is_current' => false,
+		);
+		if ( $is_admin ) {
+			$admin_logins[] = (string) $user['user_login'];
+		}
+	}
+	if ( ! $entries ) {
+		return null;
+	}
+	// 管理者を先に復活させる（ログイン確保を優先）。代表は先頭の管理者。
+	usort(
+		$entries,
+		static function ( $a, $b ) {
+			$diff = ( ! empty( $b['is_admin'] ) ? 1 : 0 ) <=> ( ! empty( $a['is_admin'] ) ? 1 : 0 );
+			return 0 !== $diff ? $diff : ( (int) $a['user']['ID'] <=> (int) $b['user']['ID'] );
+		}
 	);
+	$entries[0]['is_current'] = true;
+	return array(
+		'user'   => $entries[0]['user'],
+		'meta'   => $entries[0]['meta'],
+		'prefix' => $prefix,
+		'users'  => $entries,
+		'admins' => $admin_logins,
+	);
+}
+
+/**
+ * 旧名（互換用）。現在は全ユーザーを取り出す。
+ *
+ * @param string $zip_path バックアップzipのパス。
+ * @return array|null snapshot_users_from_backup() と同じ。
+ */
+function weblock_backup_migration_snapshot_admins_from_backup( $zip_path ) {
+	return weblock_backup_migration_snapshot_users_from_backup( $zip_path );
 }
 
 /**
@@ -1108,8 +1401,8 @@ function weblock_backup_migration_restore_fix_after_db( &$state ) {
 		)
 	);
 
-	// 現在の管理者を復活させる（保持が有効な場合。失敗はエラーに残す）。
-	weblock_backup_migration_restore_apply_kept_admin( $state );
+	// このサイトの全ユーザーを復活させる（保持が有効な場合。失敗はエラーに残す）。
+	weblock_backup_migration_restore_apply_kept_users( $state );
 
 	// このプラグインの有効化を維持する（値はDBから直接読む）。
 	$active_raw = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = 'active_plugins' LIMIT 1" ) ); // phpcs:ignore
@@ -1419,9 +1712,9 @@ function weblock_backup_migration_restore_step( $state ) {
 				if ( $repair['replacements'] > 0 ) {
 					$state['placeholder_repairs'] = (int) ( $state['placeholder_repairs'] ?? 0 ) + $repair['replacements'];
 				}
-				// URL置換・修復の後も管理者保持を無条件で最終確定する
+				// URL置換・修復の後もユーザー保持を無条件で最終確定する
 				// （途中で何があっても、完了時点で保持が効いている状態にする）。
-				weblock_backup_migration_restore_apply_kept_admin( $state );
+				weblock_backup_migration_restore_apply_kept_users( $state );
 			}
 			wp_cache_flush();
 			flush_rewrite_rules( false );
@@ -1438,7 +1731,8 @@ function weblock_backup_migration_restore_step( $state ) {
 				'target_siteurl'   => $state['target_siteurl'] ?? '',
 				'url_replacements' => (int) ( $state['url_replacements'] ?? 0 ),
 				'url_rows'         => (int) ( $state['url_rows'] ?? 0 ),
-				'kept_admin'       => $state['kept_admin'] ?? null,
+				'kept_users'       => $state['kept_users'] ?? null,
+				'kept_admin'       => $state['kept_users'] ?? null,
 				'placeholder_repairs' => (int) ( $state['placeholder_repairs'] ?? 0 ),
 				'theme_warning'    => $state['theme_warning'] ?? '',
 				'errors'           => array_slice( $state['errors'], 0, 20 ),

@@ -125,10 +125,20 @@ textarea.wbm-input {
 	cursor: pointer;
 }
 
-.wbm-confirm__check input[type="checkbox"] {
+.wbm-confirm__check input[type="checkbox"],
+.wbm-confirm__check input[type="radio"] {
 	width: 20px;
 	height: 20px;
 	margin: 0;
+	flex: none;
+}
+
+#wbm-keep-users-conflict .wbm-confirm__check {
+	margin-bottom: 6px;
+}
+
+#wbm-keep-users-conflict.is-disabled {
+	opacity: 0.45;
 }
 
 .wbm-file-label {

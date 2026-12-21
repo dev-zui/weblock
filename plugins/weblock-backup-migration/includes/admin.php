@@ -232,15 +232,32 @@ function weblock_backup_migration_render_restore_confirm() {
 			</p>
 		</div>
 		<p class="wbm-target-note">
-			<?php esc_html_e( '注意: ユーザーは移行元サイトのものに置き換わります。復元先のユーザーは削除されます。', 'weblock-backup-migration' ); ?>
+			<?php esc_html_e( '注意: 復元するとユーザーは移行元サイトのものに置き換わります。下の「このサイトのユーザーを保持する」が有効な場合、このサイトの全ユーザーを残したまま移行元のユーザーが追加されます。', 'weblock-backup-migration' ); ?>
 		</p>
 		<label class="wbm-confirm__check">
-			<input type="checkbox" id="wbm-keep-admin" checked>
-			<span id="wbm-keep-admin-label"><?php esc_html_e( '現在の管理者アカウントを保持する（推奨）', 'weblock-backup-migration' ); ?></span>
+			<input type="checkbox" id="wbm-keep-users" checked>
+			<span id="wbm-keep-users-label"><?php esc_html_e( 'このサイトのユーザーを保持する（推奨）', 'weblock-backup-migration' ); ?></span>
 		</label>
 		<p class="wbm-muted wbm-target-desc">
-			<?php esc_html_e( '有効にすると、このサイトの管理者全員が復元後も同じユーザー名・パスワードでログインできます。無効にすると、復元後は移行元サイトのユーザーでしかログインできません。', 'weblock-backup-migration' ); ?>
+			<?php esc_html_e( '有効にすると、このサイトの全アカウント（管理者・一般ユーザーとも）を保持したまま、移行元サイトのユーザーが追加されます。同じユーザー名・パスワードでログインできます。無効にすると、復元後は移行元サイトのユーザーだけになります。', 'weblock-backup-migration' ); ?>
 		</p>
+		<div class="wbm-target-field" id="wbm-keep-users-conflict">
+			<span class="wbm-file-label"><?php esc_html_e( 'ユーザー名・メールアドレスが重なった場合', 'weblock-backup-migration' ); ?></span>
+			<label class="wbm-confirm__check">
+				<input type="radio" name="wbm-keep-users-conflict" value="overwrite" checked>
+				<span><?php esc_html_e( 'このサイトのユーザーで上書きする（推奨）', 'weblock-backup-migration' ); ?></span>
+			</label>
+			<p class="wbm-muted wbm-target-desc">
+				<?php esc_html_e( '同じユーザー名・メールアドレスの移行元ユーザーは、このサイトのパスワード・権限などに置き換わります。', 'weblock-backup-migration' ); ?>
+			</p>
+			<label class="wbm-confirm__check">
+				<input type="radio" name="wbm-keep-users-conflict" value="keep_source">
+				<span><?php esc_html_e( '保存しない（移行元のユーザーのままにする）', 'weblock-backup-migration' ); ?></span>
+			</label>
+			<p class="wbm-muted wbm-target-desc">
+				<?php esc_html_e( '重なったこのサイトのユーザーは保存されず、移行元ユーザーがそのまま残ります。重なっていないユーザーは保持されます。', 'weblock-backup-migration' ); ?>
+			</p>
+		</div>
 		<label class="wbm-confirm__check">
 			<input type="checkbox" id="wbm-confirm-check">
 			<?php esc_html_e( '現在のサイトが上書きされることを理解しました', 'weblock-backup-migration' ); ?>
@@ -891,12 +908,15 @@ function weblock_backup_migration_ajax_start_restore() {
 		wp_send_json_error( array( 'message' => __( '不正なファイル名です。', 'weblock-backup-migration' ) ) );
 	}
 	$target_url = isset( $_POST['target_url'] ) ? esc_url_raw( wp_unslash( $_POST['target_url'] ) ) : '';
-	$keep_admin = ! isset( $_POST['keep_admin'] ) || '0' !== (string) wp_unslash( $_POST['keep_admin'] ); // phpcs:ignore
+	$keep_users = ! isset( $_POST['keep_users'] ) && ! isset( $_POST['keep_admin'] )
+		|| '0' !== (string) wp_unslash( $_POST['keep_users'] ?? $_POST['keep_admin'] ); // phpcs:ignore
+	$keep_users_overwrite = ! isset( $_POST['keep_users_overwrite'] )
+		|| '0' !== (string) wp_unslash( $_POST['keep_users_overwrite'] ); // phpcs:ignore
 	$path       = weblock_backup_migration_find_backup_file( $file );
 	if ( ! $path ) {
 		wp_send_json_error( array( 'message' => __( 'ファイルが見つかりません。', 'weblock-backup-migration' ) ) );
 	}
-	$state      = weblock_backup_migration_restore_start( $path, 0 === strpos( $file, 'weblock-import-' ), $target_url, $keep_admin );
+	$state      = weblock_backup_migration_restore_start( $path, 0 === strpos( $file, 'weblock-import-' ), $target_url, $keep_users, $keep_users_overwrite );
 	if ( is_wp_error( $state ) ) {
 		wp_send_json_error( array( 'message' => $state->get_error_message() ) );
 	}
@@ -930,24 +950,27 @@ function weblock_backup_migration_ajax_job_resume() {
 	if ( 'error' === ( $state['phase'] ?? '' ) ) {
 		$state['phase'] = $state['phase_before_error'] ?? 'extract';
 	}
-	// 旧バージョンで開始した復元ジョブには管理者スナップショットが無い。
-	// 復元前バックアップから復元先管理者を取り出して保持を効かせる。
-	// （DB未上書きの段階なら現在の管理者をそのまま控える。）
-	if ( 'restore' === ( $state['kind'] ?? '' ) && empty( $state['keep_admin'] )
-		&& ! isset( $state['keep_admin_requested'] ) ) {
+	// 旧バージョンで開始した復元ジョブにはユーザースナップショットが無い。
+	// 復元前バックアップからこのサイトの全ユーザーを取り出して保持を効かせる。
+	// （DB未上書きの段階なら現在の全ユーザーをそのまま控える。）
+	if ( 'restore' === ( $state['kind'] ?? '' ) && empty( $state['keep_users'] ) && empty( $state['keep_admin'] )
+		&& ! isset( $state['keep_users_requested'] ) && ! isset( $state['keep_admin_requested'] ) ) {
 		$recovered = null;
 		if ( ! empty( $state['prebackup_file'] ) ) {
 			$prebackup_path = weblock_backup_migration_find_backup_file( $state['prebackup_file'] );
 			if ( $prebackup_path ) {
-				$recovered = weblock_backup_migration_snapshot_admins_from_backup( $prebackup_path );
+				$recovered = weblock_backup_migration_snapshot_users_from_backup( $prebackup_path );
 			}
 		}
 		if ( ! $recovered && in_array( $state['phase'], array( 'prebackup', 'extract', 'files' ), true ) ) {
-			$recovered = weblock_backup_migration_snapshot_current_admin();
+			$recovered = weblock_backup_migration_snapshot_all_users();
 		}
 		if ( $recovered ) {
-			$state['keep_admin']           = $recovered;
-			$state['keep_admin_requested'] = true;
+			$state['keep_users']           = $recovered;
+			$state['keep_users_requested'] = true;
+			if ( ! isset( $state['keep_users_overwrite'] ) ) {
+				$state['keep_users_overwrite'] = true;
+			}
 		}
 	}
 	unset( $state['error_message'], $state['error_at'], $state['phase_before_error'] );
@@ -980,11 +1003,11 @@ function weblock_backup_migration_ajax_job_discard() {
 	$job_id = isset( $_POST['job_id'] ) ? sanitize_key( wp_unslash( $_POST['job_id'] ) ) : '';
 	$state  = weblock_backup_migration_job_get( $job_id );
 	if ( is_array( $state ) ) {
-		// DB上書き後に破棄する場合も、復元先管理者は復活させてから消す。
-		if ( 'restore' === ( $state['kind'] ?? '' ) && ! empty( $state['keep_admin'] ) ) {
+		// DB上書き後に破棄する場合も、このサイトのユーザーは復活させてから消す。
+		if ( 'restore' === ( $state['kind'] ?? '' ) && ( ! empty( $state['keep_users'] ) || ! empty( $state['keep_admin'] ) ) ) {
 			$phase = $state['phase_before_error'] ?? $state['phase'] ?? '';
 			if ( in_array( $phase, array( 'db', 'url', 'finalize' ), true ) ) {
-				weblock_backup_migration_restore_apply_kept_admin( $state );
+				weblock_backup_migration_restore_apply_kept_users( $state );
 			}
 		}
 		weblock_backup_migration_job_cleanup_state( $state );

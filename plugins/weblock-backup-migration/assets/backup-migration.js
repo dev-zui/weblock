@@ -320,15 +320,24 @@
 		step();
 	}
 
+	function keptUsersHtml(result) {
+		var kept = result.kept_users || result.kept_admin;
+		if (!kept || !kept.counts) { return ''; }
+		var c = kept.counts;
+		var html = '<p>このサイトのユーザー ' + escapeHtml(c.kept) + ' 人を保持しました'
+			+ '（上書き ' + escapeHtml(c.overwritten) + ' 人・追加 ' + escapeHtml(c.added) + ' 人';
+		if (c.skipped) { html += '・重なったため保存しなかった ' + escapeHtml(c.skipped) + ' 人'; }
+		if (c.failed) { html += '・保持に失敗 ' + escapeHtml(c.failed) + ' 人'; }
+		html += '）。保持したユーザーは同じユーザー名・パスワードでログインできます。</p>';
+		return html;
+	}
+
 	function showRestoreDone(result) {
 		var html = '<h2 class="wb-ui-card__title">復元が完了しました。</h2>';
 		if (result.target_home) { html += '<p>移行先URL: ' + escapeHtml(result.target_home) + '</p>'; }
 		if (typeof result.url_replacements !== 'undefined') { html += '<p>URL置換: ' + escapeHtml(result.url_replacements) + ' 件</p>'; }
 		if (result.prebackup_file) { html += '<p>復元前のバックアップ: ' + escapeHtml(result.prebackup_file) + '</p>'; }
-		if (result.kept_admin && result.kept_admin.login) {
-			var keptLogins = (result.kept_admin.admins && result.kept_admin.admins.length) ? result.kept_admin.admins.join('、') : result.kept_admin.login;
-			html += '<p>現在の管理者アカウント（' + escapeHtml(keptLogins) + '）を保持しました。同じユーザー名・パスワードでログインできます。</p>';
-		}
+		html += keptUsersHtml(result);
 		if (result.theme_warning) { html += '<p>' + escapeHtml(result.theme_warning) + '</p>'; }
 		if (result.errors && result.errors.length) {
 			html += '<p>注意:</p><ul>' + result.errors.map(function (e) { return '<li>' + escapeHtml(e) + '</li>'; }).join('') + '</ul>';
@@ -409,6 +418,15 @@
 		}
 	}
 
+	function refreshKeepUsersState() {
+		var keepUsers = $('wbm-keep-users');
+		var enabled = !keepUsers || keepUsers.checked;
+		var radios = document.querySelectorAll('input[name="wbm-keep-users-conflict"]');
+		for (var i = 0; i < radios.length; i++) { radios[i].disabled = !enabled; }
+		var conflict = $('wbm-keep-users-conflict');
+		if (conflict) { conflict.classList.toggle('is-disabled', !enabled); }
+	}
+
 	function refreshConfirmState() {
 		var input = $('wbm-target-url');
 		var check = $('wbm-confirm-check');
@@ -436,13 +454,12 @@
 			return '<div><dt>' + escapeHtml(r[0]) + '</dt><dd>' + escapeHtml(r[1]) + '</dd></div>';
 		}).join('');
 		$('wbm-confirm-check').checked = false;
-		var keepAdmin = $('wbm-keep-admin');
-		if (keepAdmin) {
-			keepAdmin.checked = true;
-			var keepLabel = $('wbm-keep-admin-label');
-			if (keepLabel && manifest.current_user_login) {
-				keepLabel.textContent = '現在の管理者アカウント（' + manifest.current_user_login + '）を保持する（推奨）';
-			}
+		var keepUsers = $('wbm-keep-users');
+		if (keepUsers) {
+			keepUsers.checked = true;
+			var overwriteRadio = document.querySelector('input[name="wbm-keep-users-conflict"][value="overwrite"]');
+			if (overwriteRadio) { overwriteRadio.checked = true; }
+			refreshKeepUsersState();
 		}
 		var targetInput = $('wbm-target-url');
 		if (targetInput) { targetInput.value = pendingCurrentUrl; }
@@ -483,6 +500,11 @@
 		});
 	}
 
+	var keepUsersCheck = $('wbm-keep-users');
+	if (keepUsersCheck) {
+		keepUsersCheck.addEventListener('change', refreshKeepUsersState);
+		refreshKeepUsersState();
+	}
 	var confirmCheck = $('wbm-confirm-check');
 	if (confirmCheck) {
 		confirmCheck.addEventListener('change', refreshConfirmState);
@@ -508,11 +530,13 @@
 				return;
 			}
 			$('wbm-confirm').hidden = true;
-			var keepAdmin = $('wbm-keep-admin');
+			var keepUsers = $('wbm-keep-users');
+			var keepSourceRadio = document.querySelector('input[name="wbm-keep-users-conflict"][value="keep_source"]');
 			post('weblock_backup_migration_start_restore', {
 				file: pendingRestoreFile,
 				target_url: targetUrl,
-				keep_admin: keepAdmin && !keepAdmin.checked ? '0' : '1'
+				keep_users: keepUsers && !keepUsers.checked ? '0' : '1',
+				keep_users_overwrite: keepSourceRadio && keepSourceRadio.checked ? '0' : '1'
 			}).then(function (data) {
 				runJob(data.job_id, '復元しています', function (result) {
 					var html = '<h2 class="wb-ui-card__title">復元が完了しました。</h2>';
@@ -526,10 +550,7 @@
 					if (result.prebackup_file) {
 						html += '<p>復元前のバックアップ: ' + escapeHtml(result.prebackup_file) + '</p>';
 					}
-					if (result.kept_admin && result.kept_admin.login) {
-						var keptLogins = (result.kept_admin.admins && result.kept_admin.admins.length) ? result.kept_admin.admins.join('、') : result.kept_admin.login;
-			html += '<p>現在の管理者アカウント（' + escapeHtml(keptLogins) + '）を保持しました。同じユーザー名・パスワードでログインできます。</p>';
-					}
+					html += keptUsersHtml(result);
 					if (result.theme_warning) {
 						html += '<p>' + escapeHtml(result.theme_warning) + '</p>';
 					}
