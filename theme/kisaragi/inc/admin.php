@@ -234,6 +234,7 @@ function kisaragi_admin_tab_basic() {
 		'ksg_header'      => __( 'ヘッダー', 'kisaragi' ),
 		'ksg_footer'      => __( 'フッター・スマホ固定メニュー', 'kisaragi' ),
 		'ksg_top'         => __( 'トップページ・記事一覧', 'kisaragi' ),
+		'ksg_archive_template' => __( 'アーカイブテンプレート', 'kisaragi' ),
 		'ksg_single'      => __( '記事ページ', 'kisaragi' ),
 		'ksg_corporate'   => __( '会社情報', 'kisaragi' ),
 		'ksg_sns'         => __( 'SNSリンク', 'kisaragi' ),

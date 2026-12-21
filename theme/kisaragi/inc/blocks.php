@@ -322,6 +322,8 @@ function kisaragi_block_schemas() {
 			'pagingMode'        => $str( 'none' ),
 			'moreText'          => $str( '記事一覧へ' ),
 			'moreUrl'           => $str(),
+			// アーカイブテンプレートページ用: メインクエリの記事を表示する。
+			'archiveSync'       => $bool( false ),
 		) ),
 		'kisaragi/post-slider' => array_merge( $class_name, array(
 			'align'             => $str(),
@@ -1393,6 +1395,145 @@ function kisaragi_post_cards_html( $query, $attributes, $order_by = null, $rank_
 	return apply_filters( 'kisaragi_post_cards_html', $html, $query, $attributes, $layout );
 }
 
+
+/**
+ * 現在のアーカイブ文脈（記事リスト「アーカイブ連動」の非同期読み込み用）。
+ * アーカイブ以外は null。
+ *
+ * @return array|null 文脈（type ほか）。
+ */
+function kisaragi_archive_sync_context() {
+	$context = null;
+	if ( is_category() || is_tag() || is_tax() ) {
+		$term = get_queried_object();
+		if ( $term && isset( $term->term_id ) ) {
+			$context = array( 'type' => 'term', 'taxonomy' => $term->taxonomy, 'term_id' => (int) $term->term_id );
+		}
+	} elseif ( is_post_type_archive() ) {
+		$post_type = get_query_var( 'post_type' );
+		if ( is_array( $post_type ) ) {
+			$post_type = reset( $post_type );
+		}
+		if ( $post_type ) {
+			$context = array( 'type' => 'post_type_archive', 'post_type' => $post_type );
+		}
+	} elseif ( is_author() ) {
+		$context = array( 'type' => 'author', 'author' => (int) get_query_var( 'author' ) );
+	} elseif ( is_date() ) {
+		$context = array(
+			'type'     => 'date',
+			'year'     => (int) get_query_var( 'year' ),
+			'monthnum' => (int) get_query_var( 'monthnum' ),
+			'day'      => (int) get_query_var( 'day' ),
+		);
+	} elseif ( is_home() && ! is_front_page() ) {
+		$context = array( 'type' => 'home', 'post_type' => 'post' );
+	}
+	/**
+	 * 記事リスト「アーカイブ連動」の文脈を変更する。
+	 *
+	 * @param array|null $context 文脈（アーカイブ以外はnull）。
+	 */
+	return apply_filters( 'kisaragi_archive_sync_context', $context );
+}
+
+/**
+ * アーカイブ文脈からクエリを再構築する（非同期読み込み用）。
+ * 文脈が不正な場合は空クエリを返す。
+ *
+ * @param array $context  kisaragi_archive_sync_context() の文脈。
+ * @param int   $per_page 1ページあたり件数。
+ * @param int   $paged    ページ番号。
+ * @return WP_Query
+ */
+function kisaragi_archive_sync_query( $context, $per_page, $paged ) {
+	$args = array(
+		'posts_per_page'      => max( 1, min( 50, (int) $per_page ) ),
+		'paged'               => max( 1, (int) $paged ),
+		'ignore_sticky_posts' => true,
+	);
+	$type = isset( $context['type'] ) ? $context['type'] : '';
+	if ( 'term' === $type && isset( $context['taxonomy'], $context['term_id'] ) && taxonomy_exists( $context['taxonomy'] ) ) {
+		$taxonomy = get_taxonomy( $context['taxonomy'] );
+		$args['post_type'] = $taxonomy && $taxonomy->object_type ? $taxonomy->object_type : 'post';
+		$args['tax_query'] = array( array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- ターム絞り込みに必要。
+			'taxonomy' => $context['taxonomy'],
+			'field'    => 'term_id',
+			'terms'    => array( (int) $context['term_id'] ),
+		) );
+	} elseif ( 'post_type_archive' === $type && isset( $context['post_type'] ) && post_type_exists( $context['post_type'] ) ) {
+		$args['post_type'] = $context['post_type'];
+	} elseif ( 'author' === $type && ! empty( $context['author'] ) ) {
+		$args['author'] = (int) $context['author'];
+	} elseif ( 'date' === $type ) {
+		foreach ( array( 'year', 'monthnum', 'day' ) as $key ) {
+			if ( ! empty( $context[ $key ] ) ) {
+				$args[ $key ] = (int) $context[ $key ];
+			}
+		}
+	} elseif ( 'home' === $type ) {
+		$args['post_type'] = 'post';
+	} else {
+		return new WP_Query( array( 'post__in' => array( 0 ), 'no_found_rows' => true ) );
+	}
+	/**
+	 * アーカイブ連動クエリ引数を変更する。
+	 *
+	 * @param array $args    クエリ引数。
+	 * @param array $context アーカイブ文脈。
+	 */
+	$args = apply_filters( 'kisaragi_archive_sync_query_args', $args, $context );
+	return new WP_Query( $args );
+}
+
+/**
+ * 記事リスト「アーカイブ連動」描画。
+ * メインクエリの現在ページの記事を、ブロックのレイアウト設定で表示する。
+ * 件数・並び順・投稿タイプ・カテゴリー指定はメインクエリに従う。
+ * ページ送りは通常ページネーション、非同期指定時は「もっと見る」。
+ */
+function kisaragi_render_post_list_archive_sync( $attributes, $paging ) {
+	global $wp_query;
+	$query = clone $wp_query;
+	$query->rewind_posts();
+	if ( ! $query->have_posts() ) {
+		return '<div class="ksg-empty">' . esc_html( apply_filters( 'kisaragi_post_list_empty_message', __( '記事がまだありません。', 'kisaragi' ) ) ) . '</div>';
+	}
+	$html        = kisaragi_post_cards_html( $query, $attributes, 'date' );
+	$current     = max( 1, (int) get_query_var( 'paged' ) );
+	$total_pages = max( 1, (int) $wp_query->max_num_pages );
+	$is_async    = ( 'async-button' === $paging || 'async-infinite' === $paging );
+	if ( $is_async && $current < $total_pages ) {
+		$attrs = kisaragi_post_list_public_attrs( $attributes );
+		$attrs['archiveSync']    = true;
+		$attrs['archiveContext'] = kisaragi_archive_sync_context();
+		$attrs['count']          = max( 1, (int) $wp_query->get( 'posts_per_page' ) );
+		$html .= '<div class="ksg-load-more"><button type="button" class="ksg-load-more__btn"'
+			. ' data-ksg-post-list-more data-ksg-paging-mode="' . esc_attr( $paging ) . '"'
+			. ' data-ksg-page="' . esc_attr( $current ) . '" data-ksg-total-pages="' . esc_attr( $total_pages ) . '"'
+			. ' data-ksg-attrs="' . esc_attr( wp_json_encode( $attrs ) ) . '">'
+			. esc_html( apply_filters( 'kisaragi_post_list_load_more_label', __( 'もっと見る', 'kisaragi' ) ) )
+			. '</button></div>';
+	} elseif ( ! $is_async && $total_pages > 1 ) {
+		$pagination = paginate_links( apply_filters( 'kisaragi_pagination_args', array(
+			'mid_size'  => 2,
+			'prev_text' => __( '前へ', 'kisaragi' ),
+			'next_text' => __( '次へ', 'kisaragi' ),
+			'current'   => $current,
+			'total'     => $total_pages,
+		) ) );
+		$pagination = apply_filters( 'kisaragi_pagination_html', $pagination );
+		if ( $pagination ) {
+			$html .= '<nav class="ksg-pagination" aria-label="' . esc_attr__( 'ページネーション', 'kisaragi' ) . '">' . $pagination . '</nav>'; // phpcs:ignore -- paginate_links output.
+		}
+	}
+	$wrapper = kisaragi_block_classes( $attributes, 'ksg-post-list-block' );
+	if ( 'ksg-post-list-block' !== $wrapper || $total_pages > 1 ) {
+		$html = '<div class="' . esc_attr( $wrapper ) . '">' . $html . '</div>';
+	}
+	return $html;
+}
+
 /**
  * 記事リストブロック描画。
  * 空表示文言は kisaragi_post_list_empty_message フィルターで変更できる。
@@ -1451,6 +1592,11 @@ function kisaragi_render_post_list( $attributes ) {
 		'none'
 	);
 	$is_async = ( 'async-button' === $paging || 'async-infinite' === $paging );
+	// アーカイブ連動: アーカイブ表示中はメインクエリの記事を表示する。
+	// 通常ページ・エディタプレビューでは通常の記事リストとして表示する。
+	if ( ! empty( $attributes['archiveSync'] ) && kisaragi_archive_sync_context() ) {
+		return kisaragi_render_post_list_archive_sync( $attributes, $paging );
+	}
 	$query    = kisaragi_post_list_query( $attributes, $is_async ? array( 'paged' => 1 ) : array() );
 	if ( ! $query->have_posts() ) {
 		return '<div class="ksg-empty">' . esc_html( apply_filters( 'kisaragi_post_list_empty_message', __( '記事がまだありません。', 'kisaragi' ) ) ) . '</div>';
@@ -1505,6 +1651,38 @@ function kisaragi_render_post_list( $attributes ) {
 	return $html;
 }
 
+
+/** アーカイブ連動の文脈をホワイトリスト検証する（AJAX側でも再検証）。 */
+function kisaragi_sanitize_archive_context( $context ) {
+	if ( ! is_array( $context ) || ! isset( $context['type'] ) ) {
+		return null;
+	}
+	switch ( $context['type'] ) {
+		case 'term':
+			if ( isset( $context['taxonomy'], $context['term_id'] ) && taxonomy_exists( $context['taxonomy'] ) ) {
+				return array( 'type' => 'term', 'taxonomy' => sanitize_key( $context['taxonomy'] ), 'term_id' => (int) $context['term_id'] );
+			}
+			return null;
+		case 'post_type_archive':
+			if ( isset( $context['post_type'] ) && post_type_exists( $context['post_type'] ) ) {
+				return array( 'type' => 'post_type_archive', 'post_type' => sanitize_key( $context['post_type'] ) );
+			}
+			return null;
+		case 'author':
+			return ! empty( $context['author'] ) ? array( 'type' => 'author', 'author' => (int) $context['author'] ) : null;
+		case 'date':
+			return array(
+				'type'     => 'date',
+				'year'     => isset( $context['year'] ) ? (int) $context['year'] : 0,
+				'monthnum' => isset( $context['monthnum'] ) ? (int) $context['monthnum'] : 0,
+				'day'      => isset( $context['day'] ) ? (int) $context['day'] : 0,
+			);
+		case 'home':
+			return array( 'type' => 'home', 'post_type' => 'post' );
+	}
+	return null;
+}
+
 /**
  * 非同期読み込みへ渡してよい属性だけを正規化する（ホワイトリスト）。
  * AJAX 側でも同じ関数で再検証するため、改変されても安全な値に丸まる。
@@ -1519,7 +1697,7 @@ function kisaragi_post_list_public_attrs( $attributes ) {
 	};
 	$public = array(
 		'category'          => isset( $attributes['category'] ) ? max( 0, (int) $attributes['category'] ) : 0,
-		'count'             => max( 1, min( 24, isset( $attributes['count'] ) ? (int) $attributes['count'] : 6 ) ),
+		'count'             => max( 1, min( 50, isset( $attributes['count'] ) ? (int) $attributes['count'] : 6 ) ), // アーカイブ連動では表示設定の件数が入るため上限50。
 		'layout'            => kisaragi_block_enum( isset( $attributes['layout'] ) ? $attributes['layout'] : 'card', array( 'card', 'simple', 'list', 'blog', 'thumb-large', 'text', 'news' ), 'card' ),
 		'columns'           => isset( $attributes['columns'] ) && 2 === (int) $attributes['columns'] ? 2 : 3,
 		'orderBy'           => kisaragi_block_enum( isset( $attributes['orderBy'] ) ? $attributes['orderBy'] : 'date', array( 'date', 'popular', 'random', 'modified' ), 'date' ),
@@ -1533,6 +1711,8 @@ function kisaragi_post_list_public_attrs( $attributes ) {
 		'rankDesign'        => kisaragi_block_enum( isset( $attributes['rankDesign'] ) ? $attributes['rankDesign'] : 'standard', array( 'standard', 'podium', 'medal', 'magazine', 'bar', 'dark', 'editorial' ), 'standard' ),
 		'rankBadge'         => kisaragi_block_enum( isset( $attributes['rankBadge'] ) ? $attributes['rankBadge'] : 'auto', array( 'auto', 'circle', 'square', 'medal', 'number', 'outline', 'none' ), 'auto' ),
 		'rankFeature'       => kisaragi_block_enum( isset( $attributes['rankFeature'] ) ? $attributes['rankFeature'] : 'auto', array( 'auto', 'none', 'medium', 'large' ), 'auto' ),
+		'archiveSync'       => $bool( 'archiveSync', false ),
+		'archiveContext'    => kisaragi_sanitize_archive_context( isset( $attributes['archiveContext'] ) ? $attributes['archiveContext'] : null ),
 	);
 	/**
 	 * 非同期読み込みへ渡す記事リスト属性を変更する。
@@ -1554,11 +1734,13 @@ function kisaragi_post_list_more_handler() {
 	}
 	$attrs = kisaragi_post_list_public_attrs( $attrs );
 	$paged = isset( $_POST['page'] ) ? max( 2, (int) $_POST['page'] ) : 2;
-	$query = kisaragi_post_list_query( $attrs, array( 'paged' => $paged ) );
+	$query = ( ! empty( $attrs['archiveSync'] ) && ! empty( $attrs['archiveContext'] ) )
+		? kisaragi_archive_sync_query( $attrs['archiveContext'], $attrs['count'], $paged )
+		: kisaragi_post_list_query( $attrs, array( 'paged' => $paged ) );
 	if ( ! $query->have_posts() ) {
 		wp_send_json_success( array( 'html' => '', 'page' => $paged, 'totalPages' => max( 1, (int) $query->max_num_pages ), 'hasMore' => false ) );
 	}
-	$html = kisaragi_post_cards_html( $query, $attrs, null, ( $paged - 1 ) * $attrs['count'] );
+	$html = kisaragi_post_cards_html( $query, $attrs, ! empty( $attrs['archiveSync'] ) ? 'date' : null, ( $paged - 1 ) * $attrs['count'] );
 	wp_send_json_success( array(
 		'html'       => $html,
 		'page'       => $paged,

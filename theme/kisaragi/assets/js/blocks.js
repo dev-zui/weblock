@@ -1147,15 +1147,22 @@
       rankFeature: { type: 'string', default: 'auto' },
       pagingMode: { type: 'string', default: 'none' },
       moreText: { type: 'string', default: '記事一覧へ' },
-      moreUrl: { type: 'string', default: '' }
+      moreUrl: { type: 'string', default: '' },
+      archiveSync: { type: 'boolean', default: false }
     },
     edit: function (props) {
       var a = props.attributes;
       return el(Fragment, null,
         inspector([
-          postTypeControl(props),
-          categoryControl(props),
-          el(RangeControl, {
+          el(ToggleControl, {
+            label: 'アーカイブ連動',
+            help: 'アーカイブテンプレートページ用。表示中のアーカイブ（カテゴリー・投稿タイプ等）の記事をそのまま表示します。件数・並び順はアーカイブ側の設定に従います。通常ページでは通常の記事リストとして表示されます。',
+            checked: !!a.archiveSync,
+            onChange: function (value) { props.setAttributes({ archiveSync: value }); }
+          }),
+          a.archiveSync ? null : postTypeControl(props),
+          a.archiveSync ? null : categoryControl(props),
+          a.archiveSync ? null : el(RangeControl, {
             label: '件数', value: a.count, min: 1, max: 24,
             onChange: function (value) { props.setAttributes({ count: value }); }
           }),
@@ -1173,13 +1180,13 @@
             options: [{ label: '2カラム', value: 2 }, { label: '3カラム', value: 3 }],
             onChange: function (value) { props.setAttributes({ columns: parseInt(value, 10) || 3 }); }
           }),
-          select(props, 'orderBy', '並び順', [
+          a.archiveSync ? null : select(props, 'orderBy', '並び順', [
             { label: '新着順', value: 'date' },
             { label: '人気順（閲覧数）', value: 'popular' },
             { label: 'ランダム', value: 'random' },
             { label: '更新日順', value: 'modified' }
           ]),
-          toggle(props, 'tabMode', 'タブ切替モード（新着／人気／カテゴリー）'),
+          a.archiveSync ? null : toggle(props, 'tabMode', 'タブ切替モード（新着／人気／カテゴリー）'),
           a.tabMode ? el('p', { className: 'components-base-control__help' }, 'タブ切替モードでは続きの表示は無効です。') : el(SelectControl, {
             label: '続きの表示',
             help: '非同期読み込みでは件数が1回あたりの表示件数になります。ランダム順では重複する場合があります。',
@@ -1192,22 +1199,22 @@
             ],
             onChange: function (value) { props.setAttributes({ pagingMode: value }); }
           }),
-          (!a.tabMode && a.pagingMode === 'link') ? el(TextControl, {
+          (!a.archiveSync && !a.tabMode && a.pagingMode === 'link') ? el(TextControl, {
             label: '一覧ボタンのテキスト（空で非表示）', value: a.moreText,
             onChange: function (value) { props.setAttributes({ moreText: value }); }
           }) : null,
-          (!a.tabMode && a.pagingMode === 'link') ? el(TextControl, {
+          (!a.archiveSync && !a.tabMode && a.pagingMode === 'link') ? el(TextControl, {
             label: '一覧ボタンのURL（空でカテゴリー／記事一覧）', value: a.moreUrl,
             onChange: function (value) { props.setAttributes({ moreUrl: value }); }
           }) : null,
-          (a.orderBy === 'popular' || a.tabMode) ? rankControls(props, false) : null,
-          a.tabMode ? el(TextControl, {
+          (!a.archiveSync && (a.orderBy === 'popular' || a.tabMode)) ? rankControls(props, false) : null,
+          (!a.archiveSync && a.tabMode) ? el(TextControl, {
             label: 'タブに追加するカテゴリーID',
             help: 'カンマ区切りで最大4件（例: 3,5）。カテゴリーIDは管理画面のカテゴリー編集URLで確認できます。',
             value: a.tabCategories,
             onChange: function (value) { props.setAttributes({ tabCategories: value }); }
           }) : null,
-          el(TextControl, {
+          a.archiveSync ? null : el(TextControl, {
             label: '除外するカテゴリーID',
             help: 'カンマ区切り（例: 2,7）。空欄で除外なし。',
             value: a.excludeCategories,

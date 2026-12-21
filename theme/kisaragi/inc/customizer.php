@@ -162,6 +162,7 @@ function kisaragi_customize_register( $wp_customize ) {
 		'ksg_header'  => __( 'ヘッダー', 'kisaragi' ),
 		'ksg_footer'  => __( 'フッター・スマホ固定メニュー', 'kisaragi' ),
 		'ksg_top'     => __( 'トップページ・記事一覧', 'kisaragi' ),
+		'ksg_archive_template' => __( 'アーカイブテンプレート', 'kisaragi' ),
 		'ksg_single'  => __( '記事ページ', 'kisaragi' ),
 		'ksg_corporate' => __( '会社情報', 'kisaragi' ),
 		'ksg_sns'     => __( 'SNSリンク', 'kisaragi' ),
@@ -611,6 +612,23 @@ function kisaragi_customize_register( $wp_customize ) {
 			'type'        => 'raw',
 			'description' => __( '広告コード（HTML）をそのまま貼り付けられます。', 'kisaragi' ),
 		) );
+	}
+
+	/* アーカイブテンプレート（投稿タイプごと。ターム個別はターム編集画面） */
+	$ksg_archive_template_first = true;
+	foreach ( kisaragi_archive_template_post_types() as $ksg_archive_type ) {
+		kisaragi_add_setting( $wp_customize, 'ksg_archive_template', 'archive_template_' . $ksg_archive_type->name, array(
+			'label'       => sprintf(
+				/* translators: %s: 投稿タイプ名 */
+				__( '%sアーカイブのテンプレートページ', 'kisaragi' ),
+				$ksg_archive_type->labels->singular_name ? $ksg_archive_type->labels->singular_name : $ksg_archive_type->label
+			),
+			'type'        => 'page',
+			'description' => $ksg_archive_template_first
+				? __( 'ブロックエディタで作った固定ページを指定すると、そのアーカイブは通常の一覧の代わりに固定ページの内容で表示されます。記事一覧は「記事リスト」ブロックの「アーカイブ連動」をONにして置いてください。未指定の場合は従来表示です。カテゴリー・タグ・タクソノミーごとの指定は各タームの編集画面で行えます。', 'kisaragi' )
+				: '',
+		) );
+		$ksg_archive_template_first = false;
 	}
 
 	/* 高度な設定 */
