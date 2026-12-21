@@ -417,8 +417,10 @@ function weblock_image_conversion_convert_attachment( $attachment_id, $format = 
 		}
 	}
 
-	$old_meta = wp_get_attachment_metadata( $attachment_id );
-	$variants = array();
+	$old_meta     = wp_get_attachment_metadata( $attachment_id );
+	$uploads_pre  = wp_upload_dir();
+	$old_relative = ltrim( str_replace( $uploads_pre['basedir'], '', $source ), '/' );
+	$variants     = array();
 	$dest     = null;
 	foreach ( $formats as $target ) {
 		$path   = weblock_image_conversion_dest_path( $source, $target );
@@ -459,6 +461,42 @@ function weblock_image_conversion_convert_attachment( $attachment_id, $format = 
 		wp_update_attachment_metadata( $attachment_id, $meta );
 	}
 
+	// Old/new URL correspondence (full size + intermediate sizes), used to
+	// rewrite hard-coded URLs in post content and recorded in the history.
+	$url_pairs = weblock_image_conversion_build_url_pairs(
+		$old_relative,
+		is_array( $old_meta ) ? $old_meta : null,
+		$relative,
+		is_array( $meta ) ? $meta : null,
+		$uploads
+	);
+	$batch     = 'wbic-' . $attachment_id . '-' . time();
+	$rewrites  = array(
+		'posts'        => 0,
+		'replacements' => 0,
+		'post_ids'     => array(),
+	);
+	if ( ! empty( $settings['rewrite_content_urls'] ) ) {
+		$rewrites = weblock_image_conversion_rewrite_content_urls( $url_pairs, $attachment_id, $batch );
+	}
+
+	// Original files (full size + old intermediate sizes), for the safe
+	// deletion screen when they are kept on the server.
+	$original_files = array( $old_relative );
+	$old_dir        = dirname( $old_relative );
+	$old_dir        = ( '.' === $old_dir ) ? '' : $old_dir . '/';
+	if ( is_array( $old_meta ) && ! empty( $old_meta['sizes'] ) ) {
+		foreach ( $old_meta['sizes'] as $size ) {
+			if ( ! empty( $size['file'] ) ) {
+				$original_files[] = $old_dir . $size['file'];
+			}
+		}
+	}
+	if ( is_array( $old_meta ) && ! empty( $old_meta['original_image'] ) ) {
+		$original_files[] = $old_dir . $old_meta['original_image'];
+	}
+	$original_files = array_values( array_unique( $original_files ) );
+
 	if ( empty( $settings['keep_original'] ) ) {
 		// Remove the original file and its old intermediate sizes.
 		$dir = dirname( $source );
@@ -485,21 +523,27 @@ function weblock_image_conversion_convert_attachment( $attachment_id, $format = 
 		$attachment_id,
 		'_wbic_converted',
 		array(
-			'from_mime' => $mime,
-			'to'        => $primary,
-			'variants'  => $variant_urls,
-			'time'      => time(),
+			'from_mime'      => $mime,
+			'to'             => $primary,
+			'variants'       => $variant_urls,
+			'time'           => time(),
+			'batch'          => $batch,
+			'url_map'        => $url_pairs,
+			'url_rewrites'   => $rewrites,
+			'original_files' => $original_files,
+			'keep_original'  => ! empty( $settings['keep_original'] ) ? 1 : 0,
 		)
 	);
 
 	$size = wp_getimagesize( $dest );
 	return array(
-		'id'       => $attachment_id,
-		'url'      => wp_get_attachment_url( $attachment_id ),
-		'mime'     => weblock_image_conversion_mime( $primary ),
-		'width'    => $size ? $size[0] : 0,
-		'height'   => $size ? $size[1] : 0,
-		'variants' => $variant_urls,
+		'id'           => $attachment_id,
+		'url'          => wp_get_attachment_url( $attachment_id ),
+		'mime'         => weblock_image_conversion_mime( $primary ),
+		'width'        => $size ? $size[0] : 0,
+		'height'       => $size ? $size[1] : 0,
+		'variants'     => $variant_urls,
+		'url_rewrites' => $rewrites,
 	);
 }
 
@@ -625,13 +669,22 @@ function weblock_image_conversion_ajax_bulk() {
 			update_post_meta( $attachment_id, '_wbic_skip', $result->get_error_code() );
 		} else {
 			$processed++;
-			$messages[] = sprintf(
+			$message = sprintf(
 				/* translators: 1: attachment ID, 2: title, 3: format. */
 				__( '#%1$d %2$s を%3$sに変換しました。', 'weblock-image-conversion' ),
 				$attachment_id,
 				$title,
 				strtoupper( pathinfo( $result['url'], PATHINFO_EXTENSION ) )
 			);
+			if ( ! empty( $result['url_rewrites']['replacements'] ) ) {
+				$message .= sprintf(
+					/* translators: 1: replacements, 2: posts. */
+					__( ' 本文URLを%1$d件（%2$d投稿）書き換えました。', 'weblock-image-conversion' ),
+					(int) $result['url_rewrites']['replacements'],
+					(int) $result['url_rewrites']['posts']
+				);
+			}
+			$messages[] = $message;
 		}
 	}
 	$remaining = max( 0, $total - $processed - $skipped );
@@ -773,6 +826,9 @@ function weblock_image_conversion_admin_post_convert() {
 		$redirect = add_query_arg( 'wbic_error', rawurlencode( $result->get_error_message() ), $redirect );
 	} else {
 		$redirect = add_query_arg( 'wbic_converted', $format, $redirect );
+		if ( ! empty( $result['url_rewrites']['replacements'] ) ) {
+			$redirect = add_query_arg( 'wbic_rewritten', (int) $result['url_rewrites']['replacements'], $redirect );
+		}
 	}
 	wp_safe_redirect( $redirect );
 	exit;
@@ -785,10 +841,37 @@ add_action( 'admin_post_wbic_convert', 'weblock_image_conversion_admin_post_conv
 function weblock_image_conversion_admin_notices() {
 	if ( isset( $_GET['wbic_converted'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$format = sanitize_key( wp_unslash( $_GET['wbic_converted'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$text = sprintf(
+			/* translators: %s: format name (WebP / AVIF). */
+			__( '画像を%sに変換しました。', 'weblock-image-conversion' ),
+			strtoupper( $format )
+		);
+		if ( isset( $_GET['wbic_rewritten'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$text .= sprintf(
+				/* translators: %d: number of rewritten URLs. */
+				__( ' 本文内の旧URLを%d件書き換えました。', 'weblock-image-conversion' ),
+				absint( $_GET['wbic_rewritten'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			);
+		}
 		printf(
 			'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
-			/* translators: %s: format name (WebP / AVIF). */
-			esc_html( sprintf( __( '画像を%sに変換しました。', 'weblock-image-conversion' ), strtoupper( $format ) ) )
+			esc_html( $text )
+		);
+	}
+	if ( isset( $_GET['wbic_restored'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$restored = absint( $_GET['wbic_restored'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		printf(
+			'<div class="notice notice-%s is-dismissible"><p>%s</p></div>',
+			$restored ? 'success' : 'error',
+			esc_html(
+				$restored
+					? sprintf(
+						/* translators: %d: number of posts. */
+						__( '%d投稿の本文を書き換え前に戻しました。', 'weblock-image-conversion' ),
+						$restored
+					)
+					: __( 'バックアップを復元できませんでした。', 'weblock-image-conversion' )
+			)
 		);
 	}
 	if ( isset( $_GET['wbic_error'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
