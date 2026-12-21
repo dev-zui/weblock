@@ -531,15 +531,15 @@ function weblock_backup_migration_job_mark_error( $state, $message ) {
 		$state['phase_before_error'] = $state['phase'] ?? '';
 	}
 	// DB上書きが始まった後のエラー・強制終了・期限切れでは、再開されなくても
-	// 復元先管理者がログインできるよう、この時点で保持管理者を復活させる。
+	// このサイトのユーザーがログインできるよう、この時点で保持ユーザーを復活させる。
 	if ( 'restore' === ( $state['kind'] ?? '' )
 		&& in_array( $state['phase_before_error'] ?? '', array( 'db', 'url', 'finalize' ), true )
-		&& ! empty( $state['keep_admin'] )
-		&& function_exists( 'weblock_backup_migration_restore_apply_kept_admin' ) ) {
+		&& ( ! empty( $state['keep_users'] ) || ! empty( $state['keep_admin'] ) )
+		&& function_exists( 'weblock_backup_migration_restore_apply_kept_users' ) ) {
 		try {
-			weblock_backup_migration_restore_apply_kept_admin( $state );
+			weblock_backup_migration_restore_apply_kept_users( $state );
 		} catch ( Throwable $e ) { // phpcs:ignore
-			weblock_backup_migration_log_error( 'restore:keep_admin', $e->getMessage() );
+			weblock_backup_migration_log_error( 'restore:keep_users', $e->getMessage() );
 		}
 	}
 	$state['phase']         = 'error';
