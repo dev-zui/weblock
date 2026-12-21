@@ -4,7 +4,7 @@ Tags: blocks, pricing table, testimonials, comparison table, ranking, faq, cta
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.5
+Stable tag: 0.0.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,7 +18,7 @@ WeBlock Block Library は、どのWordPressテーマでも使えるブロック�
 
 * **料金表** - プラン・価格・特典・ボタン。おすすめプランの強調表示とバッジ付き
 * **口コミ・お客様の声** - 星評価付きの口コミカード
-* **比較表** - 他社比較・プラン比較。○×は自動で色分け、自社列の強調表示付き
+* **比較表** - 他社比較・プラン比較。○×は自動で色分け、自社列の強調表示付き。各セルの背景に◎○△×の評価記号も表示可能
 * **ランキング** - 金・銀・銅の順位バッジ付きおすすめランキング
 * **FAQ（よくある質問）** - 開閉式アコーディオン。JavaScriptなしで動作
 * **CTA（行動喚起）** - グラデーション／ライト背景の大きな申込バナー
@@ -60,6 +60,9 @@ WeBlock Block Library は、どのWordPressテーマでも使えるブロック�
 完全無料で全機能を使えます。サポートはWeBlockフォーラムで受け付けています。
 
 == Changelog ==
+
+= 0.0.6 =
+* 比較表の各セル背景に◎○△×の評価記号を表示できるようにしました（セル下のプルダウンで選択、初期値は評価なし。既存ブロックの表示は変わりません）。
 
 = 0.0.5 =
 * アイコンボックスに「スマホ表示」設定を追加しました。スマホではアイコン左の横並びレイアウトに切り替えられます（既存ブロックの表示は変わりません）。

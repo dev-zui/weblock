@@ -590,6 +590,20 @@
 		return '';
 	}
 
+	/* Background rating marks (◎ ○ △ ×) per cell. Stored as
+	 * row.marks, parallel to row.cells; absent/empty means no mark,
+	 * so blocks saved by earlier versions render unchanged. */
+	var MARK_CLASSES = { '◎': 'excellent', '○': 'good', '△': 'fair', '×': 'poor' };
+
+	function cellMark( row, c ) {
+		var mark = row && row.marks ? row.marks[ c ] : '';
+		return MARK_CLASSES[ mark ] ? mark : '';
+	}
+
+	function markClass( mark ) {
+		return mark ? ' eb-mark eb-mark--' + MARK_CLASSES[ mark ] : '';
+	}
+
 	function renderComparison( attrs, setAttributes, editing ) {
 		var headers = attrs.headers || [];
 		var rows = attrs.rows || [];
@@ -609,10 +623,14 @@
 							rows.map( function ( row, r ) {
 								var cells = [ el( 'th', { key: 'label' }, row.label ) ];
 								( row.cells || [] ).forEach( function ( cell, c ) {
-									cells.push( el( 'td', {
+									var mark = cellMark( row, c );
+									var tdProps = {
 										key: c,
-										className: ( c + 1 ) === attrs.highlightIndex ? 'is-highlight' : ''
-									}, cellContent( cell ) ) );
+										className: ( ( ( c + 1 ) === attrs.highlightIndex ? 'is-highlight' : '' ) + markClass( mark ) ).trim()
+									};
+									if ( mark ) { tdProps[ 'data-mark' ] = mark; }
+									cells.push( el( 'td', tdProps,
+										mark ? el( 'span', { className: 'eb-comparison__cell' }, cellContent( cell ) ) : cellContent( cell ) ) );
 								} );
 								return el( 'tr', { key: r }, cells );
 							} ) )
@@ -630,7 +648,7 @@
 			var nextHeaders = headers.slice();
 			nextHeaders.push( '新しい列' );
 			var nextRows = cloneItems( rows );
-			nextRows.forEach( function ( row ) { row.cells.push( '' ); } );
+			nextRows.forEach( function ( row ) { row.cells.push( '' ); if ( row.marks ) { row.marks.push( '' ); } } );
 			setAttributes( { headers: nextHeaders, rows: nextRows } );
 		}
 		function removeColumn( index ) {
@@ -638,7 +656,7 @@
 			var nextHeaders = headers.slice();
 			nextHeaders.splice( index, 1 );
 			var nextRows = cloneItems( rows );
-			nextRows.forEach( function ( row ) { row.cells.splice( index - 1, 1 ); } );
+			nextRows.forEach( function ( row ) { row.cells.splice( index - 1, 1 ); if ( row.marks ) { row.marks.splice( index - 1, 1 ); } } );
 			var highlight = attrs.highlightIndex;
 			if ( highlight === index ) { highlight = 1; }
 			if ( highlight > index ) { highlight -= 1; }
@@ -667,16 +685,42 @@
 				rt( 'label', 'span', '', row.label, '項目名',
 					function ( v ) { updateItem( rows, r, 'label', v, setRows ); } ) ) ];
 			( row.cells || [] ).forEach( function ( cell, c ) {
-				cells.push( el( 'td', {
-						key: c,
-						className: ( ( c + 1 ) === attrs.highlightIndex ? 'is-highlight' : '' ) + cellEditClass( cell )
-					},
-					rt( 'cell', 'span', '', cell, '○ / × / 内容',
+				var mark = cellMark( row, c );
+				var tdProps = {
+					key: c,
+					className: ( ( ( c + 1 ) === attrs.highlightIndex ? 'is-highlight' : '' ) + cellEditClass( cell ) + markClass( mark ) ).trim()
+				};
+				if ( mark ) { tdProps[ 'data-mark' ] = mark; }
+				cells.push( el( 'td', tdProps,
+					rt( 'cell', 'span', mark ? 'eb-comparison__cell' : '', cell, '○ / × / 内容',
 						function ( v ) {
 							var next = cloneItems( rows );
 							next[ r ].cells[ c ] = v;
 							setRows( next );
-						} ) ) );
+						} ),
+					el( 'select', {
+						key: 'mark',
+						className: 'eb-mark-select',
+						'aria-label': 'セルの背景評価',
+						title: 'セルの背景に表示する評価記号',
+						value: mark,
+						onChange: function ( e ) {
+							var next = cloneItems( rows );
+							var target = next[ r ];
+							if ( ! target.marks ) {
+								target.marks = ( target.cells || [] ).map( function () { return ''; } );
+							}
+							while ( target.marks.length < ( target.cells || [] ).length ) { target.marks.push( '' ); }
+							target.marks[ c ] = e.target.value;
+							setRows( next );
+						}
+					},
+						el( 'option', { value: '' }, '評価なし' ),
+						el( 'option', { value: '◎' }, '◎' ),
+						el( 'option', { value: '○' }, '○' ),
+						el( 'option', { value: '△' }, '△' ),
+						el( 'option', { value: '×' }, '×' )
+					) ) );
 			} );
 			cells.push( el( 'td', { key: 'tools', className: 'eb-tools-cell' },
 				itemTools( rows, r, setRows ) ) );
@@ -710,7 +754,7 @@
 
 	registerBlockType( 'ephemeral-blocks/comparison', {
 		title: '比較表',
-		description: '他社比較・プラン比較に使える表です。セルを直接クリックして編集できます。○×も自動で色分けされます。',
+		description: '他社比較・プラン比較に使える表です。セルを直接クリックして編集でき、背景に◎○△×の評価記号も表示できます。',
 		icon: 'editor-table',
 		category: 'ephemeral-blocks',
 		keywords: [ '比較', '表', 'comparison', 'table', 'アフィブロック' ],
@@ -740,7 +784,9 @@
 							return { label: h || ( ( i + 2 ) + '列目' ), value: String( i + 1 ) };
 						} ),
 						onChange: function ( v ) { set( { highlightIndex: parseInt( v, 10 ) } ); }
-					} )
+					} ),
+					el( 'p', { key: 'mark-help', className: 'eb-editor-note' },
+						'各セルの下のプルダウンで、背景に表示する評価記号（◎ ○ △ ×）を選べます。「評価なし」が初期値です。' )
 				)
 			], editWrap( attrs, 'eb-comparison', renderComparison( attrs, set, true ) ) );
 		},
