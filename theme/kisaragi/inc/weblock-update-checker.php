@@ -42,7 +42,9 @@ if ( ! function_exists( 'weblock_update_fetch' ) ) {
 function weblock_update_fetch( $slug ) {
 	$slug      = sanitize_key( $slug );
 	$transient = 'weblock_update_' . $slug;
-	$cached    = get_transient( $transient );
+	// 管理画面の「もう一度確認する」（force-check）ではキャッシュを使わない。
+	$force     = isset( $_GET['force-check'] ) && is_admin(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$cached    = $force ? false : get_transient( $transient );
 	if ( false !== $cached ) {
 		return is_array( $cached ) && ! empty( $cached['version'] ) ? $cached : null;
 	}
@@ -64,7 +66,7 @@ function weblock_update_fetch( $slug ) {
 	}
 
 	// 失敗時も空配列でキャッシュし、毎回リクエストしない。
-	set_transient( $transient, $data ? $data : array(), 12 * HOUR_IN_SECONDS );
+	set_transient( $transient, $data ? $data : array(), 6 * HOUR_IN_SECONDS );
 	return $data;
 }
 }
