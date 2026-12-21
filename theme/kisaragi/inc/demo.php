@@ -57,7 +57,9 @@ function kisaragi_demo_review( $name, $rating, $good, $bad, $btn = '公式サイ
 	) );
 }
 function kisaragi_demo_faq( $q, $a ) {
-	return kisaragi_demo_block( 'kisaragi/faq', array( 'question' => $q, 'answer' => $a ) );
+	return kisaragi_demo_block( 'kisaragi/accordion', array( 'faqSchema' => true ), array(
+		kisaragi_demo_block( 'kisaragi/accordion-item', array( 'title' => $q, 'titleIcon' => 'question', 'contentIcon' => 'check' ), array( kisaragi_demo_p( $a ) ) ),
+	) );
 }
 function kisaragi_demo_step( $num, $title, $body ) {
 	return kisaragi_demo_block( 'kisaragi/step', array( 'number' => (string) $num, 'title' => $title, 'body' => $body ) );
@@ -498,8 +500,8 @@ function kisaragi_run_demo_import() {
 	) );
 	$features_id = kisaragi_demo_create_post( 'features', 'page', '機能一覧', array(
 		kisaragi_demo_p( 'KISARAGIの主な機能を紹介します。' ),
-		kisaragi_demo_h( '専用ブロック32種' ),
-		kisaragi_demo_p( 'ヒーロー、セクション、記事リスト、記事スライダー、ABテスト、お知らせリスト、ボックス、CTA、レビュー、FAQ、ステップ、吹き出し、プロフィール、ブロックパーツ、広告タグ、アコーディオン、タブ、フルワイド、バナーリンク、リッチカラム、RSS、制限エリアに加え、LP・公式サイト向けにメディア＋テキスト、機能グリッド、チェックリスト、数字スタッツ、料金表、お客様の声カード、タイムライン、カードリンク、メニューリスト、アイコンを追加した32種を標準装備しています。全ブロック共通で、PC／スマホ表示制限と下余白も設定できます。' ),
+		kisaragi_demo_h( '専用ブロック31種' ),
+		kisaragi_demo_p( 'ヒーロー、セクション、記事リスト、記事スライダー、ABテスト、お知らせリスト、ボックス、CTA、レビュー、ステップ、吹き出し、プロフィール、ブロックパーツ、広告タグ、アコーディオン、タブ、フルワイド、バナーリンク、リッチカラム、RSS、制限エリアに加え、LP・公式サイト向けにメディア＋テキスト、機能グリッド、チェックリスト、数字スタッツ、料金表、お客様の声カード、タイムライン、カードリンク、メニューリスト、アイコンを追加した31種を標準装備しています。全ブロック共通で、PC／スマホ表示制限と下余白も設定できます。' ),
 		kisaragi_demo_h( 'LP・公式サイト向けブロック' ),
 		kisaragi_demo_p( 'セクションごとに背景（白／グレー／グラデーション／ブラック）と器を変えられるよう、画像＋テキストの交互レイアウト（ブラウザ風フレーム付き）、アイコン付き機能グリッド、悩みチェックリスト、大きな数字スタッツ、強調プラン付き料金表、お客様の声カード、沿革タイムライン、デモ・事例カードリンク、飲食店メニューリストを用意しています。ヒーローは左テキスト＋右ビジュアルのスプリット表示とグラデーション背景、CTAは横長バナー／スプリット表示にも対応し、主要ボタンはピル型グラデーション、副次ボタンはアウトライン＋矢印で格付けしています。LP・飲食店・事例紹介のパターンも追加しました。' ),
 		kisaragi_demo_p( 'ヒーローブロックには「記事モード」もあり、記事を指定／最新記事／人気記事／先頭固定記事のアイキャッチ・カテゴリ・タイトル・日付をそのままメインビジュアル（FV）として表示できます。ブログやオウンドメディアのトップページに最適で、パターン「FV：注目記事ヒーロー」からすぐ挿入できます。' ),

@@ -234,10 +234,6 @@ function kisaragi_block_schemas() {
 			'bad'     => $str(),
 			'btnText' => $str( '公式サイトを見る' ),
 		) ),
-		'kisaragi/faq'       => array_merge( $class_name, array(
-			'question' => $str(),
-			'answer'   => $str(),
-		) ),
 		'kisaragi/step'      => array_merge( $class_name, array(
 			'number' => $str( '1' ),
 			'title'  => $str(),
@@ -375,8 +371,12 @@ function kisaragi_block_schemas() {
 			'faqSchema' => $bool( false ),
 		) ),
 		'kisaragi/accordion-item' => array_merge( $class_name, array(
-			'title' => $str(),
-			'open'  => $bool( false ),
+			'title'            => $str(),
+			'open'             => $bool( false ),
+			'titleIcon'        => $str(),
+			'titleIconColor'   => $str(),
+			'contentIcon'      => $str(),
+			'contentIconColor' => $str(),
 		) ),
 		'kisaragi/tabs'      => $class_name,
 		'kisaragi/tab-item'  => array_merge( $class_name, array(
@@ -548,7 +548,6 @@ function kisaragi_register_dynamic_blocks() {
 		'kisaragi/box'       => 'kisaragi_render_box',
 		'kisaragi/cta'       => 'kisaragi_render_cta',
 		'kisaragi/review'    => 'kisaragi_render_review',
-		'kisaragi/faq'       => 'kisaragi_render_faq',
 		'kisaragi/step'      => 'kisaragi_render_step',
 		'kisaragi/balloon'   => 'kisaragi_render_balloon',
 		'kisaragi/hero'      => 'kisaragi_render_hero',
@@ -847,12 +846,6 @@ function kisaragi_render_review( $attributes ) {
 		$html .= '<a class="ksg-btn ksg-btn--block" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btnUrl' ) ) . '" rel="nofollow sponsored noopener" target="_blank">' . kisaragi_block_inline( $btn ) . '</a>';
 	}
 	return $html . '</div>';
-}
-
-function kisaragi_render_faq( $attributes ) {
-	return '<details class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-faq' ) ) . '">'
-		. '<summary>' . kisaragi_block_inline( kisaragi_block_str( $attributes, 'question' ) ) . '</summary>'
-		. '<div class="ksg-faq__a">' . kisaragi_block_rich( kisaragi_block_str( $attributes, 'answer' ) ) . '</div></details>';
 }
 
 function kisaragi_render_step( $attributes ) {
@@ -1806,10 +1799,38 @@ function kisaragi_render_accordion( $attributes, $content, $block = null ) {
 }
 
 function kisaragi_render_accordion_item( $attributes, $content ) {
-	$open = ! empty( $attributes['open'] ) ? ' open' : '';
+	$open         = ! empty( $attributes['open'] ) ? ' open' : '';
+	$title_icon   = kisaragi_accordion_icon_html( $attributes, 'titleIcon', 'titleIconColor' );
+	$content_icon = kisaragi_accordion_icon_html( $attributes, 'contentIcon', 'contentIconColor' );
+	$title_class  = 'ksg-accordion__title' . ( '' !== $title_icon ? ' has-icon' : '' );
+	$body_class   = 'ksg-accordion__body' . ( '' !== $content_icon ? ' has-icon' : '' );
+	$body         = '' !== $content_icon
+		? $content_icon . '<div class="ksg-accordion__body-inner">' . $content . '</div>'
+		: $content;
 	return '<details class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-accordion__item' ) ) . '"' . $open . '>'
-		. '<summary class="ksg-accordion__title">' . kisaragi_block_inline( kisaragi_block_str( $attributes, 'title' ) ) . '</summary>'
-		. '<div class="ksg-accordion__body">' . $content . '</div></details>';
+		. '<summary class="' . esc_attr( $title_class ) . '">' . $title_icon
+		. '<span class="ksg-accordion__title-text">' . kisaragi_block_inline( kisaragi_block_str( $attributes, 'title' ) ) . '</span></summary>'
+		. '<div class="' . esc_attr( $body_class ) . '">' . $body . '</div></details>';
+}
+
+/** アコーディオン見出し・内容アイコンHTML（未設定・未定義名は空文字。色未設定はテーマカラー追随）。 */
+function kisaragi_accordion_icon_html( $attributes, $icon_key, $color_key ) {
+	$name = kisaragi_btn_icon_name( $attributes, $icon_key, '' );
+	if ( '' === $name ) {
+		return '';
+	}
+	$color = sanitize_hex_color( kisaragi_block_str( $attributes, $color_key ) );
+	$style = $color ? ' style="' . esc_attr( 'color:' . $color ) . '"' : '';
+	$html  = '<span class="ksg-accordion__icon" aria-hidden="true"' . $style . '>'
+		. kisaragi_icon_svg( $name ) . '</span>';
+	/**
+	 * アコーディオンアイコンHTMLを変更する。
+	 *
+	 * @param string $html       HTML。
+	 * @param array  $attributes ブロック属性。
+	 * @param string $icon_key   アイコン属性キー。
+	 */
+	return apply_filters( 'kisaragi_accordion_icon_html', $html, $attributes, $icon_key );
 }
 
 function kisaragi_render_tabs( $attributes, $content ) {
