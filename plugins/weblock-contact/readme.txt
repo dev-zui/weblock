@@ -4,7 +4,7 @@ Tags: contact form, form, turnstile, recaptcha, mail
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.8
+Stable tag: 0.0.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,7 +23,7 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 * 送信履歴をDB保存（一覧・詳細・CSVエクスポート・削除）
 * URLパラメータによる初期値指定（?wbc_フィールド名=値。選択項目は選択肢にある値のみ有効、複数は & で連結）
 * 条件分岐表示（指定フィールドが特定の値のときだけ表示。非表示の間は必須チェック・送信対象外）
-* 選択肢の連動（連動元フィールドの値ごとに選択肢を切り替え。「条件値 | 選択肢」形式で設定し、表示できる選択肢がないときはフィールド自体を非表示）
+* 選択肢の連動（連動元フィールドの値ごとに選択肢を切り替え。対象外の選択肢は一覧に表示されません。「条件値 | 選択肢」形式で設定し、表示できる選択肢がないときはフィールド自体を非表示）
 * スパム対策: ハニーポット、送信間隔制限、Cloudflare Turnstile、Google reCAPTCHA v2 / v3（キー設定＋フォームごとに有効化、サーバー側検証）
 
 == Installation ==
@@ -34,6 +34,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 4. Turnstile / reCAPTCHAを使う場合は「コンタクト → 設定」にキーを登録し、各フォームで有効化します。
 
 == Changelog ==
+
+= 0.0.9 =
+* 選択肢の連動で、対象外の選択肢がスマートフォン（iOS Safari）でグレーアウト表示されていた問題を修正。対象外の選択肢は一覧に表示されなくなり、PC・スマートフォンで見え方が統一されました。
 
 = 0.0.8 =
 * 選択肢の連動を追加（連動元フィールドの値ごとに選択肢を切り替え。表示できる選択肢がないときはフィールドを非表示にし、必須チェック・送信対象外）。

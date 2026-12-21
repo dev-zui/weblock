@@ -9,6 +9,13 @@
 	// is available the field itself is hidden. Hidden fields are
 	// disabled so they are neither submitted nor required (the server
 	// excludes them too).
+	// Unavailable <option>s are detached from the DOM rather than
+	// marked hidden/disabled: iOS Safari keeps hidden+disabled options
+	// in the picker as greyed-out rows, while desktop Chrome removes
+	// them. Detaching makes every browser behave like Chrome (the
+	// option simply is not listed). Detached options are kept in
+	// memory and re-attached in their original order when they become
+	// available again.
 	document.querySelectorAll( '.wbc-form' ).forEach( function ( form ) {
 		var conditional = form.querySelectorAll( '.wbc-field[data-wbc-cond-field], .wbc-field[data-wbc-link-field]' );
 		if ( ! conditional.length ) {
@@ -36,35 +43,84 @@
 			var available = 0;
 			var cleared = false;
 			fieldEl.querySelectorAll( 'select' ).forEach( function ( select ) {
-				var options = Array.prototype.slice.call( select.options );
+				// Remember every option once, in original order; the
+				// detached ones live only in this list.
+				if ( ! select._wbcAllOptions ) {
+					select._wbcAllOptions = Array.prototype.slice.call( select.options );
+					select._wbcSelectedOption = null;
+					select._wbcSelectionDetached = false;
+				}
+				var options = select._wbcAllOptions;
+				// Track the selected option by element, not value:
+				// the same value may exist in several groups.
+				var attachedSelected = select.selectedIndex >= 0 ?
+					select.options[ select.selectedIndex ] : null;
+				if ( attachedSelected && attachedSelected.value !== '' ) {
+					select._wbcSelectedOption = attachedSelected;
+					select._wbcSelectionDetached = false;
+				} else if ( ! select._wbcSelectionDetached ) {
+					// The placeholder is showing because the user (or
+					// the server) chose it, not because the selected
+					// option was detached below.
+					select._wbcSelectedOption = null;
+				}
+				var desired = [];
 				options.forEach( function ( option ) {
 					if ( option.value === '' ) {
-						option.hidden = false;
-						option.disabled = false;
+						desired.push( option );
 						return;
 					}
 					var cond = option.getAttribute( 'data-wbc-cond' );
-					var ok = cond === null || values.indexOf( cond ) !== -1;
-					option.hidden = ! ok;
-					option.disabled = ! ok;
-					if ( ok ) {
+					if ( cond === null || values.indexOf( cond ) !== -1 ) {
+						desired.push( option );
 						available++;
 					}
 				} );
-				if ( clearInvalid && select.value !== '' ) {
-					var current = select.options[ select.selectedIndex ];
-					if ( ! current || current.disabled ) {
-						// The same value may exist in the new group too
-						// (duplicate option values across groups).
-						var match = null;
-						options.forEach( function ( option ) {
-							if ( ! match && ! option.disabled && option.value === select.value ) {
-								match = option;
-							}
-						} );
-						select.selectedIndex = match ? match.index : 0;
-						cleared = true;
+				// Rebuild only when the attached set actually changes,
+				// so repeated refreshes do not disturb the picker.
+				var attached = Array.prototype.slice.call( select.options );
+				var same = attached.length === desired.length &&
+					attached.every( function ( option, i ) {
+						return option === desired[ i ];
+					} );
+				if ( ! same ) {
+					while ( select.firstChild ) {
+						select.removeChild( select.firstChild );
 					}
+					desired.forEach( function ( option ) {
+						// Attached options are always listed normally;
+						// availability is expressed by presence alone.
+						option.hidden = false;
+						option.disabled = false;
+						select.appendChild( option );
+					} );
+				}
+				var placeholderIndex = desired.length && desired[ 0 ].value === '' ? 0 : -1;
+				var selected = select._wbcSelectedOption;
+				if ( ! selected ) {
+					select.selectedIndex = placeholderIndex;
+				} else if ( desired.indexOf( selected ) !== -1 ) {
+					// Still (or again) available: keep/restore it.
+					select.selectedIndex = desired.indexOf( selected );
+					select._wbcSelectionDetached = false;
+				} else if ( clearInvalid ) {
+					// The same value may exist in the new group too
+					// (duplicate option values across groups).
+					var match = null;
+					desired.forEach( function ( option ) {
+						if ( ! match && option.value !== '' && option.value === selected.value ) {
+							match = option;
+						}
+					} );
+					select._wbcSelectedOption = match;
+					select._wbcSelectionDetached = false;
+					select.selectedIndex = match ? desired.indexOf( match ) : placeholderIndex;
+					cleared = true;
+				} else {
+					// Field is being hidden: keep the selection in
+					// memory so it returns when the field reappears.
+					select._wbcSelectionDetached = true;
+					select.selectedIndex = placeholderIndex;
 				}
 			} );
 			fieldEl.querySelectorAll( '.wbc-choices label' ).forEach( function ( label ) {
