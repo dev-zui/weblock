@@ -1,0 +1,48 @@
+/* WeBlock Image Conversion admin (on top of shared admin-ui.css). */
+
+.wbic-admin input[type="number"] {
+	font-size: 16px;
+	min-height: 44px;
+	width: 120px;
+}
+
+.wbic-progress {
+	height: 10px;
+	margin: 12px 0;
+	border: 1px solid var(--wb-ui-border, #e2e4e9);
+	border-radius: 999px;
+	background: var(--wb-ui-bg-soft, #f6f7f9);
+	overflow: hidden;
+}
+
+.wbic-progress[hidden] {
+	display: none !important;
+}
+
+.wbic-progress__bar {
+	height: 100%;
+	width: 0;
+	border-radius: 999px;
+	background: #c80100;
+	transition: width 0.3s ease;
+}
+
+.wbic-bulk-log {
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 13px;
+	color: var(--wb-ui-muted, #6b7280);
+	max-height: 240px;
+	overflow-y: auto;
+}
+
+.wbic-bulk-log li {
+	padding: 4px 0;
+	border-bottom: 1px solid var(--wb-ui-border, #e2e4e9);
+}
+
+#wbic-bulk-status {
+	margin-left: 12px;
+	font-size: 14px;
+}
