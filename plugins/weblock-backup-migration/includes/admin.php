@@ -168,7 +168,15 @@ function weblock_backup_migration_render_backup_tab() {
 	<div class="wb-ui-card">
 		<div class="wb-ui-card__head">
 			<h2 class="wb-ui-card__title"><?php esc_html_e( 'バックアップ一覧', 'weblock-backup-migration' ); ?></h2>
-			<p class="wb-ui-card__desc"><?php esc_html_e( '保存先は uploads/weblock-backups/ です。直接URLではアクセスできず、ダウンロードはこの画面から行います。', 'weblock-backup-migration' ); ?></p>
+			<p class="wb-ui-card__desc">
+				<?php
+				printf(
+					/* translators: %s: backup directory path */
+					esc_html__( '保存先は %s です。直接URLではアクセスできず、ダウンロードはこの画面から行います。', 'weblock-backup-migration' ),
+					esc_html( implode( ' / ', weblock_backup_migration_backup_dirs() ) )
+				);
+				?>
+			</p>
 		</div>
 		<?php if ( ! $backups ) : ?>
 			<p class="wb-ui-empty"><?php esc_html_e( 'まだバックアップがありません。', 'weblock-backup-migration' ); ?></p>
@@ -439,8 +447,8 @@ function weblock_backup_migration_download() {
 	if ( ! weblock_backup_migration_is_backup_filename( $file ) ) {
 		wp_die( esc_html__( '不正なファイル名です。', 'weblock-backup-migration' ) );
 	}
-	$path = weblock_backup_migration_backup_dir() . $file;
-	if ( ! is_file( $path ) ) {
+	$path = weblock_backup_migration_find_backup_file( $file );
+	if ( ! $path ) {
 		wp_die( esc_html__( 'ファイルが見つかりません。', 'weblock-backup-migration' ) );
 	}
 	nocache_headers();
@@ -567,8 +575,8 @@ function weblock_backup_migration_ajax_delete_backup() {
 	if ( ! weblock_backup_migration_is_backup_filename( $file ) ) {
 		wp_send_json_error( array( 'message' => __( '不正なファイル名です。', 'weblock-backup-migration' ) ) );
 	}
-	$path = weblock_backup_migration_backup_dir() . $file;
-	if ( is_file( $path ) ) {
+	$path = weblock_backup_migration_find_backup_file( $file );
+	if ( $path ) {
 		@unlink( $path ); // phpcs:ignore
 	}
 	wp_send_json_success();
@@ -607,8 +615,8 @@ function weblock_backup_migration_ajax_restore_info() {
 	if ( ! weblock_backup_migration_is_backup_filename( $file ) ) {
 		wp_send_json_error( array( 'message' => __( '不正なファイル名です。', 'weblock-backup-migration' ) ) );
 	}
-	$path     = weblock_backup_migration_backup_dir() . $file;
-	$manifest = is_file( $path ) ? weblock_backup_migration_read_manifest( $path ) : null;
+	$path     = weblock_backup_migration_find_backup_file( $file );
+	$manifest = $path ? weblock_backup_migration_read_manifest( $path ) : null;
 	// 旧名（WeBlock Manager & Backup）時代に作成したバックアップも受け付ける。
 	if ( ! $manifest || ! in_array( $manifest['format'] ?? '', array( 'weblock-backup-migration', 'weblock-manager-backup' ), true ) ) {
 		wp_send_json_error( array( 'message' => __( 'このファイルは WeBlock Backup & Migration のバックアップ形式ではありません。', 'weblock-backup-migration' ) ) );
@@ -662,7 +670,10 @@ function weblock_backup_migration_ajax_start_restore() {
 		wp_send_json_error( array( 'message' => __( '不正なファイル名です。', 'weblock-backup-migration' ) ) );
 	}
 	$target_url = isset( $_POST['target_url'] ) ? esc_url_raw( wp_unslash( $_POST['target_url'] ) ) : '';
-	$path       = weblock_backup_migration_backup_dir() . $file;
+	$path       = weblock_backup_migration_find_backup_file( $file );
+	if ( ! $path ) {
+		wp_send_json_error( array( 'message' => __( 'ファイルが見つかりません。', 'weblock-backup-migration' ) ) );
+	}
 	$state      = weblock_backup_migration_restore_start( $path, 0 === strpos( $file, 'weblock-import-' ), $target_url );
 	if ( is_wp_error( $state ) ) {
 		wp_send_json_error( array( 'message' => $state->get_error_message() ) );

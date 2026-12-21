@@ -41,6 +41,49 @@ function weblock_backup_migration_backup_dir() {
 }
 
 /**
+ * バックアップ保存先の候補ディレクトリ（末尾スラッシュ付き、新規保存先が先頭）。
+ *
+ * wp_upload_dir() の basedir は upload_path 設定やフィルター、マルチサイトの
+ * ブログ切り替えなどで変わり得る。解決先が変わっただけで既存バックアップが
+ * 一覧から消えて見えないよう、標準の wp-content/uploads 配下も常に探索する。
+ *
+ * @return string[]
+ */
+function weblock_backup_migration_backup_dirs() {
+	$dirs = array(
+		weblock_backup_migration_backup_dir(),
+		trailingslashit( WP_CONTENT_DIR ) . 'uploads/weblock-backups/',
+	);
+	$unique = array();
+	foreach ( $dirs as $dir ) {
+		$key = rtrim( str_replace( '\\', '/', $dir ), '/' );
+		if ( ! isset( $unique[ $key ] ) ) {
+			$unique[ $key ] = $dir;
+		}
+	}
+	return array_values( $unique );
+}
+
+/**
+ * ファイル名からバックアップの実パスを探す（候補ディレクトリを順に確認）。
+ *
+ * @param string $file ファイル名。
+ * @return string|null 見つからなければ null。
+ */
+function weblock_backup_migration_find_backup_file( $file ) {
+	if ( ! weblock_backup_migration_is_backup_filename( $file ) ) {
+		return null;
+	}
+	foreach ( weblock_backup_migration_backup_dirs() as $dir ) {
+		$path = $dir . $file;
+		if ( is_file( $path ) ) {
+			return $path;
+		}
+	}
+	return null;
+}
+
+/**
  * 保存先を作成し、直接アクセス遮断ファイルを用意する。
  *
  * @return bool
@@ -90,20 +133,43 @@ function weblock_backup_migration_is_backup_filename( $name ) {
  */
 function weblock_backup_migration_list_backups() {
 	weblock_backup_migration_ensure_backup_dir();
-	$dir   = weblock_backup_migration_backup_dir();
-	$files = glob( $dir . 'weblock-backup-*.zip' );
-	if ( ! $files ) {
-		return array();
-	}
 	$list = array();
-	foreach ( $files as $path ) {
-		$list[] = array(
-			'file'     => basename( $path ),
-			'path'     => $path,
-			'size'     => (int) filesize( $path ),
-			'mtime'    => (int) filemtime( $path ),
-			'manifest' => weblock_backup_migration_read_manifest( $path ),
-		);
+	$seen = array();
+	foreach ( weblock_backup_migration_backup_dirs() as $dir ) {
+		if ( ! is_dir( $dir ) ) {
+			continue;
+		}
+		// glob はパスに [ ] 等を含むと失敗するため scandir で列挙する。
+		$entries = scandir( $dir );
+		if ( false === $entries ) {
+			continue;
+		}
+		foreach ( $entries as $entry ) {
+			if ( ! preg_match( '/\Aweblock-backup-[A-Za-z0-9._-]+\.zip\z/', $entry ) ) {
+				continue;
+			}
+			$path = $dir . $entry;
+			if ( ! is_file( $path ) ) {
+				continue;
+			}
+			$real = realpath( $path );
+			$key  = $real ? $real : $path;
+			if ( isset( $seen[ $key ] ) ) {
+				continue;
+			}
+			$seen[ $key ] = true;
+			// manifest が読めない旧バックアップも除外せず一覧に出す。
+			$list[] = array(
+				'file'     => $entry,
+				'path'     => $path,
+				'size'     => (int) filesize( $path ),
+				'mtime'    => (int) filemtime( $path ),
+				'manifest' => weblock_backup_migration_read_manifest( $path ),
+			);
+		}
+	}
+	if ( ! $list ) {
+		return array();
 	}
 	usort(
 		$list,
@@ -148,8 +214,21 @@ function weblock_backup_migration_apply_retention() {
 		return;
 	}
 	$list = weblock_backup_migration_list_backups();
-	foreach ( array_slice( $list, $retention ) as $old ) {
-		@unlink( $old['path'] ); // phpcs:ignore
+	// 最新の1件は保持数がどう設定されていても絶対に消さない。
+	$targets = array_slice( $list, max( 1, $retention ) );
+	foreach ( $targets as $old ) {
+		if ( @unlink( $old['path'] ) ) { // phpcs:ignore
+			// 後から追跡できるよう削除ログを残す（直近20件）。
+			$log   = get_option( 'weblock_backup_migration_retention_log', array() );
+			$log   = is_array( $log ) ? $log : array();
+			$log[] = array(
+				'file'      => $old['file'],
+				'path'      => $old['path'],
+				'retention' => $retention,
+				'deleted_at' => gmdate( 'c' ),
+			);
+			update_option( 'weblock_backup_migration_retention_log', array_slice( $log, -20 ), false );
+		}
 	}
 }
 
@@ -274,8 +353,14 @@ function weblock_backup_migration_job_lock( $job_id ) {
  *
  * @param string $dir パス。
  */
-function weblock_backup_migration_rmdir_recursive( $dir ) {
+function weblock_backup_migration_rmdir_recursive( $dir, $is_child = false ) {
 	if ( ! is_dir( $dir ) ) {
+		return;
+	}
+	// 作業用フォルダ（.tmp-）以外は再帰削除しない。バックアップ保存先自体を
+	// 誤って渡されても既存バックアップを消さないためのガード。
+	$base = basename( rtrim( str_replace( '\\', '/', (string) $dir ), '/' ) );
+	if ( ! $is_child && 0 !== strpos( $base, '.tmp-' ) ) {
 		return;
 	}
 	$items = scandir( $dir );
@@ -285,7 +370,7 @@ function weblock_backup_migration_rmdir_recursive( $dir ) {
 		}
 		$path = $dir . '/' . $item;
 		if ( is_dir( $path ) && ! is_link( $path ) ) {
-			weblock_backup_migration_rmdir_recursive( $path );
+			weblock_backup_migration_rmdir_recursive( $path, true );
 		} else {
 			@unlink( $path ); // phpcs:ignore
 		}

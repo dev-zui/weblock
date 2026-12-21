@@ -4,7 +4,7 @@ Tags: backup, restore, migration, database
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.3
+Stable tag: 0.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,6 +50,10 @@ wp-content/uploads/weblock-backups/ です。.htaccess 等で直接アクセス�
 WP-Cron はサイトへのアクセスで動作します。アクセスの少ないサイトでは実行が遅れる場合があります。サーバーの cron で wp-cron.php を定期実行すると確実です。
 
 == 変更履歴 ==
+
+= 0.0.4 =
+* バックアップ一覧が保存先ディレクトリの解決変化で空にならないよう、標準の uploads 配下も探索するよう修正
+* 保持数による自動削除にログと最新1件の保護を追加
 
 = 0.0.3 =
 * 別サイトへインポートした際にドメインまで変わってしまう不具合を修正しました。復元確認画面で「移行先URL」を指定できるようにし、siteurl/homeを含むデータベース内の旧URLを移行先URLへ置換します（http/https・www有無・エスケープ形式、シリアライズデータ対応。guidは変更しません）。
