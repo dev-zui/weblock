@@ -49,6 +49,13 @@
 .eb-comparison td.is-highlight{background:color-mix(in srgb,var(--eb-accent) 7%,#fff);font-weight:700}
 .eb-comparison .eb-yes{color:var(--eb-accent);font-weight:900}
 .eb-comparison .eb-no{color:#b6bdc9}
+.eb-comparison td.eb-mark{overflow:hidden;position:relative}
+.eb-comparison td.eb-mark::before{content:attr(data-mark);font-size:88px;font-weight:900;left:50%;line-height:1;pointer-events:none;position:absolute;top:50%;transform:translate(-50%,-50%);z-index:0}
+.eb-comparison td.eb-mark--excellent::before{color:color-mix(in srgb,var(--eb-accent) 18%,transparent)}
+.eb-comparison td.eb-mark--good::before{color:color-mix(in srgb,var(--eb-accent) 12%,transparent)}
+.eb-comparison td.eb-mark--fair::before{color:rgba(100,116,139,.2)}
+.eb-comparison td.eb-mark--poor::before{color:rgba(100,116,139,.16)}
+.eb-comparison__cell{position:relative;z-index:1}
 
 /* Ranking */
 .eb-ranking__list{display:grid;gap:16px;list-style:none;margin:0;padding:0}
