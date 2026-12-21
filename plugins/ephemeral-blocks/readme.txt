@@ -4,7 +4,7 @@ Tags: blocks, pricing table, testimonials, comparison table, ranking, faq, cta
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.6
+Stable tag: 0.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,6 +60,9 @@ WeBlock Block Library は、どのWordPressテーマでも使えるブロック�
 完全無料で全機能を使えます。サポートはWeBlockフォーラムで受け付けています。
 
 == Changelog ==
+
+= 0.0.7 =
+* 比較表の項目見出し列の右側に二重線を引き、見出し列が分かるようにしました（保存形式に変更はありません）。
 
 = 0.0.6 =
 * 比較表の各セル背景に◎○△×の評価記号を表示できるようにしました（セル下のプルダウンで選択、初期値は評価なし。既存ブロックの表示は変わりません）。

@@ -46,6 +46,7 @@
 .eb-comparison thead th{background:var(--eb-soft);font-weight:800}
 .eb-comparison thead th.is-highlight{background:var(--eb-accent);color:#fff}
 .eb-comparison tbody th{background:var(--eb-soft);font-weight:700;text-align:left;white-space:nowrap}
+.eb-comparison thead th:first-child,.eb-comparison tbody th{border-right:3px double #c3cad6}
 .eb-comparison td.is-highlight{background:color-mix(in srgb,var(--eb-accent) 7%,#fff);font-weight:700}
 .eb-comparison .eb-yes{color:var(--eb-accent);font-weight:900}
 .eb-comparison .eb-no{color:#b6bdc9}
