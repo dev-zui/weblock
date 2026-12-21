@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       アップロードした画像をWebP / AVIFに自動変換してサイトを高速化。既存画像の一括変換と、ブロックエディタの画像ブロックからの変換にも対応した完全無料の画像変換プラグイン。
  * Update URI:        https://weblock.works
- * Version:           0.0.2
+ * Version:           0.0.3
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_IMAGE_CONVERSION_VERSION', '0.0.2' );
+define( 'WEBLOCK_IMAGE_CONVERSION_VERSION', '0.0.3' );
 define( 'WEBLOCK_IMAGE_CONVERSION_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_IMAGE_CONVERSION_URL', plugin_dir_url( __FILE__ ) );
 

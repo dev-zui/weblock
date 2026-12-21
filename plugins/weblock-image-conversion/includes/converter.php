@@ -479,6 +479,15 @@ function weblock_image_conversion_convert_attachment( $attachment_id, $format = 
 	if ( ! empty( $settings['rewrite_content_urls'] ) ) {
 		$rewrites = weblock_image_conversion_rewrite_content_urls( $url_pairs, $attachment_id, $batch );
 	}
+	$meta_rewrites = array(
+		'metas'        => 0,
+		'replacements' => 0,
+		'post_ids'     => array(),
+		'meta_ids'     => array(),
+	);
+	if ( ! empty( $settings['rewrite_meta_urls'] ) ) {
+		$meta_rewrites = weblock_image_conversion_rewrite_meta_urls( $url_pairs, $attachment_id, $batch );
+	}
 
 	// Original files (full size + old intermediate sizes), for the safe
 	// deletion screen when they are kept on the server.
@@ -530,6 +539,7 @@ function weblock_image_conversion_convert_attachment( $attachment_id, $format = 
 			'batch'          => $batch,
 			'url_map'        => $url_pairs,
 			'url_rewrites'   => $rewrites,
+			'meta_rewrites'  => $meta_rewrites,
 			'original_files' => $original_files,
 			'keep_original'  => ! empty( $settings['keep_original'] ) ? 1 : 0,
 		)
@@ -544,6 +554,7 @@ function weblock_image_conversion_convert_attachment( $attachment_id, $format = 
 		'height'       => $size ? $size[1] : 0,
 		'variants'     => $variant_urls,
 		'url_rewrites' => $rewrites,
+		'meta_rewrites' => $meta_rewrites,
 	);
 }
 
@@ -682,6 +693,14 @@ function weblock_image_conversion_ajax_bulk() {
 					__( ' 本文URLを%1$d件（%2$d投稿）書き換えました。', 'weblock-image-conversion' ),
 					(int) $result['url_rewrites']['replacements'],
 					(int) $result['url_rewrites']['posts']
+				);
+			}
+			if ( ! empty( $result['meta_rewrites']['replacements'] ) ) {
+				$message .= sprintf(
+					/* translators: 1: replacements, 2: meta fields. */
+					__( ' カスタムフィールドURLを%1$d件（%2$dフィールド）書き換えました。', 'weblock-image-conversion' ),
+					(int) $result['meta_rewrites']['replacements'],
+					(int) $result['meta_rewrites']['metas']
 				);
 			}
 			$messages[] = $message;
@@ -829,6 +848,9 @@ function weblock_image_conversion_admin_post_convert() {
 		if ( ! empty( $result['url_rewrites']['replacements'] ) ) {
 			$redirect = add_query_arg( 'wbic_rewritten', (int) $result['url_rewrites']['replacements'], $redirect );
 		}
+		if ( ! empty( $result['meta_rewrites']['replacements'] ) ) {
+			$redirect = add_query_arg( 'wbic_meta_rewritten', (int) $result['meta_rewrites']['replacements'], $redirect );
+		}
 	}
 	wp_safe_redirect( $redirect );
 	exit;
@@ -853,6 +875,13 @@ function weblock_image_conversion_admin_notices() {
 				absint( $_GET['wbic_rewritten'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			);
 		}
+		if ( isset( $_GET['wbic_meta_rewritten'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$text .= sprintf(
+				/* translators: %d: number of rewritten URLs. */
+				__( ' カスタムフィールド内の旧URLを%d件書き換えました。', 'weblock-image-conversion' ),
+				absint( $_GET['wbic_meta_rewritten'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			);
+		}
 		printf(
 			'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
 			esc_html( $text )
@@ -866,8 +895,8 @@ function weblock_image_conversion_admin_notices() {
 			esc_html(
 				$restored
 					? sprintf(
-						/* translators: %d: number of posts. */
-						__( '%d投稿の本文を書き換え前に戻しました。', 'weblock-image-conversion' ),
+						/* translators: %d: number of restored items. */
+						__( '%d件を書き換え前に戻しました。', 'weblock-image-conversion' ),
 						$restored
 					)
 					: __( 'バックアップを復元できませんでした。', 'weblock-image-conversion' )

@@ -22,6 +22,7 @@ function weblock_image_conversion_default_settings() {
 		'auto_convert' => 1,
 		'keep_original' => 1,
 		'rewrite_content_urls' => 1,
+		'rewrite_meta_urls' => 1,
 		'source_jpeg'  => 1,
 		'source_png'   => 1,
 		'source_gif'   => 1,
@@ -61,6 +62,7 @@ function weblock_image_conversion_sanitize_settings( $in ) {
 		'auto_convert'  => empty( $in['auto_convert'] ) ? 0 : 1,
 		'keep_original' => empty( $in['keep_original'] ) ? 0 : 1,
 		'rewrite_content_urls' => empty( $in['rewrite_content_urls'] ) ? 0 : 1,
+		'rewrite_meta_urls' => empty( $in['rewrite_meta_urls'] ) ? 0 : 1,
 		'source_jpeg'   => empty( $in['source_jpeg'] ) ? 0 : 1,
 		'source_png'    => empty( $in['source_png'] ) ? 0 : 1,
 		'source_gif'    => empty( $in['source_gif'] ) ? 0 : 1,
@@ -250,6 +252,13 @@ function weblock_image_conversion_settings_page() {
 							<p class="description"><?php esc_html_e( 'フルURL・相対パス・サムネイルサイズのURLに対応します。書き換えた投稿は変更前の本文をバックアップし、下の「本文URL書き換えのバックアップ」から元に戻せます。アップロード時の自動変換では書き換えません。', 'weblock-image-conversion' ); ?></p>
 						</td>
 					</tr>
+					<tr>
+						<th><?php esc_html_e( 'カスタムフィールド内の旧URL書き換え', 'weblock-image-conversion' ); ?></th>
+						<td>
+							<label class="wb-ui-toggle"><input type="checkbox" name="weblock_image_conversion_settings[rewrite_meta_urls]" value="1" <?php checked( ! empty( $s['rewrite_meta_urls'] ) ); ?>> <span><?php esc_html_e( '既存画像の変換時に、カスタムフィールド（postmeta）内の旧URLを新しいURLに書き換える', 'weblock-image-conversion' ); ?></span></label>
+							<p class="description"><?php esc_html_e( 'フルURL・相対パス・サムネイルサイズのURLに対応し、配列やオブジェクト形式で保存された値の中のURLも安全に書き換えます。添付ID（数値）で保存された値は自動で追随するため変更しません。書き換えたフィールドは変更前の値をバックアップし、下の「URL書き換えのバックアップ」から元に戻せます。対象は投稿のカスタムフィールド（postmeta）のみで、ユーザー・タームのメタやオプション（テーマ設定など）は書き換えません。アップロード時の自動変換では書き換えません。', 'weblock-image-conversion' ); ?></p>
+						</td>
+					</tr>
 				</table>
 			</div>
 
@@ -261,7 +270,7 @@ function weblock_image_conversion_settings_page() {
 		<div class="wb-ui-card">
 			<div class="wb-ui-card__head">
 				<h2 class="wb-ui-card__title"><?php esc_html_e( '既存画像の一括変換', 'weblock-image-conversion' ); ?></h2>
-				<p class="wb-ui-card__desc"><?php esc_html_e( 'メディアライブラリ内の未変換画像を、上記の設定でまとめて変換します。変換した画像は添付画像自体が差し替わり（同じ添付IDのままです）、設定がオンの場合は投稿本文内に直書きされた旧URLも新しいURLに書き換えます。', 'weblock-image-conversion' ); ?></p>
+				<p class="wb-ui-card__desc"><?php esc_html_e( 'メディアライブラリ内の未変換画像を、上記の設定でまとめて変換します。変換した画像は添付画像自体が差し替わり（同じ添付IDのままです）、設定がオンの場合は投稿本文内・カスタムフィールド内に直書きされた旧URLも新しいURLに書き換えます。', 'weblock-image-conversion' ); ?></p>
 			</div>
 			<p>
 				<?php
