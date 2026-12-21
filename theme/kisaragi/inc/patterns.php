@@ -317,14 +317,11 @@ function kisaragi_register_patterns() {
 		'accordion-faq' => array(
 			'title'   => __( 'アコーディオンFAQ', 'kisaragi' ),
 			'content' => kisaragi_pattern_h( 'よくある質問' )
-				. kisaragi_pattern_block( 'kisaragi/accordion', array(),
-					kisaragi_pattern_block( 'kisaragi/accordion-item', array( 'title' => '無料で試せますか？', 'open' => true ),
-						kisaragi_pattern_p( 'はい、30日間の無料体験をご用意しています。クレジットカードの登録も不要です。' ) )
-					. kisaragi_pattern_block( 'kisaragi/accordion-item', array( 'title' => '解約はいつでもできますか？' ),
-						kisaragi_pattern_p( 'いつでも解約できます。違約金もありません。' ) )
-					. kisaragi_pattern_block( 'kisaragi/accordion-item', array( 'title' => 'サポート体制を教えてください。' ),
-						kisaragi_pattern_p( 'メール・チャットで平日9時〜18時に対応しています。' ) )
-				),
+				. kisaragi_pattern_faq_accordion( array(
+					array( '無料で試せますか？', 'はい、30日間の無料体験をご用意しています。クレジットカードの登録も不要です。' ),
+					array( '解約はいつでもできますか？', 'いつでも解約できます。違約金もありません。' ),
+					array( 'サポート体制を教えてください。', 'メール・チャットで平日9時〜18時に対応しています。' ),
+				) ),
 		),
 		'tabs-compare'  => array(
 			'title'   => __( 'タブ比較', 'kisaragi' ),
