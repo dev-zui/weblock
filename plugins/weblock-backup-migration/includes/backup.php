@@ -94,6 +94,7 @@ function weblock_backup_migration_backup_start( $origin = 'manual', $skip_lock =
 			'created_at'   => gmdate( 'c' ),
 			'site_url'     => home_url( '/' ),
 			'home_url'     => home_url( '/' ),
+			'home'         => get_option( 'home' ),
 			'siteurl'      => get_option( 'siteurl' ),
 			'wp_version'   => $wp_version,
 			'php_version'  => PHP_VERSION,

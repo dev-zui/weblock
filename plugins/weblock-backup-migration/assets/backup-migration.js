@@ -3,7 +3,9 @@
 
 	var cfg = window.weblockBackupMigration || {};
 	var currentJob = null;
+	var currentJobToken = '';
 	var pendingRestoreFile = null;
+	var pendingCurrentUrl = '';
 
 	function $(id) { return document.getElementById(id); }
 
@@ -53,20 +55,23 @@
 		});
 	}
 
-	function runJob(jobId, title, onDone) {
+	function runJob(jobId, title, onDone, jobToken) {
 		currentJob = jobId;
+		currentJobToken = jobToken || '';
 		showProgress(title);
 		function step() {
-			post('weblock_backup_migration_job_step', { job_id: jobId }).then(function (data) {
+			post('weblock_backup_migration_job_step', { job_id: jobId, job_token: currentJobToken }).then(function (data) {
 				setProgress(data.progress, data.label);
 				if (data.done) {
 					currentJob = null;
+					currentJobToken = '';
 					onDone(data.result || {});
 				} else {
 					step();
 				}
 			}).catch(function (err) {
 				currentJob = null;
+				currentJobToken = '';
 				showResult('<h2 class="wb-ui-card__title">' + escapeHtml(cfg.i18n.error) + '</h2><p>' + escapeHtml(err.message) + '</p>');
 			});
 		}
@@ -93,8 +98,10 @@
 		cancelBtn.addEventListener('click', function () {
 			if (!currentJob || !window.confirm(cfg.i18n.confirmCancel)) { return; }
 			var jobId = currentJob;
+			var jobToken = currentJobToken;
 			currentJob = null;
-			post('weblock_backup_migration_job_cancel', { job_id: jobId }).then(function () {
+			currentJobToken = '';
+			post('weblock_backup_migration_job_cancel', { job_id: jobId, job_token: jobToken }).then(function () {
 				showResult('<h2 class="wb-ui-card__title">中止しました。</h2>');
 			}).catch(function (err) {
 				showResult('<h2 class="wb-ui-card__title">' + escapeHtml(cfg.i18n.error) + '</h2><p>' + escapeHtml(err.message) + '</p>');
@@ -115,8 +122,29 @@
 		});
 	});
 
+	function validTargetUrl(value) {
+		try {
+			var u = new URL(value);
+			return (u.protocol === 'http:' || u.protocol === 'https:') && !!u.hostname;
+		} catch (e) {
+			return false;
+		}
+	}
+
+	function refreshConfirmState() {
+		var input = $('wbm-target-url');
+		var check = $('wbm-confirm-check');
+		var note = $('wbm-target-note');
+		if (!input || !check) { return; }
+		var value = input.value.trim().replace(/\/+$/, '');
+		var current = (pendingCurrentUrl || '').replace(/\/+$/, '');
+		if (note) { note.hidden = !(value && current && value !== current); }
+		$('wbm-confirm-restore').disabled = !(check.checked && validTargetUrl(value));
+	}
+
 	function showConfirm(file, manifest) {
 		pendingRestoreFile = file;
+		pendingCurrentUrl = manifest.current_home_url || '';
 		var rows = [
 			['元のサイトURL', manifest.site_url],
 			['作成日時', manifest.created_at],
@@ -129,7 +157,9 @@
 			return '<div><dt>' + escapeHtml(r[0]) + '</dt><dd>' + escapeHtml(r[1]) + '</dd></div>';
 		}).join('');
 		$('wbm-confirm-check').checked = false;
-		$('wbm-confirm-restore').disabled = true;
+		var targetInput = $('wbm-target-url');
+		if (targetInput) { targetInput.value = pendingCurrentUrl; }
+		refreshConfirmState();
 		$('wbm-confirm').hidden = false;
 		$('wbm-confirm').scrollIntoView({ behavior: 'smooth', block: 'center' });
 	}
@@ -175,9 +205,11 @@
 
 	var confirmCheck = $('wbm-confirm-check');
 	if (confirmCheck) {
-		confirmCheck.addEventListener('change', function () {
-			$('wbm-confirm-restore').disabled = !confirmCheck.checked;
-		});
+		confirmCheck.addEventListener('change', refreshConfirmState);
+	}
+	var targetUrlInput = $('wbm-target-url');
+	if (targetUrlInput) {
+		targetUrlInput.addEventListener('input', refreshConfirmState);
 	}
 	var confirmClose = $('wbm-confirm-close');
 	if (confirmClose) {
@@ -190,10 +222,21 @@
 	if (confirmRestore) {
 		confirmRestore.addEventListener('click', function () {
 			if (!pendingRestoreFile) { return; }
+			var targetUrl = ($('wbm-target-url') ? $('wbm-target-url').value.trim() : '');
+			if (!validTargetUrl(targetUrl)) {
+				window.alert('移行先URLが正しくありません。https://example.com の形式で入力してください。');
+				return;
+			}
 			$('wbm-confirm').hidden = true;
-			post('weblock_backup_migration_start_restore', { file: pendingRestoreFile }).then(function (data) {
+			post('weblock_backup_migration_start_restore', { file: pendingRestoreFile, target_url: targetUrl }).then(function (data) {
 				runJob(data.job_id, '復元しています', function (result) {
 					var html = '<h2 class="wb-ui-card__title">復元が完了しました。</h2>';
+					if (result.target_home) {
+						html += '<p>移行先URL: ' + escapeHtml(result.target_home) + '</p>';
+					}
+					if (typeof result.url_replacements !== 'undefined') {
+						html += '<p>URL置換: ' + escapeHtml(result.url_replacements) + ' 件</p>';
+					}
 					if (result.prebackup_file) {
 						html += '<p>復元前のバックアップ: ' + escapeHtml(result.prebackup_file) + '</p>';
 					}
@@ -201,9 +244,13 @@
 						html += '<p>注意:</p><ul>' + result.errors.map(function (e) { return '<li>' + escapeHtml(e) + '</li>'; }).join('') + '</ul>';
 					}
 					html += '<p>サイトの表示を確認してください。再ログインが必要になる場合があります。</p>';
-					html += '<div class="wb-ui-actions"><button type="button" class="wb-ui-btn wb-ui-btn--primary" onclick="location.reload()">再読み込み</button></div>';
+					if (result.target_home && result.target_home.replace(/\/+$/, '') !== pendingCurrentUrl.replace(/\/+$/, '')) {
+						html += '<div class="wb-ui-actions"><a class="wb-ui-btn wb-ui-btn--primary" href="' + escapeHtml(result.target_siteurl || result.target_home) + '/wp-admin/">移行先サイトの管理画面を開く</a></div>';
+					} else {
+						html += '<div class="wb-ui-actions"><button type="button" class="wb-ui-btn wb-ui-btn--primary" onclick="location.reload()">再読み込み</button></div>';
+					}
 					showResult(html);
-				});
+				}, data.job_token);
 			}).catch(function (err) {
 				showResult('<h2 class="wb-ui-card__title">' + escapeHtml(cfg.i18n.error) + '</h2><p>' + escapeHtml(err.message) + '</p>');
 			});

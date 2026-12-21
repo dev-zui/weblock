@@ -15,9 +15,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @param string $source_path バックアップzipのパス。
  * @param bool   $is_import   アップロードされたファイルか。
- * @return array|WP_Error
+ * @param string $target_url  移行先URL（空欄なら現在のサイトURL）。
+ * @return array|WP_Error ジョブ状態。job_token は継続実行用の秘密トークン。
  */
-function weblock_backup_migration_restore_start( $source_path, $is_import = false ) {
+function weblock_backup_migration_restore_start( $source_path, $is_import = false, $target_url = '' ) {
 	if ( ! class_exists( 'ZipArchive' ) ) {
 		return new WP_Error( 'no_zip', __( 'サーバーに ZipArchive 拡張が無いため、復元できません。', 'weblock-backup-migration' ) );
 	}
@@ -26,6 +27,30 @@ function weblock_backup_migration_restore_start( $source_path, $is_import = fals
 	if ( ! $manifest || ! in_array( $manifest['format'] ?? '', array( 'weblock-backup-migration', 'weblock-manager-backup' ), true ) ) {
 		return new WP_Error( 'bad_format', __( 'このファイルは WeBlock Backup & Migration のバックアップ形式ではありません。', 'weblock-backup-migration' ) );
 	}
+	// 移行先URLを確定する。未指定なら現在のサイトURL（このサイトへ復元）。
+	$current_home    = weblock_backup_migration_normalize_url_base( get_option( 'home' ) );
+	$current_siteurl = weblock_backup_migration_normalize_url_base( get_option( 'siteurl' ) );
+	$target_home     = '' !== trim( (string) $target_url )
+		? weblock_backup_migration_normalize_url_base( $target_url )
+		: $current_home;
+	if ( '' === $target_home ) {
+		return new WP_Error( 'bad_target_url', __( '移行先URLが正しくありません。https://example.com の形式で入力してください。', 'weblock-backup-migration' ) );
+	}
+	$old_home    = weblock_backup_migration_normalize_url_base( $manifest['home'] ?? $manifest['home_url'] ?? $manifest['site_url'] ?? '' );
+	$old_siteurl = weblock_backup_migration_normalize_url_base( $manifest['siteurl'] ?? '' );
+	if ( '' === $old_siteurl ) {
+		$old_siteurl = $old_home;
+	}
+	if ( $target_home === $current_home && '' !== $current_siteurl ) {
+		// このサイトへの復元: サブディレクトリ構成など現在の siteurl を維持する。
+		$target_siteurl = $current_siteurl;
+	} elseif ( '' !== $old_home && 0 === strpos( $old_siteurl, $old_home ) ) {
+		// 別ドメイン移行: 元サイトの home と siteurl の差（/wp 等）を引き継ぐ。
+		$target_siteurl = $target_home . substr( $old_siteurl, strlen( $old_home ) );
+	} else {
+		$target_siteurl = $target_home;
+	}
+
 	weblock_backup_migration_ensure_backup_dir();
 	$job_id = wp_generate_password( 12, false );
 	if ( ! weblock_backup_migration_job_lock( $job_id ) ) {
@@ -42,17 +67,26 @@ function weblock_backup_migration_restore_start( $source_path, $is_import = fals
 		return new WP_Error( 'copy', __( 'バックアップファイルを作業用にコピーできませんでした。ディスク容量を確認してください。', 'weblock-backup-migration' ) );
 	}
 
+	// DB復元でユーザーが入れ替わりログインが切れても継続できるよう、
+	// ジョブ継続用の秘密トークンを発行する（状態にはハッシュのみ保存）。
+	$job_token = wp_generate_password( 32, false );
+
 	$state = array(
 		'kind'            => 'restore',
 		'job_id'          => $job_id,
+		'job_token_hash'  => hash( 'sha256', $job_token ),
 		'phase'           => 'prebackup',
 		'tmp_dir'         => $tmp_dir,
 		'source_path'     => $local_source,
 		'original_path'   => $source_path,
 		'is_import'       => (bool) $is_import,
 		'manifest'        => $manifest,
-		'current_siteurl' => get_option( 'siteurl' ),
-		'current_home'    => get_option( 'home' ),
+		'current_siteurl' => $current_siteurl,
+		'current_home'    => $current_home,
+		'old_siteurl'     => $old_siteurl,
+		'old_home'        => $old_home,
+		'target_siteurl'  => $target_siteurl,
+		'target_home'     => $target_home,
 		'prebackup'       => null,
 		'prebackup_file'  => '',
 		'extract_index'   => 0,
@@ -67,10 +101,13 @@ function weblock_backup_migration_restore_start( $source_path, $is_import = fals
 		'url_offset'      => 0,
 		'url_columns'     => array(),
 		'url_pks'         => array(),
+		'url_replacements' => 0,
+		'url_rows'        => 0,
 		'errors'          => array(),
 		'started'         => time(),
 	);
 	weblock_backup_migration_job_save( $job_id, $state );
+	$state['job_token'] = $job_token;
 	return $state;
 }
 
@@ -272,6 +309,34 @@ function weblock_backup_migration_restore_step_db( &$state, $deadline ) {
 }
 
 /**
+ * オプションをキャッシュを介さずDBへ直接書き込む。
+ *
+ * DB復元直後はオブジェクトキャッシュに復元前の値が残っており、
+ * update_option() が「同じ値」と判断して書き込まないことがあるため、
+ * siteurl/home など重要な値はこの方法で確実に上書きする。
+ *
+ * @param string $name  オプション名。
+ * @param mixed  $value 値。
+ */
+function weblock_backup_migration_direct_set_option( $name, $value ) {
+	global $wpdb;
+	$serialized = is_array( $value ) || is_object( $value ) ? serialize( $value ) : (string) $value; // phpcs:ignore
+	$exists     = $wpdb->get_var( $wpdb->prepare( "SELECT option_id FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", $name ) ); // phpcs:ignore
+	if ( $exists ) {
+		$wpdb->update( $wpdb->options, array( 'option_value' => $serialized ), array( 'option_name' => $name ) ); // phpcs:ignore
+	} else {
+		$wpdb->insert( // phpcs:ignore
+			$wpdb->options,
+			array(
+				'option_name'  => $name,
+				'option_value' => $serialized,
+				'autoload'     => 'yes',
+			)
+		);
+	}
+}
+
+/**
  * DB復元直後の整合性修正（URL・接頭辞キー・このプラグインの有効化維持）。
  *
  * @param array $state 状態。
@@ -279,9 +344,8 @@ function weblock_backup_migration_restore_step_db( &$state, $deadline ) {
 function weblock_backup_migration_restore_fix_after_db( $state ) {
 	global $wpdb;
 
-	// 現在のサイトURLを維持する（移行先URLで管理画面を継続できるように）。
-	update_option( 'siteurl', $state['current_siteurl'] );
-	update_option( 'home', $state['current_home'] );
+	// 復元前のキャッシュを捨てる（update_option の同値判定による書き込み漏れ防止）。
+	wp_cache_flush();
 
 	$old_prefix = (string) ( $state['manifest']['db_prefix'] ?? '' );
 	if ( '' !== $old_prefix && $old_prefix !== $wpdb->prefix ) {
@@ -303,11 +367,38 @@ function weblock_backup_migration_restore_fix_after_db( $state ) {
 		);
 	}
 
-	$active = get_option( 'active_plugins', array() );
-	$self   = plugin_basename( WEBLOCK_BACKUP_MIGRATION_FILE );
-	if ( is_array( $active ) && ! in_array( $self, $active, true ) ) {
+	// 移行先URLを確実に書き込む（バックアップ元のドメインに引きずられない）。
+	$target_siteurl = $state['target_siteurl'] ?? $state['current_siteurl'] ?? '';
+	$target_home    = $state['target_home'] ?? $state['current_home'] ?? '';
+	if ( '' !== $target_siteurl ) {
+		weblock_backup_migration_direct_set_option( 'siteurl', $target_siteurl );
+	}
+	if ( '' !== $target_home ) {
+		weblock_backup_migration_direct_set_option( 'home', $target_home );
+	}
+
+	// 元サイトの transient は持ち込まない（ジョブ状態はこの後あらためて保存される）。
+	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_%' OR option_name LIKE '\\_site\\_transient\\_%'" ); // phpcs:ignore
+
+	// ジョブロックも移行先DBに引き継ぐ（元サイトの古いロックで止まらないように）。
+	weblock_backup_migration_direct_set_option(
+		'weblock_backup_migration_job_lock',
+		array(
+			'job'  => $state['job_id'],
+			'time' => time(),
+		)
+	);
+
+	// このプラグインの有効化を維持する（値はDBから直接読む）。
+	$active_raw = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = 'active_plugins' LIMIT 1" ) ); // phpcs:ignore
+	$active     = $active_raw ? @unserialize( $active_raw ) : array(); // phpcs:ignore
+	if ( ! is_array( $active ) ) {
+		$active = array();
+	}
+	$self = plugin_basename( WEBLOCK_BACKUP_MIGRATION_FILE );
+	if ( ! in_array( $self, $active, true ) ) {
 		$active[] = $self;
-		update_option( 'active_plugins', $active );
+		weblock_backup_migration_direct_set_option( 'active_plugins', $active );
 	}
 	wp_cache_flush();
 }
@@ -370,7 +461,14 @@ function weblock_backup_migration_restore_step_files( &$state, $deadline ) {
 }
 
 /**
- * URL置換（旧URL→現URL、シリアライズ対応）を少し進める。
+ * URL置換（バックアップ元URL→移行先URL、シリアライズ対応）を少し進める。
+ *
+ * 除外するもの:
+ * - guid カラム（投稿の恒久識別子。変えるとRSS等で別記事扱いになるため）
+ * - 主キーカラム（行の特定に使うため）
+ * - option_name / meta_key 等のキー系カラム（設定の参照キーのため）
+ * - バイナリ系カラム（char/text/json/enum/set 以外）
+ * - バックアップに含まれていないテーブル（移行先に元からあるテーブルは触らない）
  *
  * @param array $state 状態（参照渡し）。
  * @param float $deadline 終了時刻。
@@ -378,46 +476,92 @@ function weblock_backup_migration_restore_step_files( &$state, $deadline ) {
 function weblock_backup_migration_restore_step_url( &$state, $deadline ) {
 	global $wpdb;
 
-	$old_url = rtrim( (string) ( $state['manifest']['home_url'] ?? $state['manifest']['site_url'] ?? '' ), '/' );
-	$new_url = rtrim( (string) $state['current_home'], '/' );
-	if ( '' === $old_url || $old_url === $new_url || empty( $state['manifest']['include_db'] ) ) {
+	$old_home    = $state['old_home'] ?? weblock_backup_migration_normalize_url_base( $state['manifest']['home'] ?? $state['manifest']['home_url'] ?? $state['manifest']['site_url'] ?? '' );
+	$old_siteurl = $state['old_siteurl'] ?? weblock_backup_migration_normalize_url_base( $state['manifest']['siteurl'] ?? '' );
+	$target_home    = $state['target_home'] ?? $state['current_home'] ?? '';
+	$target_siteurl = $state['target_siteurl'] ?? $state['current_siteurl'] ?? '';
+	$pairs = weblock_backup_migration_build_url_pairs(
+		array(
+			$old_home    => $target_home,
+			$old_siteurl => $target_siteurl,
+		)
+	);
+	if ( ! $pairs || empty( $state['manifest']['include_db'] ) ) {
 		$state['phase'] = 'finalize';
 		return;
 	}
+	if ( ! isset( $state['url_replacements'] ) ) {
+		$state['url_replacements'] = 0;
+		$state['url_rows']         = 0;
+	}
 
 	if ( null === $state['url_tables'] ) {
-		$state['url_tables'] = $wpdb->get_col( 'SHOW TABLES' ); // phpcs:ignore
-		$state['url_index']  = 0;
-		$state['url_offset'] = 0;
+		// 実在するベーステーブルのうち、バックアップに含まれていたものだけを対象にする。
+		$existing = array();
+		foreach ( (array) $wpdb->get_results( "SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'", ARRAY_N ) as $row ) { // phpcs:ignore
+			$existing[ $row[0] ] = true;
+		}
+		$old_prefix = (string) ( $state['manifest']['db_prefix'] ?? '' );
+		$tables     = array();
+		foreach ( (array) ( $state['manifest']['tables'] ?? array() ) as $name ) {
+			if ( '' !== $old_prefix && $old_prefix !== $wpdb->prefix && 0 === strpos( $name, $old_prefix ) ) {
+				$name = $wpdb->prefix . substr( $name, strlen( $old_prefix ) );
+			}
+			if ( isset( $existing[ $name ] ) ) {
+				$tables[] = $name;
+			}
+		}
+		if ( ! $tables ) {
+			foreach ( array_keys( $existing ) as $name ) {
+				if ( 0 === strpos( $name, $wpdb->prefix ) ) {
+					$tables[] = $name;
+				}
+			}
+		}
+		$state['url_tables']  = array_values( array_unique( $tables ) );
+		$state['url_index']   = 0;
+		$state['url_offset']  = 0;
+		$state['url_columns'] = array();
+		$state['url_pks']     = array();
 	}
 
 	while ( $state['url_index'] < count( $state['url_tables'] ) && microtime( true ) < $deadline ) {
 		$table = $state['url_tables'][ $state['url_index'] ];
 
 		if ( 0 === $state['url_offset'] && ! $state['url_columns'] ) {
-			$columns            = $wpdb->get_results( "SHOW COLUMNS FROM `{$table}`" ); // phpcs:ignore
+			$columns              = $wpdb->get_results( "SHOW COLUMNS FROM `{$table}`" ); // phpcs:ignore
 			$state['url_columns'] = array();
 			$state['url_pks']     = array();
 			foreach ( (array) $columns as $col ) {
-				if ( preg_match( '/char|text|enum|set/i', $col->Type ) ) {
-					$state['url_columns'][] = $col->Field;
-				}
 				if ( 'PRI' === $col->Key ) {
 					$state['url_pks'][] = $col->Field;
 				}
 			}
-			if ( ! $state['url_columns'] || ! $state['url_pks'] ) {
+			foreach ( (array) $columns as $col ) {
+				if ( in_array( $col->Field, array( 'guid', 'option_name', 'meta_key' ), true ) ) {
+					continue;
+				}
+				if ( in_array( $col->Field, $state['url_pks'], true ) ) {
+					continue;
+				}
+				if ( preg_match( '/char|text|json|enum|set/i', $col->Type ) ) {
+					$state['url_columns'][] = $col->Field;
+				}
+			}
+			if ( ! $state['url_columns'] ) {
 				$state['url_index']++;
 				$state['url_columns'] = array();
+				$state['url_pks']     = array();
 				continue;
 			}
 		}
 
 		$select_cols = array_values( array_unique( array_merge( $state['url_pks'], $state['url_columns'] ) ) );
+		$order_cols  = $state['url_pks'] ? $state['url_pks'] : $select_cols;
 		$limit       = 200;
 		$rows        = $wpdb->get_results( // phpcs:ignore
 			$wpdb->prepare(
-				'SELECT `' . implode( '`, `', $select_cols ) . "` FROM `{$table}` ORDER BY `" . implode( '`, `', $state['url_pks'] ) . "` LIMIT %d OFFSET %d", // phpcs:ignore
+				'SELECT `' . implode( '`, `', $select_cols ) . "` FROM `{$table}` ORDER BY `" . implode( '`, `', $order_cols ) . "` LIMIT %d OFFSET %d", // phpcs:ignore
 				$limit,
 				$state['url_offset']
 			),
@@ -427,22 +571,32 @@ function weblock_backup_migration_restore_step_url( &$state, $deadline ) {
 			$state['url_index']++;
 			$state['url_offset']  = 0;
 			$state['url_columns'] = array();
+			$state['url_pks']     = array();
 			continue;
 		}
 		foreach ( $rows as $row ) {
 			$updates = array();
+			$count   = 0;
 			foreach ( $state['url_columns'] as $col ) {
 				$value = $row[ $col ] ?? null;
-				if ( is_string( $value ) && false !== strpos( $value, $old_url ) ) {
-					$updates[ $col ] = weblock_backup_migration_replace_url_value( $value, $old_url, $new_url );
+				if ( is_string( $value ) && weblock_backup_migration_value_contains_old_host( $value, $pairs ) ) {
+					$seen          = array();
+					$new_value     = weblock_backup_migration_replace_url_pairs_value( $value, $pairs, $count, 0, $seen );
+					if ( $new_value !== $value ) {
+						$updates[ $col ] = $new_value;
+					}
 				}
 			}
 			if ( $updates ) {
-				$where = array();
-				foreach ( $state['url_pks'] as $pk ) {
-					$where[ $pk ] = $row[ $pk ];
+				$where_cols = $state['url_pks'] ? $state['url_pks'] : $select_cols;
+				$where      = array();
+				foreach ( $where_cols as $col ) {
+					$where[ $col ] = $row[ $col ];
 				}
-				$wpdb->update( $table, $updates, $where ); // phpcs:ignore
+				if ( false !== $wpdb->update( $table, $updates, $where ) ) { // phpcs:ignore
+					$state['url_replacements'] += $count;
+					$state['url_rows']++;
+				}
 			}
 		}
 		$state['url_offset'] += count( $rows );
@@ -450,6 +604,7 @@ function weblock_backup_migration_restore_step_url( &$state, $deadline ) {
 			$state['url_index']++;
 			$state['url_offset']  = 0;
 			$state['url_columns'] = array();
+			$state['url_pks']     = array();
 		}
 	}
 
@@ -514,6 +669,16 @@ function weblock_backup_migration_restore_step( $state ) {
 			weblock_backup_migration_restore_step_url( $state, $deadline );
 			break;
 		case 'finalize':
+			// URL置換の結果にかかわらず、移行先URLを最終確定する。
+			if ( ! empty( $state['manifest']['include_db'] ) ) {
+				if ( ! empty( $state['target_siteurl'] ) ) {
+					weblock_backup_migration_direct_set_option( 'siteurl', $state['target_siteurl'] );
+				}
+				if ( ! empty( $state['target_home'] ) ) {
+					weblock_backup_migration_direct_set_option( 'home', $state['target_home'] );
+				}
+			}
+			wp_cache_flush();
 			flush_rewrite_rules( false );
 			wp_cache_flush();
 			weblock_backup_migration_rmdir_recursive( $state['tmp_dir'] );
@@ -522,9 +687,13 @@ function weblock_backup_migration_restore_step( $state ) {
 			}
 			$state['phase']  = 'done';
 			$state['result'] = array(
-				'prebackup_file' => $state['prebackup_file'],
-				'files_copied'   => $state['files_copied'],
-				'errors'         => array_slice( $state['errors'], 0, 20 ),
+				'prebackup_file'   => $state['prebackup_file'],
+				'files_copied'     => $state['files_copied'],
+				'target_home'      => $state['target_home'] ?? '',
+				'target_siteurl'   => $state['target_siteurl'] ?? '',
+				'url_replacements' => (int) ( $state['url_replacements'] ?? 0 ),
+				'url_rows'         => (int) ( $state['url_rows'] ?? 0 ),
+				'errors'           => array_slice( $state['errors'], 0, 20 ),
 			);
 			break;
 	}
@@ -578,7 +747,11 @@ function weblock_backup_migration_restore_progress( $state ) {
 		case 'url':
 			return array(
 				'progress' => 90,
-				'label'    => __( 'URLを置換しています…', 'weblock-backup-migration' ),
+				'label'    => sprintf(
+					/* translators: %s: replacement count */
+					__( 'URLを移行先に置換しています（%s 件）', 'weblock-backup-migration' ),
+					number_format_i18n( (int) ( $state['url_replacements'] ?? 0 ) )
+				),
 			);
 		case 'done':
 			return array(
