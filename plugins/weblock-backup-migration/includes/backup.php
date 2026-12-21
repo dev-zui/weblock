@@ -137,7 +137,15 @@ function weblock_backup_migration_sql_value( $value, $type ) {
 		&& is_numeric( $value ) ) {
 		return (string) $value;
 	}
-	return "'" . $wpdb->_real_escape( (string) $value ) . "'"; // phpcs:ignore
+	// _real_escape() は % をプレースホルダエスケープ文字列（{sha256}）に
+	// 置換する。これは同一リクエスト内で $wpdb->query() を通す前提の仕組みで、
+	// ダンプファイルに書くと別リクエストの復元では元に戻せず、CSSの 100% 等が
+	// すべて {ハッシュ} に壊れる。ファイルへ書く前に必ず戻す。
+	$escaped = $wpdb->_real_escape( (string) $value ); // phpcs:ignore
+	if ( method_exists( $wpdb, 'remove_placeholder_escape' ) ) {
+		$escaped = $wpdb->remove_placeholder_escape( $escaped );
+	}
+	return "'" . $escaped . "'";
 }
 
 /**
