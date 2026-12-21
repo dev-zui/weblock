@@ -142,3 +142,4 @@ input, select, textarea { font-size: max(16px, 1em); }
 .eb-iconbox__icon{flex:none;width:56px;height:56px;border-radius:50%;background:var(--eb-accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px}
 .eb-iconbox__title{font-size:1.1em;font-weight:800;margin:0 0 .3em;line-height:1.4}
 .eb-iconbox__text{margin:0;white-space:pre-line}
+@media(max-width:767px){.eb-iconbox.is-sp-horizontal{flex-direction:row;align-items:flex-start;text-align:left}.eb-iconbox.is-sp-horizontal .eb-iconbox__icon{width:48px;height:48px;font-size:22px}}
