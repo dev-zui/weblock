@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KISARAGI_VERSION', '1.10.46' );
+define( 'KISARAGI_VERSION', '1.10.47' );
 define( 'KISARAGI_DIR', get_template_directory() );
 define( 'KISARAGI_URI', get_template_directory_uri() );
 

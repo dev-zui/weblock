@@ -89,6 +89,12 @@ function kisaragi_metabox_html( $post ) {
 	echo '<p><label for="_ksg_redirect_url"><strong>' . esc_html__( 'リダイレクトURL（任意）', 'kisaragi' ) . '</strong></label><br>';
 	echo '<input type="url" id="_ksg_redirect_url" name="_ksg_redirect_url" style="width:100%;max-width:100%;box-sizing:border-box;font-size:16px" value="' . esc_url( get_post_meta( $post->ID, '_ksg_redirect_url', true ) ) . '" placeholder="https://">';
 	echo '<span class="description">' . esc_html__( '設定すると、この記事を開いた訪問者をそのURLへ転送します（プレビュー時は転送しません）。', 'kisaragi' ) . '</span></p>';
+	$noindex_checked = get_post_meta( $post->ID, '_ksg_noindex', true ) ? ' checked' : '';
+	echo '<p><label><input type="checkbox" name="_ksg_noindex" value="1"' . $noindex_checked . '> ' . esc_html__( 'noindexにする', 'kisaragi' ) . '</label><br>'; // phpcs:ignore -- checked is static.
+	echo '<span class="description">' . esc_html__( '検索エンジンにインデックスさせない（noindex, follow）。KISARAGI設定「機能停止」でSEO出力を停止している場合は出力されません（SEOプラグイン側で設定してください）。', 'kisaragi' ) . '</span></p>';
+	echo '<p><label for="_ksg_canonical_url"><strong>' . esc_html__( 'カノニカルURL', 'kisaragi' ) . '</strong></label><br>';
+	echo '<input type="url" id="_ksg_canonical_url" name="_ksg_canonical_url" style="width:100%;max-width:100%;box-sizing:border-box;font-size:16px" value="' . esc_url( get_post_meta( $post->ID, '_ksg_canonical_url', true ) ) . '" placeholder="https://">';
+	echo '<span class="description">' . esc_html__( '空欄なら通常のURLがカノニカルになります。KISARAGI設定「機能停止」でSEO出力を停止している場合は反映されません（SEOプラグイン側で設定してください）。', 'kisaragi' ) . '</span></p>';
 	if ( current_user_can( 'unfiltered_html' ) ) {
 		echo '<p><label for="_ksg_custom_css"><strong>' . esc_html__( 'カスタムCSS（この記事のみ）', 'kisaragi' ) . '</strong></label><br>';
 		echo '<textarea id="_ksg_custom_css" name="_ksg_custom_css" rows="5" style="width:100%;max-width:100%;box-sizing:border-box;font-size:16px" class="code">' . esc_textarea( get_post_meta( $post->ID, '_ksg_custom_css', true ) ) . '</textarea>';
@@ -149,6 +155,17 @@ function kisaragi_save_metabox( $post_id ) {
 		delete_post_meta( $post_id, '_ksg_redirect_url' );
 	} else {
 		update_post_meta( $post_id, '_ksg_redirect_url', $redirect );
+	}
+	if ( isset( $_POST['_ksg_noindex'] ) ) {
+		update_post_meta( $post_id, '_ksg_noindex', 1 );
+	} else {
+		delete_post_meta( $post_id, '_ksg_noindex' );
+	}
+	$canonical = isset( $_POST['_ksg_canonical_url'] ) ? esc_url_raw( wp_unslash( $_POST['_ksg_canonical_url'] ) ) : '';
+	if ( '' === $canonical ) {
+		delete_post_meta( $post_id, '_ksg_canonical_url' );
+	} else {
+		update_post_meta( $post_id, '_ksg_canonical_url', $canonical );
 	}
 	// カスタムCSSは管理者相当（unfiltered_html）権限者のみ保存できる。
 	if ( isset( $_POST['_ksg_custom_css'] ) && current_user_can( 'unfiltered_html' ) ) {
@@ -219,6 +236,8 @@ function kisaragi_register_panel_meta() {
 	$defs['_ksg_youtube_id']   = array_merge( $string, array( 'sanitize_callback' => 'sanitize_key' ) );
 	$defs['_ksg_redirect_url'] = array_merge( $string, array( 'sanitize_callback' => 'esc_url_raw' ) );
 	$defs['_ksg_pr_text']      = array_merge( $string, array( 'sanitize_callback' => 'sanitize_text_field' ) );
+	$defs['_ksg_noindex']      = $boolean;
+	$defs['_ksg_canonical_url'] = array_merge( $string, array( 'sanitize_callback' => 'esc_url_raw' ) );
 	$defs['_ksg_custom_css']   = array_merge( $string, array(
 		'auth_callback'     => $auth_css,
 		'sanitize_callback' => function ( $value ) {
@@ -291,6 +310,10 @@ function kisaragi_enqueue_editor_panel() {
 			'prText'        => __( 'PR表記の文言（上書き）', 'kisaragi' ),
 			'redirectUrl'   => __( 'リダイレクトURL（任意）', 'kisaragi' ),
 			'redirectHelp'  => __( '設定すると、この記事を開いた訪問者をそのURLへ転送します（プレビュー時は転送しません）。', 'kisaragi' ),
+			'noindex'       => __( 'noindexにする', 'kisaragi' ),
+			'noindexHelp'   => __( '検索エンジンにインデックスさせない（noindex, follow）。KISARAGI設定「機能停止」でSEO出力を停止している場合は出力されません（SEOプラグイン側で設定してください）。', 'kisaragi' ),
+			'canonicalUrl'  => __( 'カノニカルURL', 'kisaragi' ),
+			'canonicalHelp' => __( '空欄なら通常のURLがカノニカルになります。KISARAGI設定「機能停止」でSEO出力を停止している場合は反映されません（SEOプラグイン側で設定してください）。', 'kisaragi' ),
 			'customCss'     => __( 'カスタムCSS（この記事のみ）', 'kisaragi' ),
 			'customCssHelp' => __( '管理者（unfiltered_html権限）のみ保存できます。', 'kisaragi' ),
 			'note'          => __( '固定ページはテンプレート「ブロック全幅」も使えます。', 'kisaragi' ),
@@ -434,3 +457,63 @@ function kisaragi_post_custom_css() {
 	}
 }
 add_action( 'wp_head', 'kisaragi_post_custom_css', 99 );
+
+/* -------------------------------------------------------------------------
+ * noindex / カノニカルURL
+ * KISARAGI設定「機能停止」の stop_seo がONの時はどちらも出力しない
+ * （WeBlock SEO等のSEOプラグイン側で設定する想定）。
+ * ---------------------------------------------------------------------- */
+/** この投稿をnoindexにするか。 */
+function kisaragi_post_noindex( $post_id ) {
+	$noindex = (bool) get_post_meta( $post_id, '_ksg_noindex', true );
+	/**
+	 * 投稿をnoindexにするか変更する。
+	 *
+	 * @param bool $noindex noindexの場合はtrue。
+	 * @param int  $post_id 投稿ID。
+	 */
+	return (bool) apply_filters( 'kisaragi_noindex', $noindex, $post_id );
+}
+
+/** この投稿のカノニカルURL上書き（空文字＝通常のURL）。 */
+function kisaragi_post_canonical_url( $post_id ) {
+	$url = esc_url( get_post_meta( $post_id, '_ksg_canonical_url', true ) );
+	/**
+	 * 投稿のカノニカルURLを変更する。空文字で通常のURLに戻る。
+	 *
+	 * @param string $url     カノニカルURL。
+	 * @param int    $post_id 投稿ID。
+	 */
+	return esc_url( apply_filters( 'kisaragi_canonical_url', $url, $post_id ) );
+}
+
+/** noindex指定時はWP標準のrobotsメタに noindex, follow を出す。 */
+function kisaragi_robots_noindex( $robots ) {
+	if ( kisaragi_setting( 'stop_seo' ) || ! is_singular() ) {
+		return $robots;
+	}
+	$post_id = get_queried_object_id();
+	if ( ! $post_id || ! in_array( get_post_type( $post_id ), kisaragi_panel_post_types(), true ) ) {
+		return $robots;
+	}
+	if ( kisaragi_post_noindex( $post_id ) ) {
+		$robots['noindex'] = true;
+		$robots['follow']  = true;
+		unset( $robots['nofollow'] );
+	}
+	return $robots;
+}
+add_filter( 'wp_robots', 'kisaragi_robots_noindex' );
+
+/** カノニカルURL指定時は rel_canonical のURLを差し替える。 */
+function kisaragi_canonical_url_override( $canonical_url, $post ) {
+	if ( kisaragi_setting( 'stop_seo' ) || ! $post ) {
+		return $canonical_url;
+	}
+	if ( ! in_array( $post->post_type, kisaragi_panel_post_types(), true ) ) {
+		return $canonical_url;
+	}
+	$url = kisaragi_post_canonical_url( $post->ID );
+	return '' !== $url ? $url : $canonical_url;
+}
+add_filter( 'get_canonical_url', 'kisaragi_canonical_url_override', 10, 2 );
