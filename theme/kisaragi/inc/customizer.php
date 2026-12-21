@@ -156,31 +156,20 @@ function kisaragi_category_choices() {
 }
 
 function kisaragi_customize_register( $wp_customize ) {
-	$panel_args = array(
-		'title'       => __( 'KISARAGI設定', 'kisaragi' ),
-		'description' => __( 'テーマカラー・フォント・ヘッダー・フッターなど、サイト全体の土台を設定します。ページの中身はブロックエディタで自由に作れます。', 'kisaragi' ),
-		'priority'    => 30,
-	);
-	/**
-	 * カスタマイザーパネル「KISARAGI設定」の登録引数を変更する。
-	 *
-	 * @param array $panel_args add_panel引数。
-	 */
-	$wp_customize->add_panel( 'ksg_panel', apply_filters( 'kisaragi_customizer_panel_args', $panel_args ) );
-
+	// KISARAGI独自の分類: パネルにまとめず、用途ごとのセクションを最上位に並べる。
 	$sections = array(
-		'ksg_design'  => __( '基本デザイン（カラー・フォント）', 'kisaragi' ),
+		'ksg_design'  => __( 'サイト全体デザイン', 'kisaragi' ),
 		'ksg_header'  => __( 'ヘッダー', 'kisaragi' ),
-		'ksg_corporate' => __( 'コーポレート（会社情報）', 'kisaragi' ),
-		'ksg_footer'  => __( 'フッター（スマホ固定フッター含む）', 'kisaragi' ),
-		'ksg_side_buttons' => __( 'PC追従ボタン', 'kisaragi' ),
-		'ksg_top'     => __( 'トップページ', 'kisaragi' ),
+		'ksg_footer'  => __( 'フッター・スマホ固定メニュー', 'kisaragi' ),
+		'ksg_top'     => __( 'トップページ・記事一覧', 'kisaragi' ),
 		'ksg_single'  => __( '記事ページ', 'kisaragi' ),
+		'ksg_corporate' => __( '会社情報', 'kisaragi' ),
 		'ksg_sns'     => __( 'SNSリンク', 'kisaragi' ),
+		'ksg_ads'     => __( '広告枠', 'kisaragi' ),
 		'ksg_parts'   => __( 'ブロックパーツ配置', 'kisaragi' ),
-		'ksg_ads'     => __( '広告・アフィリエイト枠', 'kisaragi' ),
-		'ksg_advanced' => __( '高度な設定', 'kisaragi' ),
+		'ksg_side_buttons' => __( 'PC追従ボタン', 'kisaragi' ),
 		'ksg_maintenance' => __( 'メンテナンス・404', 'kisaragi' ),
+		'ksg_advanced' => __( '高度な設定', 'kisaragi' ),
 	);
 	/**
 	 * カスタマイザーセクション一覧（ID => タイトル）を変更する。
@@ -188,14 +177,13 @@ function kisaragi_customize_register( $wp_customize ) {
 	 * @param array $sections セクション一覧。
 	 */
 	$sections = apply_filters( 'kisaragi_customizer_sections', $sections );
-	$priority = 10;
+	$priority = 26;
 	foreach ( $sections as $id => $title ) {
 		$wp_customize->add_section( $id, array(
 			'title'    => $title,
-			'panel'    => 'ksg_panel',
 			'priority' => $priority,
 		) );
-		$priority += 10;
+		$priority += 1;
 	}
 
 	$font_choices = array(

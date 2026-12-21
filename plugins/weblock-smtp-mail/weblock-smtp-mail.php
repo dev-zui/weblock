@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Mail SMTP
  * Description:       WordPressのメールをSMTP・SendGrid・Brevo・Mailgun・Postmark・Resendで確実に配信。送信者設定、テストメール、メールログ・再送、失敗通知まで完全無料。
- * Version:           0.0.3
+ * Version:           0.0.4
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/smtp-mail/
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_SMTP_VERSION', '0.0.3' );
+define( 'WEBLOCK_SMTP_VERSION', '0.0.4' );
 define( 'WEBLOCK_SMTP_URL', plugin_dir_url( __FILE__ ) );
 
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';

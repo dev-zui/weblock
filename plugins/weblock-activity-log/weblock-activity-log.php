@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       どのユーザーが、いつ、どの環境で、どのデバイスで、何を変えたかを記録する変更履歴・監査ログプラグイン。ログイン、投稿、メディア、コメント、ユーザー、プラグイン・テーマ、設定、メニューなどの変更を専用テーブルに残し、管理画面で検索・CSV出力できます。
  * Update URI:        https://weblock.works
- * Version:           0.0.1
+ * Version:           0.0.2
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_ACTIVITY_LOG_VERSION', '0.0.1' );
+define( 'WEBLOCK_ACTIVITY_LOG_VERSION', '0.0.2' );
 define( 'WEBLOCK_ACTIVITY_LOG_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_ACTIVITY_LOG_URL', plugin_dir_url( __FILE__ ) );
 define( 'WEBLOCK_ACTIVITY_LOG_FILE', __FILE__ );

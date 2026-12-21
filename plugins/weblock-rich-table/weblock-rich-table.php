@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Rich Table
  * Description:       表（テーブル）ブロック。罫線・背景・見出し・スマホ表示を設定でき、入力した表を棒・折れ線・円など13種類のグラフに変換できます。完全無料。
- * Version:           0.0.4
+ * Version:           0.0.5
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/rich-table/
@@ -14,7 +14,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WEBLOCK_RICH_TABLE_VERSION', '0.0.4' );
+define( 'WEBLOCK_RICH_TABLE_VERSION', '0.0.5' );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
 weblock_rich_table_update_checker_init( 'rich-table', __FILE__, WEBLOCK_RICH_TABLE_VERSION, 'WeBlock Rich Table' );
 

@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       投稿・固定ページ・カスタム投稿タイプやカテゴリー・タグなどのタクソノミーの表示順を、管理画面でドラッグ&ドロップして直感的に入れ替えられます。
  * Update URI:        https://weblock.works
- * Version:           0.0.2
+ * Version:           0.0.3
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_CONTENTS_SORT_VERSION', '0.0.2' );
+define( 'WEBLOCK_CONTENTS_SORT_VERSION', '0.0.3' );
 define( 'WEBLOCK_CONTENTS_SORT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_CONTENTS_SORT_URL', plugin_dir_url( __FILE__ ) );
 

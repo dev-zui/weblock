@@ -1,4 +1,4 @@
-# SESERAGI Child（v0.2.0）
+# SESERAGI Child（v1.0.0）
 
 SESERAGI（親テーマ）の子テーマです。カスタマイズはこの子テーマに書くことで、
 親テーマのアップデートで消えません。

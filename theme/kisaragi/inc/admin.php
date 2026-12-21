@@ -230,15 +230,18 @@ function kisaragi_admin_checkbox_row( $key, $label, $description = '', $checked 
  * ---------------------------------------------------------------------- */
 function kisaragi_admin_tab_basic() {
 	$sections = array(
-		'ksg_design'   => __( '基本デザイン（カラー・フォント）', 'kisaragi' ),
-		'ksg_header'   => __( 'ヘッダー', 'kisaragi' ),
-		'ksg_footer'   => __( 'フッター（スマホ固定フッター含む）', 'kisaragi' ),
-		'ksg_top'      => __( 'トップページ', 'kisaragi' ),
-		'ksg_single'   => __( '記事ページ', 'kisaragi' ),
-		'ksg_sns'      => __( 'SNSリンク', 'kisaragi' ),
-		'ksg_parts'    => __( 'ブロックパーツ配置', 'kisaragi' ),
-		'ksg_ads'      => __( '広告・アフィリエイト枠', 'kisaragi' ),
-		'ksg_advanced' => __( '高度な設定', 'kisaragi' ),
+		'ksg_design'      => __( 'サイト全体デザイン', 'kisaragi' ),
+		'ksg_header'      => __( 'ヘッダー', 'kisaragi' ),
+		'ksg_footer'      => __( 'フッター・スマホ固定メニュー', 'kisaragi' ),
+		'ksg_top'         => __( 'トップページ・記事一覧', 'kisaragi' ),
+		'ksg_single'      => __( '記事ページ', 'kisaragi' ),
+		'ksg_corporate'   => __( '会社情報', 'kisaragi' ),
+		'ksg_sns'         => __( 'SNSリンク', 'kisaragi' ),
+		'ksg_ads'         => __( '広告枠', 'kisaragi' ),
+		'ksg_parts'       => __( 'ブロックパーツ配置', 'kisaragi' ),
+		'ksg_side_buttons' => __( 'PC追従ボタン', 'kisaragi' ),
+		'ksg_maintenance' => __( 'メンテナンス・404', 'kisaragi' ),
+		'ksg_advanced'    => __( '高度な設定', 'kisaragi' ),
 	);
 	$site_icon_id = (int) get_option( 'site_icon' );
 	$site_icon_url = $site_icon_id ? wp_get_attachment_image_url( $site_icon_id, 'thumbnail' ) : '';

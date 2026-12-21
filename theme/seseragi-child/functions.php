@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SESERAGI_CHILD_VERSION', '0.2.0' );
+define( 'SESERAGI_CHILD_VERSION', '1.0.0' );
 
 /** Load parent style first, then child style. */
 function seseragi_child_enqueue_styles() {
