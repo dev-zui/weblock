@@ -24,6 +24,23 @@
 			return line !== '';
 		} );
 	}
+	// Option values as submitted: for a linked field, the part after
+	// the first "|" in "condition | option" lines.
+	function optionValuesOf( item ) {
+		var link = inputOf( item, 'link_field' );
+		var linked = link && link.value !== '';
+		var values = [];
+		optionsOf( item ).forEach( function ( line ) {
+			var value = line;
+			if ( linked && line.indexOf( '|' ) !== -1 ) {
+				value = line.slice( line.indexOf( '|' ) + 1 ).trim();
+			}
+			if ( value !== '' && values.indexOf( value ) === -1 ) {
+				values.push( value );
+			}
+		} );
+		return values;
+	}
 
 	function reindex() {
 		items().forEach( function ( item, i ) {
@@ -62,10 +79,13 @@
 			! inputOf( item, 'required' ).checked;
 		item.querySelector( '.wbc-field-head__cond' ).hidden =
 			! inputOf( item, 'cond_field' ).value;
+		item.querySelector( '.wbc-field-head__link' ).hidden =
+			! inputOf( item, 'link_field' ).value;
 
 		var hasOptions = type === 'select' || type === 'radio' || type === 'checkbox';
 		var hasPlaceholder = type === 'text' || type === 'email' || type === 'tel' || type === 'textarea';
 		item.querySelector( '.wbc-setting--options' ).hidden = ! hasOptions;
+		item.querySelector( '.wbc-setting--link' ).hidden = ! hasOptions;
 		item.querySelector( '.wbc-setting--placeholder' ).hidden = ! hasPlaceholder;
 	}
 
@@ -113,7 +133,7 @@
 				placeholder.textContent = '（選択してください）';
 				condValue.appendChild( placeholder );
 				if ( sourceItem ) {
-					optionsOf( sourceItem ).forEach( function ( value ) {
+					optionValuesOf( sourceItem ).forEach( function ( value ) {
 						var opt = document.createElement( 'option' );
 						opt.value = value;
 						opt.textContent = value;
@@ -122,6 +142,45 @@
 					condValue.value = currentValue;
 				}
 				condValue.disabled = ! sourceItem;
+			}
+
+			// Linked-options source select + condition value hints.
+			var linkField = inputOf( item, 'link_field' );
+			if ( linkField ) {
+				var currentLink = linkField.value;
+				linkField.innerHTML = '';
+				var noLink = document.createElement( 'option' );
+				noLink.value = '';
+				noLink.textContent = '連動しない';
+				linkField.appendChild( noLink );
+				var linkSourceItem = null;
+				sources.forEach( function ( source ) {
+					var sourceName = inputOf( source, 'name' ).value.trim();
+					if ( ! sourceName || source === item ) {
+						return;
+					}
+					var opt = document.createElement( 'option' );
+					opt.value = sourceName;
+					opt.textContent = inputOf( source, 'label' ).value.trim() || sourceName;
+					linkField.appendChild( opt );
+					if ( sourceName === currentLink ) {
+						linkSourceItem = source;
+					}
+				} );
+				linkField.value = linkSourceItem ? currentLink : '';
+				var hints = item.querySelector( '.wbc-link-hints' );
+				var hintList = item.querySelector( '.wbc-link-hint-list' );
+				if ( hints && hintList ) {
+					hintList.innerHTML = '';
+					if ( linkSourceItem ) {
+						optionValuesOf( linkSourceItem ).forEach( function ( value ) {
+							var code = document.createElement( 'code' );
+							code.textContent = value + ' | 選択肢';
+							hintList.appendChild( code );
+						} );
+					}
+					hints.hidden = ! linkSourceItem || ! hintList.children.length;
+				}
 			}
 
 			// Initial-value parameter examples.
@@ -134,7 +193,7 @@
 					none.textContent = type === 'file' ? '（ファイル添付は対象外）' : '（名前を設定すると表示されます）';
 					examples.appendChild( none );
 				} else if ( type === 'select' || type === 'radio' || type === 'checkbox' ) {
-					var opts = optionsOf( item );
+					var opts = optionValuesOf( item );
 					if ( ! opts.length ) {
 						var hint = document.createElement( 'span' );
 						hint.className = 'wbc-detail-text';

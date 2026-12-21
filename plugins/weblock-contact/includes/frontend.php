@@ -41,6 +41,9 @@ function weblock_contact_validate( $fields, $input, $files_input ) {
 		}
 	}
 	$visible = weblock_contact_visibility( $fields, $raw_values );
+	// Linked options are judged against the effective (visible-only)
+	// source values, matching how the form was displayed.
+	$effective = weblock_contact_effective_values( $fields, $raw_values, $visible );
 	foreach ( $fields as $field ) {
 		$name  = $field['name'];
 		$label = $field['label'];
@@ -83,7 +86,8 @@ function weblock_contact_validate( $fields, $input, $files_input ) {
 		}
 		if ( 'checkbox' === $type ) {
 			$raw = isset( $input[ $name ] ) && is_array( $input[ $name ] ) ? array_map( 'sanitize_text_field', wp_unslash( $input[ $name ] ) ) : array();
-			$allowed = weblock_contact_field_options( $field );
+			// Options outside the current linked group are discarded.
+			$allowed = weblock_contact_linked_options( $field, $effective );
 			$raw = array_values( array_intersect( $raw, $allowed ) );
 			if ( ! empty( $field['required'] ) && ! $raw ) {
 				$errors[ $name ] = sprintf( __( '%sを選択してください。', 'weblock-contact' ), $label );
@@ -103,6 +107,14 @@ function weblock_contact_validate( $fields, $input, $files_input ) {
 			$values[ $name ] = $raw;
 			continue;
 		}
+		if ( in_array( $type, array( 'select', 'radio' ), true ) && '' !== $raw
+			&& '' !== weblock_contact_link_field_name( $field )
+			&& ! in_array( $raw, weblock_contact_linked_options( $field, $effective ), true )
+			&& in_array( $raw, weblock_contact_field_options( $field ), true ) ) {
+			// A real option, but from another linked group: discard it.
+			// The required check below then asks for a fresh selection.
+			$raw = '';
+		}
 		if ( ! empty( $field['required'] ) && '' === $raw ) {
 			$errors[ $name ] = sprintf( __( '%sを入力してください。', 'weblock-contact' ), $label );
 			$values[ $name ] = $raw;
@@ -116,7 +128,7 @@ function weblock_contact_validate( $fields, $input, $files_input ) {
 			} elseif ( 'date' === $type && ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $raw ) ) {
 				$errors[ $name ] = sprintf( __( '%sの形式が正しくありません。', 'weblock-contact' ), $label );
 			} elseif ( in_array( $type, array( 'select', 'radio' ), true ) ) {
-				$allowed = weblock_contact_field_options( $field );
+				$allowed = weblock_contact_linked_options( $field, $effective );
 				if ( $allowed && ! in_array( $raw, $allowed, true ) ) {
 					$errors[ $name ] = sprintf( __( '%sを選択してください。', 'weblock-contact' ), $label );
 				}
@@ -475,9 +487,11 @@ function weblock_contact_shortcode( $atts ) {
 			$name     = $field['name'];
 			$value    = $values[ $name ] ?? '';
 			$required = ! empty( $field['required'] ) || 'consent' === $field['type'];
-			$options  = weblock_contact_field_options( $field );
+			$items    = weblock_contact_field_option_items( $field );
+			$link     = weblock_contact_link_field_name( $field );
+			$source_values = weblock_contact_source_values( $field, $values );
 			?>
-			<div class="wbc-field" data-wbc-field="<?php echo esc_attr( $name ); ?>"<?php if ( ! empty( $field['cond_field'] ) && ! empty( $field['cond_value'] ) ) : ?> data-wbc-cond-field="<?php echo esc_attr( $field['cond_field'] ); ?>" data-wbc-cond-value="<?php echo esc_attr( $field['cond_value'] ); ?>"<?php endif; ?><?php echo empty( $visible[ $name ] ) ? ' hidden' : ''; ?>>
+			<div class="wbc-field" data-wbc-field="<?php echo esc_attr( $name ); ?>"<?php if ( ! empty( $field['cond_field'] ) && ! empty( $field['cond_value'] ) ) : ?> data-wbc-cond-field="<?php echo esc_attr( $field['cond_field'] ); ?>" data-wbc-cond-value="<?php echo esc_attr( $field['cond_value'] ); ?>"<?php endif; ?><?php if ( '' !== $link ) : ?> data-wbc-link-field="<?php echo esc_attr( $link ); ?>"<?php endif; ?><?php echo empty( $visible[ $name ] ) ? ' hidden' : ''; ?>>
 				<?php if ( 'consent' !== $field['type'] ) : ?>
 					<label class="wbc-label" for="wbc-<?php echo esc_attr( $form_id . '-' . $name ); ?>">
 						<?php echo esc_html( $field['label'] ); ?>
@@ -491,22 +505,25 @@ function weblock_contact_shortcode( $atts ) {
 					case 'select': ?>
 						<select id="wbc-<?php echo esc_attr( $form_id . '-' . $name ); ?>" name="wbc[<?php echo esc_attr( $name ); ?>]" <?php echo $required ? 'required' : ''; ?>>
 							<option value=""><?php esc_html_e( '選択してください', 'weblock-contact' ); ?></option>
-							<?php foreach ( $options as $opt ) : ?>
-								<option value="<?php echo esc_attr( $opt ); ?>" <?php selected( $value, $opt ); ?>><?php echo esc_html( $opt ); ?></option>
+							<?php foreach ( $items as $item ) : ?>
+								<?php $available = weblock_contact_option_available( $item, $source_values ); ?>
+								<option value="<?php echo esc_attr( $item['value'] ); ?>"<?php if ( null !== $item['cond'] ) : ?> data-wbc-cond="<?php echo esc_attr( $item['cond'] ); ?>"<?php endif; ?><?php echo $available ? '' : ' hidden disabled'; ?> <?php selected( $available && $value === $item['value'] ); ?>><?php echo esc_html( $item['value'] ); ?></option>
 							<?php endforeach; ?>
 						</select>
 						<?php break;
 					case 'radio': ?>
 						<div class="wbc-choices">
-							<?php foreach ( $options as $opt ) : ?>
-								<label><input type="radio" name="wbc[<?php echo esc_attr( $name ); ?>]" value="<?php echo esc_attr( $opt ); ?>" <?php checked( $value, $opt ); ?> <?php echo $required ? 'required' : ''; ?>> <?php echo esc_html( $opt ); ?></label>
+							<?php foreach ( $items as $item ) : ?>
+								<?php $available = weblock_contact_option_available( $item, $source_values ); ?>
+								<label<?php if ( null !== $item['cond'] ) : ?> data-wbc-cond="<?php echo esc_attr( $item['cond'] ); ?>"<?php endif; ?><?php echo $available ? '' : ' hidden'; ?>><input type="radio" name="wbc[<?php echo esc_attr( $name ); ?>]" value="<?php echo esc_attr( $item['value'] ); ?>" <?php checked( $available && $value === $item['value'] ); ?> <?php echo $required ? 'required' : ''; ?><?php echo $available ? '' : ' disabled'; ?>> <?php echo esc_html( $item['value'] ); ?></label>
 							<?php endforeach; ?>
 						</div>
 						<?php break;
 					case 'checkbox': ?>
 						<div class="wbc-choices">
-							<?php foreach ( $options as $opt ) : ?>
-								<label><input type="checkbox" name="wbc[<?php echo esc_attr( $name ); ?>][]" value="<?php echo esc_attr( $opt ); ?>" <?php checked( is_array( $value ) && in_array( $opt, $value, true ) ); ?>> <?php echo esc_html( $opt ); ?></label>
+							<?php foreach ( $items as $item ) : ?>
+								<?php $available = weblock_contact_option_available( $item, $source_values ); ?>
+								<label<?php if ( null !== $item['cond'] ) : ?> data-wbc-cond="<?php echo esc_attr( $item['cond'] ); ?>"<?php endif; ?><?php echo $available ? '' : ' hidden'; ?>><input type="checkbox" name="wbc[<?php echo esc_attr( $name ); ?>][]" value="<?php echo esc_attr( $item['value'] ); ?>" <?php checked( $available && is_array( $value ) && in_array( $item['value'], $value, true ) ); ?><?php echo $available ? '' : ' disabled'; ?>> <?php echo esc_html( $item['value'] ); ?></label>
 							<?php endforeach; ?>
 						</div>
 						<?php break;
