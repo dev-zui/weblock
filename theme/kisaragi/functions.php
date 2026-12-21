@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KISARAGI_VERSION', '1.10.29' );
+define( 'KISARAGI_VERSION', '1.10.31' );
 define( 'KISARAGI_DIR', get_template_directory() );
 define( 'KISARAGI_URI', get_template_directory_uri() );
 
@@ -35,6 +35,8 @@ require_once KISARAGI_DIR . '/inc/maintenance.php';
 require_once KISARAGI_DIR . '/inc/author.php';
 require_once KISARAGI_DIR . '/inc/schema.php';
 require_once KISARAGI_DIR . '/inc/demo.php';
+require_once KISARAGI_DIR . '/inc/weblock-update-checker.php';
+weblock_theme_update_checker_init( 'kisaragi-theme', 'kisaragi', KISARAGI_VERSION );
 
 /* -------------------------------------------------------------------------
  * Child theme support

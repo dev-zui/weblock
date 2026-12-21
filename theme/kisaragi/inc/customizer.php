@@ -653,6 +653,32 @@ function kisaragi_customize_register( $wp_customize ) {
 }
 add_action( 'customize_register', 'kisaragi_customize_register' );
 
+/**
+ * WordPress標準セクションを「WordPress設定」パネルにまとめる（SWELL方式）。
+ * サイト基本設定（title_tagline：サイト名・キャッチフレーズ・ロゴ・アイコン）と
+ * ホームページ設定（static_front_page：最新の投稿／固定ページ、ホームページ・投稿ページ選択）。
+ */
+function kisaragi_customize_wordpress_panel( $wp_customize ) {
+	$wp_customize->add_panel( 'ksg_wordpress_panel', array(
+		'title'       => __( 'WordPress設定', 'kisaragi' ),
+		'description' => __( 'サイト名やホームページの表示など、WordPress標準の設定です。', 'kisaragi' ),
+		'priority'    => 25,
+	) );
+	$basic = $wp_customize->get_section( 'title_tagline' );
+	if ( $basic ) {
+		$basic->panel    = 'ksg_wordpress_panel';
+		$basic->title    = __( 'サイト基本設定', 'kisaragi' );
+		$basic->priority = 10;
+	}
+	$home = $wp_customize->get_section( 'static_front_page' );
+	if ( $home ) {
+		$home->panel    = 'ksg_wordpress_panel';
+		$home->title    = __( 'ホームページ設定', 'kisaragi' );
+		$home->priority = 20;
+	}
+}
+add_action( 'customize_register', 'kisaragi_customize_wordpress_panel', 100 );
+
 /** プリセット選択でカラーピッカーへ反映するJS。 */
 function kisaragi_customizer_controls_js() {
 	wp_enqueue_script( 'kisaragi-customizer', KISARAGI_URI . '/assets/js/customizer.js', array( 'customize-controls' ), KISARAGI_VERSION, true );
