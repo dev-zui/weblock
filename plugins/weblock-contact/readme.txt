@@ -4,7 +4,7 @@ Tags: contact form, form, turnstile, recaptcha, mail
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.5
+Stable tag: 0.0.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,6 +21,8 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 * 管理者宛通知メール（宛先・件名・本文テンプレート、{フィールド名} / {all_fields} 置換、Reply-Toに送信者メール、添付ファイル対応）
 * 送信者への自動返信メール（ON/OFF、件名・本文テンプレート）
 * 送信履歴をDB保存（一覧・詳細・CSVエクスポート・削除）
+* URLパラメータによる初期値指定（?wbc_フィールド名=値。選択項目は選択肢にある値のみ有効、複数は & で連結）
+* 条件分岐表示（指定フィールドが特定の値のときだけ表示。非表示の間は必須チェック・送信対象外）
 * スパム対策: ハニーポット、送信間隔制限、Cloudflare Turnstile、Google reCAPTCHA v2 / v3（キー設定＋フォームごとに有効化、サーバー側検証）
 
 == Installation ==
@@ -31,6 +33,10 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 4. Turnstile / reCAPTCHAを使う場合は「コンタクト → 設定」にキーを登録し、各フォームで有効化します。
 
 == Changelog ==
+
+= 0.0.6 =
+* URLパラメータによる初期値指定と、条件分岐表示を追加。
+* フォーム一覧画面の列幅崩れを修正。
 
 = 0.0.3 =
 * 管理画面をWeBlock共通UIデザイン（黒ヘッダーバー＋白カード）に刷新。
