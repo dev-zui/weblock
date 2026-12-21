@@ -5,24 +5,16 @@
 		return;
 	}
 	var template = document.getElementById( 'wbc-field-template' );
-	var counter = body.querySelectorAll( '.wbc-field-row' ).length;
+	var counter = body.querySelectorAll( '.wbc-field' ).length;
 
-	function rows() {
-		return Array.prototype.slice.call( body.querySelectorAll( '.wbc-field-row' ) );
+	function items() {
+		return Array.prototype.slice.call( body.querySelectorAll( '.wbc-field' ) );
 	}
-	function detailOf( row ) {
-		var next = row.nextElementSibling;
-		return next && next.classList.contains( 'wbc-field-detail' ) ? next : null;
+	function inputOf( item, key ) {
+		return item.querySelector( '[name$="[' + key + ']"]' );
 	}
-	function fieldInput( row, key ) {
-		return row.querySelector( '[name$="[' + key + ']"]' );
-	}
-	function detailInput( row, key ) {
-		var detail = detailOf( row );
-		return detail ? detail.querySelector( '[name$="[' + key + ']"]' ) : null;
-	}
-	function optionsOf( row ) {
-		var textarea = fieldInput( row, 'options' );
+	function optionsOf( item ) {
+		var textarea = inputOf( item, 'options' );
 		if ( ! textarea ) {
 			return [];
 		}
@@ -34,33 +26,64 @@
 	}
 
 	function reindex() {
-		rows().forEach( function ( row, i ) {
-			[ row, detailOf( row ) ].forEach( function ( el ) {
-				if ( ! el ) {
-					return;
-				}
-				el.querySelectorAll( '[name]' ).forEach( function ( input ) {
-					input.name = input.name.replace( /wbc_fields\[[^\]]+\]/, 'wbc_fields[' + i + ']' );
-				} );
+		items().forEach( function ( item, i ) {
+			item.querySelectorAll( '[name]' ).forEach( function ( input ) {
+				input.name = input.name.replace( /wbc_fields\[[^\]]+\]/, 'wbc_fields[' + i + ']' );
 			} );
 		} );
+	}
+
+	function setOpen( item, open ) {
+		item.classList.toggle( 'is-open', open );
+		var panel = item.querySelector( '.wbc-field-panel' );
+		if ( panel ) {
+			panel.hidden = ! open;
+		}
+		var toggle = item.querySelector( '.wbc-field-toggle' );
+		if ( toggle ) {
+			toggle.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+		}
+	}
+
+	// Header summary + type-dependent settings visibility.
+	function refreshItem( item ) {
+		var label = inputOf( item, 'label' ).value.trim();
+		var name = inputOf( item, 'name' ).value.trim();
+		var typeSelect = inputOf( item, 'type' );
+		var type = typeSelect.value;
+
+		item.querySelector( '.wbc-field-head__label' ).textContent = label || '（ラベル未設定）';
+		var nameEl = item.querySelector( '.wbc-field-head__name' );
+		nameEl.textContent = name;
+		nameEl.hidden = ! name;
+		item.querySelector( '.wbc-field-head__type' ).textContent =
+			typeSelect.options[ typeSelect.selectedIndex ].textContent;
+		item.querySelector( '.wbc-field-head__required' ).hidden =
+			! inputOf( item, 'required' ).checked;
+		item.querySelector( '.wbc-field-head__cond' ).hidden =
+			! inputOf( item, 'cond_field' ).value;
+
+		var hasOptions = type === 'select' || type === 'radio' || type === 'checkbox';
+		var hasPlaceholder = type === 'text' || type === 'email' || type === 'tel' || type === 'textarea';
+		item.querySelector( '.wbc-setting--options' ).hidden = ! hasOptions;
+		item.querySelector( '.wbc-setting--placeholder' ).hidden = ! hasPlaceholder;
 	}
 
 	// Refresh display-condition candidates and initial-value parameter
 	// examples from the current builder state.
 	function refreshDetails() {
-		var all = rows();
-		var sources = all.filter( function ( row ) {
-			var type = fieldInput( row, 'type' ).value;
+		var all = items();
+		var sources = all.filter( function ( item ) {
+			var type = inputOf( item, 'type' ).value;
 			return type === 'select' || type === 'radio' || type === 'checkbox';
 		} );
-		all.forEach( function ( row ) {
-			var name = fieldInput( row, 'name' ).value.trim();
-			var type = fieldInput( row, 'type' ).value;
+		all.forEach( function ( item ) {
+			var name = inputOf( item, 'name' ).value.trim();
+			var type = inputOf( item, 'type' ).value;
 
 			// Condition field/value selects.
-			var condField = detailInput( row, 'cond_field' );
-			var condValue = detailInput( row, 'cond_value' );
+			var condField = inputOf( item, 'cond_field' );
+			var condValue = inputOf( item, 'cond_value' );
 			if ( condField && condValue ) {
 				var currentField = condField.value;
 				var currentValue = condValue.value;
@@ -69,28 +92,28 @@
 				always.value = '';
 				always.textContent = '常に表示';
 				condField.appendChild( always );
-				var sourceRow = null;
+				var sourceItem = null;
 				sources.forEach( function ( source ) {
-					var sourceName = fieldInput( source, 'name' ).value.trim();
-					if ( ! sourceName || source === row ) {
+					var sourceName = inputOf( source, 'name' ).value.trim();
+					if ( ! sourceName || source === item ) {
 						return;
 					}
 					var opt = document.createElement( 'option' );
 					opt.value = sourceName;
-					opt.textContent = fieldInput( source, 'label' ).value.trim() || sourceName;
+					opt.textContent = inputOf( source, 'label' ).value.trim() || sourceName;
 					condField.appendChild( opt );
 					if ( sourceName === currentField ) {
-						sourceRow = source;
+						sourceItem = source;
 					}
 				} );
-				condField.value = sourceRow ? currentField : '';
+				condField.value = sourceItem ? currentField : '';
 				condValue.innerHTML = '';
 				var placeholder = document.createElement( 'option' );
 				placeholder.value = '';
 				placeholder.textContent = '（選択してください）';
 				condValue.appendChild( placeholder );
-				if ( sourceRow ) {
-					optionsOf( sourceRow ).forEach( function ( value ) {
+				if ( sourceItem ) {
+					optionsOf( sourceItem ).forEach( function ( value ) {
 						var opt = document.createElement( 'option' );
 						opt.value = value;
 						opt.textContent = value;
@@ -98,12 +121,11 @@
 					} );
 					condValue.value = currentValue;
 				}
-				condValue.disabled = ! sourceRow;
+				condValue.disabled = ! sourceItem;
 			}
 
 			// Initial-value parameter examples.
-			var detail = detailOf( row );
-			var examples = detail ? detail.querySelector( '.wbc-param-examples' ) : null;
+			var examples = item.querySelector( '.wbc-param-examples' );
 			if ( examples ) {
 				examples.innerHTML = '';
 				if ( ! name || type === 'file' ) {
@@ -112,7 +134,7 @@
 					none.textContent = type === 'file' ? '（ファイル添付は対象外）' : '（名前を設定すると表示されます）';
 					examples.appendChild( none );
 				} else if ( type === 'select' || type === 'radio' || type === 'checkbox' ) {
-					var opts = optionsOf( row );
+					var opts = optionsOf( item );
 					if ( ! opts.length ) {
 						var hint = document.createElement( 'span' );
 						hint.className = 'wbc-detail-text';
@@ -134,103 +156,98 @@
 					examples.appendChild( generic );
 				}
 			}
+
+			refreshItem( item );
 		} );
 	}
 
 	document.getElementById( 'wbc-add-field' ).addEventListener( 'click', function () {
 		var html = template.innerHTML.replace( /__INDEX__/g, String( counter++ ) );
-		var tmp = document.createElement( 'tbody' );
+		var tmp = document.createElement( 'div' );
 		tmp.innerHTML = html;
-		while ( tmp.firstElementChild ) {
-			body.appendChild( tmp.firstElementChild );
-		}
+		var item = tmp.firstElementChild;
+		body.appendChild( item );
 		reindex();
 		refreshDetails();
+		setOpen( item, true );
+		inputOf( item, 'label' ).focus();
 	} );
 
+	var expandAll = document.getElementById( 'wbc-expand-all' );
+	if ( expandAll ) {
+		expandAll.addEventListener( 'click', function () {
+			items().forEach( function ( item ) { setOpen( item, true ); } );
+		} );
+	}
+	var collapseAll = document.getElementById( 'wbc-collapse-all' );
+	if ( collapseAll ) {
+		collapseAll.addEventListener( 'click', function () {
+			items().forEach( function ( item ) { setOpen( item, false ); } );
+		} );
+	}
+
 	body.addEventListener( 'click', function ( e ) {
-		var row = e.target.closest( '.wbc-field-row' );
-		if ( ! row ) {
+		var item = e.target.closest( '.wbc-field' );
+		if ( ! item ) {
 			return;
 		}
-		var detail = detailOf( row );
 		if ( e.target.closest( '.wbc-remove-field' ) ) {
-			if ( rows().length > 1 ) {
-				if ( detail ) {
-					detail.remove();
-				}
-				row.remove();
+			if ( items().length > 1 ) {
+				item.remove();
 				reindex();
 				refreshDetails();
 			}
 		} else if ( e.target.closest( '.wbc-move-up' ) ) {
-			var prevDetail = row.previousElementSibling;
-			var prevRow = prevDetail ? prevDetail.previousElementSibling : null;
-			if ( prevRow && prevRow.classList.contains( 'wbc-field-row' ) ) {
-				body.insertBefore( row, prevRow );
-				if ( detail ) {
-					body.insertBefore( detail, prevRow );
-				}
+			var prev = item.previousElementSibling;
+			if ( prev && prev.classList.contains( 'wbc-field' ) ) {
+				body.insertBefore( item, prev );
 				reindex();
 			}
 		} else if ( e.target.closest( '.wbc-move-down' ) ) {
-			var nextRow = detail ? detail.nextElementSibling : row.nextElementSibling;
-			var nextDetail = nextRow ? detailOf( nextRow ) : null;
-			if ( nextRow && nextRow.classList.contains( 'wbc-field-row' ) ) {
-				var after = nextDetail ? nextDetail.nextElementSibling : nextRow.nextElementSibling;
-				body.insertBefore( row, after );
-				if ( detail ) {
-					body.insertBefore( detail, after );
-				}
+			var next = item.nextElementSibling;
+			if ( next && next.classList.contains( 'wbc-field' ) ) {
+				body.insertBefore( next, item );
 				reindex();
 			}
+		} else if ( e.target.closest( '.wbc-field-toggle' ) ) {
+			setOpen( item, ! item.classList.contains( 'is-open' ) );
 		}
 	} );
 
 	body.addEventListener( 'input', refreshDetails );
 	body.addEventListener( 'change', refreshDetails );
 
-	// Drag and drop reordering via the handle (moves the detail row along).
-	var dragRow = null;
+	// Drag and drop reordering via the handle.
+	var dragItem = null;
 	body.addEventListener( 'mousedown', function ( e ) {
 		var handle = e.target.closest( '.wbc-drag' );
 		if ( handle ) {
-			handle.closest( '.wbc-field-row' ).setAttribute( 'draggable', 'true' );
+			handle.closest( '.wbc-field' ).setAttribute( 'draggable', 'true' );
 		}
 	} );
 	body.addEventListener( 'dragstart', function ( e ) {
-		dragRow = e.target.closest( '.wbc-field-row' );
-		if ( dragRow ) {
-			dragRow.classList.add( 'dragging' );
+		dragItem = e.target.closest( '.wbc-field' );
+		if ( dragItem ) {
+			dragItem.classList.add( 'dragging' );
 		}
 	} );
 	body.addEventListener( 'dragend', function () {
-		if ( dragRow ) {
-			dragRow.classList.remove( 'dragging' );
-			dragRow.removeAttribute( 'draggable' );
-			dragRow = null;
+		if ( dragItem ) {
+			dragItem.classList.remove( 'dragging' );
+			dragItem.removeAttribute( 'draggable' );
+			dragItem = null;
 			reindex();
 		}
 	} );
 	body.addEventListener( 'dragover', function ( e ) {
 		e.preventDefault();
-		var target = e.target.closest( '.wbc-field-row, .wbc-field-detail' );
-		if ( ! target || ! dragRow ) {
+		var item = e.target.closest( '.wbc-field' );
+		if ( ! item || ! dragItem || item === dragItem ) {
 			return;
 		}
-		var row = target.classList.contains( 'wbc-field-row' ) ? target : target.previousElementSibling;
-		if ( ! row || row === dragRow ) {
-			return;
-		}
-		var rect = row.getBoundingClientRect();
+		var rect = item.getBoundingClientRect();
 		var after = ( e.clientY - rect.top ) > rect.height / 2;
-		var detail = detailOf( dragRow );
-		var rowDetail = detailOf( row );
-		var before = after ? ( rowDetail ? rowDetail.nextElementSibling : row.nextElementSibling ) : row;
-		body.insertBefore( dragRow, before );
-		if ( detail ) {
-			body.insertBefore( detail, before );
-		}
+		body.insertBefore( dragItem, after ? item.nextElementSibling : item );
 	} );
 
 	refreshDetails();

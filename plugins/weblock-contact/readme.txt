@@ -4,7 +4,7 @@ Tags: contact form, form, turnstile, recaptcha, mail
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.6
+Stable tag: 0.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 4. Turnstile / reCAPTCHAを使う場合は「コンタクト → 設定」にキーを登録し、各フォームで有効化します。
 
 == Changelog ==
+
+= 0.0.7 =
+* フィールドビルダーをアコーディオン形式に刷新（見出し行＋詳細パネル）。
 
 = 0.0.6 =
 * URLパラメータによる初期値指定と、条件分岐表示を追加。
