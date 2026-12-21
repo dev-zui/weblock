@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       キーワード・タクソノミー・カスタムフィールド・期間で絞り込める検索フォームをブロック／ショートコードで設置できます。
  * Update URI:        https://weblock.works
- * Version:           0.0.3
+ * Version:           0.0.4
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_SEARCH_VERSION', '0.0.3' );
+define( 'WEBLOCK_SEARCH_VERSION', '0.0.4' );
 define( 'WEBLOCK_SEARCH_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_SEARCH_URL', plugin_dir_url( __FILE__ ) );
 

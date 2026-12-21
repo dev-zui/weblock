@@ -1,8 +1,8 @@
 <?php
 /**
- * WeBlock Activity Log 自前自動更新チェッカー
+ * WeBlock 自前自動更新チェッカー（共通ファイル）
  *
- * このプラグインに同梱し、初期化関数を呼ぶだけで
+ * 各プラグイン／テーマにこのファイルを同梱し、初期化関数を呼ぶだけで
  * weblock.works の更新サーバー（REST API）から自動更新を受け取れます。
  *
  * プラグイン側の準備:
@@ -10,8 +10,13 @@
  *      （WP 5.8+ の update_plugins_weblock.works フィルター方式に必要）。
  *   2. このファイルを require し、初期化する:
  *        require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
- *        weblock_activity_log_update_checker_init( 'activity-log', __FILE__, WEBLOCK_ACTIVITY_LOG_VERSION, 'WeBlock Activity Log' );
+ *        weblock_activity_log_update_checker_init( 'toc', __FILE__, WEBLOCK_TOC_VERSION, 'WeBlock TOC' );
  *      ※ $plugin_file はプラグイン本体ファイルのフルパス（__FILE__）。
+ *
+ * テーマ側の準備:
+ *        require_once get_template_directory() . '/inc/weblock-update-checker.php';
+ *        weblock_activity_log_theme_update_checker_init( 'kisaragi-theme', 'kisaragi', KISARAGI_VERSION );
+ *      ※ $theme_slug はテーマフォルダ名（get_stylesheet() の値）。
  *
  * 更新情報は12時間 transient キャッシュ。サーバーに接続できない場合は
  * 「更新なし」として扱い、エラーは表示しません。
@@ -23,8 +28,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( ! defined( 'WEBLOCK_ACTIVITY_LOG_UPDATE_API_BASE' ) ) {
-	define( 'WEBLOCK_ACTIVITY_LOG_UPDATE_API_BASE', 'https://weblock.works/wp-json/weblock-updates/v1/' );
+if ( ! defined( 'WEBLOCK_UPDATE_API_BASE' ) ) {
+	define( 'WEBLOCK_UPDATE_API_BASE', 'https://weblock.works/wp-json/weblock-updates/v1/' );
 }
 
 /**
@@ -37,13 +42,15 @@ if ( ! function_exists( 'weblock_activity_log_update_fetch' ) ) {
 function weblock_activity_log_update_fetch( $slug ) {
 	$slug      = sanitize_key( $slug );
 	$transient = 'weblock_activity_log_update_' . $slug;
-	$cached    = get_transient( $transient );
+	// 管理画面の「もう一度確認する」（force-check）ではキャッシュを使わない。
+	$force     = isset( $_GET['force-check'] ) && is_admin(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$cached    = $force ? false : get_transient( $transient );
 	if ( false !== $cached ) {
 		return is_array( $cached ) && ! empty( $cached['version'] ) ? $cached : null;
 	}
 
 	$response = wp_remote_get(
-		WEBLOCK_ACTIVITY_LOG_UPDATE_API_BASE . $slug,
+		WEBLOCK_UPDATE_API_BASE . $slug,
 		array(
 			'timeout' => 5,
 			'headers' => array( 'Accept' => 'application/json' ),
@@ -59,18 +66,26 @@ function weblock_activity_log_update_fetch( $slug ) {
 	}
 
 	// 失敗時も空配列でキャッシュし、毎回リクエストしない。
-	set_transient( $transient, $data ? $data : array(), 12 * HOUR_IN_SECONDS );
+	set_transient( $transient, $data ? $data : array(), 6 * HOUR_IN_SECONDS );
 	return $data;
+}
+}
+
+
+if ( ! function_exists( 'weblock_activity_log_update_icons' ) ) {
+function weblock_activity_log_update_icons( $slug ) {
+	$url = 'https://weblock.works/wp-content/themes/weblock/assets/img/products/' . sanitize_key( $slug ) . '.png';
+	return array( '1x' => $url, '2x' => $url, 'default' => $url );
 }
 }
 
 /**
  * プラグイン用: 自動更新チェックを初期化。
  *
- * @param string $slug        更新サーバーのプロダクトslug（'activity-log'）。
+ * @param string $slug        更新サーバーのプロダクトslug（例: 'toc'）。
  * @param string $plugin_file プラグイン本体ファイルのフルパス（__FILE__）。
  * @param string $version     現在のバージョン。
- * @param string $name        表示名（'WeBlock Activity Log'）。
+ * @param string $name        表示名（例: 'WeBlock TOC'）。
  */
 if ( ! function_exists( 'weblock_activity_log_update_checker_init' ) ) {
 function weblock_activity_log_update_checker_init( $slug, $plugin_file, $version, $name ) {
@@ -97,6 +112,7 @@ function weblock_activity_log_update_checker_init( $slug, $plugin_file, $version
 				'requires'     => $remote['requires'] ?? '',
 				'tested'       => $remote['tested'] ?? '',
 				'requires_php' => $remote['requires_php'] ?? '',
+				'icons'        => weblock_activity_log_update_icons( $slug ),
 			);
 		},
 		10,
@@ -124,6 +140,7 @@ function weblock_activity_log_update_checker_init( $slug, $plugin_file, $version
 			$info->tested        = $remote['tested'] ?? '';
 			$info->requires_php  = $remote['requires_php'] ?? '';
 			$info->download_link = $remote['download_url'];
+			$info->icons         = weblock_activity_log_update_icons( $slug );
 			$info->sections      = array(
 				'changelog' => ! empty( $remote['changelog'] )
 					? wp_kses_post( $remote['changelog'] )
@@ -133,6 +150,54 @@ function weblock_activity_log_update_checker_init( $slug, $plugin_file, $version
 		},
 		10,
 		3
+	);
+}
+}
+
+/**
+ * テーマ用: 自動更新チェックを初期化。
+ *
+ * @param string $slug       更新サーバーのプロダクトslug（例: 'kisaragi-theme'）。
+ * @param string $theme_slug テーマフォルダ名（get_stylesheet() の値）。
+ * @param string $version    現在のバージョン。
+ */
+if ( ! function_exists( 'weblock_activity_log_theme_update_checker_init' ) ) {
+function weblock_activity_log_theme_update_checker_init( $slug, $theme_slug, $version ) {
+	add_filter(
+		'pre_set_site_transient_update_themes',
+		function ( $transient ) use ( $slug, $theme_slug, $version ) {
+			if ( ! is_object( $transient ) ) {
+				return $transient;
+			}
+			$remote = weblock_activity_log_update_fetch( $slug );
+			if ( ! $remote ) {
+				return $transient;
+			}
+			if ( version_compare( $remote['version'], $version, '<=' ) ) {
+				// 最新版でも no_update に入れておくと、テーマ一覧に
+				// 「自動更新を有効化」リンクが表示される（WP公式方式）。
+				if ( ! isset( $transient->no_update ) || ! is_array( $transient->no_update ) ) {
+					$transient->no_update = array();
+				}
+				$transient->no_update[ $theme_slug ] = array(
+					'theme'       => $theme_slug,
+					'new_version' => $version,
+					'url'         => $remote['homepage'] ?? 'https://weblock.works/',
+					'package'     => '',
+				);
+				return $transient;
+			}
+			if ( ! isset( $transient->response ) || ! is_array( $transient->response ) ) {
+				$transient->response = array();
+			}
+			$transient->response[ $theme_slug ] = array(
+				'theme'       => $theme_slug,
+				'new_version' => $remote['version'],
+				'url'         => $remote['homepage'] ?? 'https://weblock.works/',
+				'package'     => $remote['download_url'],
+			);
+			return $transient;
+		}
 	);
 }
 }

@@ -2,7 +2,7 @@
 /**
 * Plugin Name: WeBlock Recruiting
 * Description: ハローワーク求人票に準拠した項目で求人ページを作成し、検索・応募受付・応募管理・JobPosting構造化データまで対応する完全無料プラグイン。
-* Version: 0.0.2
+* Version: 0.0.3
 * Author: WeBlock
 * Author URI: https://weblock.works/
 * Plugin URI: https://weblock.works/products/recruiting/
@@ -14,7 +14,7 @@
 if (! defined( 'ABSPATH')) {
 exit;
 }
-define( 'WEBLOCK_RECRUITING_VERSION', '0.0.2');
+define( 'WEBLOCK_RECRUITING_VERSION', '0.0.3');
 define( 'WEBLOCK_RECRUITING_URL', plugin_dir_url( __FILE__));
 require_once plugin_dir_path( __FILE__). 'includes/weblock-update-checker.php';
 weblock_recruiting_update_checker_init( 'recruiting', __FILE__, WEBLOCK_RECRUITING_VERSION, 'WeBlock Recruiting');

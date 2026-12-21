@@ -42,7 +42,9 @@ if ( ! function_exists( 'weblock_update_fetch' ) ) {
 function weblock_update_fetch( $slug ) {
 	$slug      = sanitize_key( $slug );
 	$transient = 'weblock_update_' . $slug;
-	$cached    = get_transient( $transient );
+	// 管理画面の「もう一度確認する」（force-check）ではキャッシュを使わない。
+	$force     = isset( $_GET['force-check'] ) && is_admin(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$cached    = $force ? false : get_transient( $transient );
 	if ( false !== $cached ) {
 		return is_array( $cached ) && ! empty( $cached['version'] ) ? $cached : null;
 	}
@@ -64,8 +66,16 @@ function weblock_update_fetch( $slug ) {
 	}
 
 	// 失敗時も空配列でキャッシュし、毎回リクエストしない。
-	set_transient( $transient, $data ? $data : array(), 12 * HOUR_IN_SECONDS );
+	set_transient( $transient, $data ? $data : array(), 6 * HOUR_IN_SECONDS );
 	return $data;
+}
+}
+
+
+if ( ! function_exists( 'weblock_update_icons' ) ) {
+function weblock_update_icons( $slug ) {
+	$url = 'https://weblock.works/wp-content/themes/weblock/assets/img/products/' . sanitize_key( $slug ) . '.png';
+	return array( '1x' => $url, '2x' => $url, 'default' => $url );
 }
 }
 
@@ -102,6 +112,7 @@ function weblock_update_checker_init( $slug, $plugin_file, $version, $name ) {
 				'requires'     => $remote['requires'] ?? '',
 				'tested'       => $remote['tested'] ?? '',
 				'requires_php' => $remote['requires_php'] ?? '',
+				'icons'        => weblock_update_icons( $slug ),
 			);
 		},
 		10,
@@ -129,6 +140,7 @@ function weblock_update_checker_init( $slug, $plugin_file, $version, $name ) {
 			$info->tested        = $remote['tested'] ?? '';
 			$info->requires_php  = $remote['requires_php'] ?? '';
 			$info->download_link = $remote['download_url'];
+			$info->icons         = weblock_update_icons( $slug );
 			$info->sections      = array(
 				'changelog' => ! empty( $remote['changelog'] )
 					? wp_kses_post( $remote['changelog'] )
@@ -158,7 +170,21 @@ function weblock_theme_update_checker_init( $slug, $theme_slug, $version ) {
 				return $transient;
 			}
 			$remote = weblock_update_fetch( $slug );
-			if ( ! $remote || version_compare( $remote['version'], $version, '<=' ) ) {
+			if ( ! $remote ) {
+				return $transient;
+			}
+			if ( version_compare( $remote['version'], $version, '<=' ) ) {
+				// 最新版でも no_update に入れておくと、テーマ一覧に
+				// 「自動更新を有効化」リンクが表示される（WP公式方式）。
+				if ( ! isset( $transient->no_update ) || ! is_array( $transient->no_update ) ) {
+					$transient->no_update = array();
+				}
+				$transient->no_update[ $theme_slug ] = array(
+					'theme'       => $theme_slug,
+					'new_version' => $version,
+					'url'         => $remote['homepage'] ?? 'https://weblock.works/',
+					'package'     => '',
+				);
 				return $transient;
 			}
 			if ( ! isset( $transient->response ) || ! is_array( $transient->response ) ) {
