@@ -149,17 +149,31 @@ function weblock_core_control_structure_rule( $post_type, $structure ) {
 
 /**
  * Register rewrite rules for configured structures and taxonomy bases.
- * Taxonomy rules are registered first so post rules take priority
- * (add_rewrite_rule 'top' prepends).
+ *
+ * IMPORTANT: add_rewrite_rule( ..., 'top' ) does NOT prepend. WordPress
+ * appends to extra_rules_top in registration order
+ * (array_merge( $this->extra_rules_top, array( $regex => $query ) )),
+ * so rules are matched in the order they are registered here.
+ *
+ * The taxonomy base rule is greedy (^news/(.+?)/?$ also matches the post
+ * URL news/update/kisaragi-beta/), so it must be registered AFTER the
+ * post rules. The taxonomy feed / pagination rules have specific
+ * suffixes and must come BEFORE the post rules, otherwise e.g.
+ * news/update/page/2/ would match the post rule as
+ * category=update, postname=page, page=2.
+ *
+ * Order: taxonomy feed/page -> post (paged, then single) -> taxonomy base.
  */
 function weblock_core_control_register_rewrite_rules() {
 	$s = weblock_core_control_settings();
 
+	$taxonomy_bases = array();
 	foreach ( array_keys( weblock_core_control_taxonomies() ) as $taxonomy ) {
 		$base = weblock_core_control_taxonomy_base( $taxonomy, $s );
 		if ( null === $base ) {
 			continue;
 		}
+		$taxonomy_bases[ $taxonomy ] = $base;
 		$prefix = '' === $base ? '' : preg_quote( $base, '#' ) . '/';
 		add_rewrite_rule(
 			'^' . $prefix . '(.+?)/feed/(feed|rdf|rss|rss2|atom)/?$',
@@ -167,13 +181,13 @@ function weblock_core_control_register_rewrite_rules() {
 			'top'
 		);
 		add_rewrite_rule(
-			'^' . $prefix . '(.+?)/page/([0-9]+)/?$',
-			'index.php?wbcc_taxonomy=' . $taxonomy . '&wbcc_term_path=$matches[1]&paged=$matches[2]',
+			'^' . $prefix . '(.+?)/feed/?$',
+			'index.php?wbcc_taxonomy=' . $taxonomy . '&wbcc_term_path=$matches[1]&feed=feed',
 			'top'
 		);
 		add_rewrite_rule(
-			'^' . $prefix . '(.+?)/?$',
-			'index.php?wbcc_taxonomy=' . $taxonomy . '&wbcc_term_path=$matches[1]',
+			'^' . $prefix . '(.+?)/page/([0-9]+)/?$',
+			'index.php?wbcc_taxonomy=' . $taxonomy . '&wbcc_term_path=$matches[1]&paged=$matches[2]',
 			'top'
 		);
 	}
@@ -189,8 +203,38 @@ function weblock_core_control_register_rewrite_rules() {
 		add_rewrite_rule( $paged_regex, $query . '&page=$matches[' . ( $matches + 1 ) . ']', 'top' );
 		add_rewrite_rule( $regex, $query, 'top' );
 	}
+
+	// Greedy taxonomy base rule last, so it cannot swallow post URLs
+	// that share the same prefix (e.g. base "news" + structure
+	// "news/%category%/%postname%/").
+	foreach ( $taxonomy_bases as $taxonomy => $base ) {
+		$prefix = '' === $base ? '' : preg_quote( $base, '#' ) . '/';
+		add_rewrite_rule(
+			'^' . $prefix . '(.+?)/?$',
+			'index.php?wbcc_taxonomy=' . $taxonomy . '&wbcc_term_path=$matches[1]',
+			'top'
+		);
+	}
 }
 add_action( 'init', 'weblock_core_control_register_rewrite_rules', 20 );
+
+/**
+ * Force rewrite-rule regeneration once after a plugin update.
+ *
+ * Replacing the plugin files does not fire the activation hook, and the
+ * cached rewrite_rules option keeps the old rule order (0.0.1 registered
+ * the greedy taxonomy rule before the post rules, 404ing post URLs).
+ * Deleting the option makes WordPress regenerate the rules, in the new
+ * order, on this same request's parse_request.
+ */
+function weblock_core_control_maybe_flush_on_version_change() {
+	if ( get_option( 'weblock_core_control_version' ) === WEBLOCK_CORE_CONTROL_VERSION ) {
+		return;
+	}
+	delete_option( 'rewrite_rules' );
+	update_option( 'weblock_core_control_version', WEBLOCK_CORE_CONTROL_VERSION );
+}
+add_action( 'init', 'weblock_core_control_maybe_flush_on_version_change', 5 );
 
 function weblock_core_control_query_vars( $vars ) {
 	$vars[] = 'wbcc_taxonomy';
@@ -234,7 +278,41 @@ function weblock_core_control_request( $query_vars ) {
 				$extra
 			);
 		}
-		// Not a term: fall back to a page with this path.
+		// Not a term: it may be a post URL sharing the taxonomy base
+		// prefix (defence in depth if rule order ever changes again).
+		$base      = weblock_core_control_taxonomy_base( $taxonomy );
+		$full_path = ( null !== $base && '' !== $base ) ? $base . '/' . $path : $path;
+		$s         = weblock_core_control_settings();
+		foreach ( $s['permalink'] as $post_type => $row ) {
+			if ( empty( $row['structure'] ) ) {
+				continue;
+			}
+			$captured = weblock_core_control_match_structure( $full_path, $row['structure'] );
+			if ( ! $captured || empty( $captured['%postname%'] ) ) {
+				continue;
+			}
+			$found = get_posts(
+				array(
+					'post_type'      => $post_type,
+					'name'           => $captured['%postname%'],
+					'post_status'    => array( 'publish', 'private' ),
+					'posts_per_page' => 1,
+					'fields'         => 'ids',
+				)
+			);
+			if ( $found ) {
+				return array_merge(
+					array(
+						'post_type'      => $post_type,
+						'wbcc_post_type' => $post_type,
+						'name'           => $captured['%postname%'],
+						'wbcc_cat'       => $captured['%category%'] ?? '',
+					),
+					$extra
+				);
+			}
+		}
+		// Fall back to a page with this path.
 		return array_merge( array( 'pagename' => $path ), $extra );
 	}
 
@@ -251,7 +329,16 @@ function weblock_core_control_request( $query_vars ) {
 			)
 		);
 		if ( ! $found ) {
-			// Maybe a term archive (empty taxonomy base) or a page.
+			// Maybe a term archive (empty taxonomy base, or a hierarchical
+			// term path sharing the post structure prefix, e.g.
+			// news/parent/child/ with no post named "child") or a page.
+			$row = weblock_core_control_structure( $post_type );
+			if ( $row && ! empty( $row['taxonomy'] ) && get_term_by( 'slug', $slug, $row['taxonomy'] ) ) {
+				return array(
+					$row['taxonomy'] => $slug,
+					'wbcc_taxonomy'  => $row['taxonomy'],
+				);
+			}
 			foreach ( array_keys( weblock_core_control_taxonomies() ) as $taxonomy ) {
 				if ( '' === weblock_core_control_taxonomy_base( $taxonomy ) && get_term_by( 'slug', $slug, $taxonomy ) ) {
 					return array(
