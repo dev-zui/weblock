@@ -62,7 +62,7 @@ do_action( 'kisaragi_before_main' );
  * @param int    $term_id タームID。
  */
 $ksg_archive_title = wp_strip_all_tags( get_the_archive_title() );
-if ( is_category() || is_tag() || is_tax() || is_author() ) {
+if ( is_category() || is_tag() || is_tax() || is_author() || is_date() ) {
 	$ksg_archive_title = preg_replace( '/^[^:：]+[:：]\s*/u', '', $ksg_archive_title );
 }
 echo esc_html( apply_filters( 'kisaragi_archive_title', $ksg_archive_title, $ksg_term_id ) );

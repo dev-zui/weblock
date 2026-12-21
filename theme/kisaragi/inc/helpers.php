@@ -55,6 +55,13 @@ function kisaragi_defaults() {
 		'header_cta_url'    => '',
 		'header_phone'      => '',
 		'header_phone_note' => '',
+		'header_height_pc'  => 72,
+		'header_height_sp'  => 72,
+		'header_logo_width_pc' => 210,
+		'header_logo_width_sp' => 168,
+		'header_hamburger_pc'  => 0,
+		'drawer_width_pc'   => 25,
+		'drawer_width_sp'   => 86,
 		// コーポレート（ヘッダー上部バー／フッター会社情報）
 		'corp_topbar_show'  => 0,
 		'corp_catchphrase'  => '',
@@ -880,6 +887,12 @@ function kisaragi_css_vars() {
 		'--ksg-font-heading'  => kisaragi_font_stack( kisaragi_mod( 'heading_font' ) ),
 		'--ksg-header-bg'     => kisaragi_mod( 'header_bg' ),
 		'--ksg-header-text'   => kisaragi_mod( 'header_text' ),
+		'--ksg-header-height-pc' => max( 40, min( 160, (int) kisaragi_mod( 'header_height_pc' ) ) ) . 'px',
+		'--ksg-header-height-sp' => max( 40, min( 160, (int) kisaragi_mod( 'header_height_sp' ) ) ) . 'px',
+		'--ksg-logo-width-pc' => max( 60, min( 400, (int) kisaragi_mod( 'header_logo_width_pc' ) ) ) . 'px',
+		'--ksg-logo-width-sp' => max( 60, min( 300, (int) kisaragi_mod( 'header_logo_width_sp' ) ) ) . 'px',
+		'--ksg-drawer-width-pc' => max( 15, min( 60, (int) kisaragi_mod( 'drawer_width_pc' ) ) ) . 'vw',
+		'--ksg-drawer-width-sp' => max( 50, min( 100, (int) kisaragi_mod( 'drawer_width_sp' ) ) ) . 'vw',
 		'--ksg-footer-bg'     => kisaragi_mod( 'footer_bg' ),
 		'--ksg-footer-text'   => kisaragi_mod( 'footer_text' ),
 		'--ksg-mobile-fixed-bg'   => kisaragi_mod( 'mobile_fixed_bg' ),
@@ -1189,7 +1202,11 @@ function kisaragi_breadcrumb_items() {
 	} elseif ( is_post_type_archive() ) {
 		$items[] = array( 'name' => post_type_archive_title( '', false ), 'url' => '' );
 	} elseif ( is_archive() ) {
-		$items[] = array( 'name' => wp_strip_all_tags( get_the_archive_title() ), 'url' => '' );
+		$ksg_crumb_title = wp_strip_all_tags( get_the_archive_title() );
+		if ( is_date() ) {
+			$ksg_crumb_title = preg_replace( '/^[^:：]+[:：]\s*/u', '', $ksg_crumb_title );
+		}
+		$items[] = array( 'name' => $ksg_crumb_title, 'url' => '' );
 	} elseif ( is_404() ) {
 		$items[] = array( 'name' => __( 'ページが見つかりません', 'kisaragi' ), 'url' => '' );
 	}
