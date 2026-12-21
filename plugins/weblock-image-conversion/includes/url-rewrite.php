@@ -333,6 +333,7 @@ function weblock_image_conversion_rewrite_content_urls( $pairs, $attachment_id, 
 			$post_id,
 			$backup_key,
 			array(
+				'type'          => 'content',
 				'time'          => time(),
 				'batch'         => $batch,
 				'attachment_id' => (int) $attachment_id,
@@ -391,6 +392,282 @@ function weblock_image_conversion_count_residual_urls( $pairs ) {
 }
 
 /**
+ * Whether a meta key must never be rewritten (plugin's own meta incl.
+ * backups, and core attachment file pointers).
+ *
+ * @param string $meta_key Meta key.
+ * @return bool
+ */
+function weblock_image_conversion_meta_key_excluded( $meta_key ) {
+	if ( 0 === strpos( $meta_key, '_wbic' ) ) {
+		return true;
+	}
+	return in_array(
+		$meta_key,
+		array( '_wp_attached_file', '_wp_attachment_metadata', '_wp_attachment_backup_sizes' ),
+		true
+	);
+}
+
+/**
+ * Replace old URLs inside an arbitrary meta value, recursively.
+ *
+ * Strings go through the same replacement as post content. Arrays and
+ * objects are walked recursively (keys included); numeric-only strings
+ * (attachment IDs) are left alone. A string that is itself serialized
+ * data is unserialized, processed and re-serialized so string lengths
+ * stay valid; broken serialized data is left untouched.
+ *
+ * @param mixed    $value Value to process.
+ * @param array[]  $pairs URL pairs.
+ * @param string[] $hosts Site hosts.
+ * @param int      $count Receives the number of replacements.
+ * @param int      $depth Recursion depth (internal).
+ * @param array    $seen  Object IDs already visited (internal).
+ * @return mixed Processed value.
+ */
+function weblock_image_conversion_replace_urls_in_value( $value, $pairs, $hosts, &$count = 0, $depth = 0, &$seen = array() ) {
+	if ( $depth > 20 ) {
+		return $value;
+	}
+	if ( is_string( $value ) ) {
+		if ( '' === $value || preg_match( '/^\d+$/', trim( $value ) ) ) {
+			return $value; // Attachment IDs etc. follow automatically.
+		}
+		if ( is_serialized( $value ) ) {
+			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- needed to rewrite URLs inside serialized meta safely.
+			$unserialized = @unserialize( trim( $value ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			if ( false === $unserialized && 'b:0;' !== trim( $value ) ) {
+				return $value; // Broken serialized data: do not touch.
+			}
+			$inner_count = 0;
+			$processed   = weblock_image_conversion_replace_urls_in_value( $unserialized, $pairs, $hosts, $inner_count, $depth + 1, $seen );
+			if ( ! $inner_count ) {
+				return $value;
+			}
+			$count += $inner_count;
+			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- re-serializing processed meta value.
+			return serialize( $processed );
+		}
+		$replaced = weblock_image_conversion_replace_urls( $value, $pairs, $hosts, $replacements );
+		$count   += $replacements;
+		return $replaced;
+	}
+	if ( is_array( $value ) ) {
+		$result = array();
+		foreach ( $value as $key => $item ) {
+			$new_key = $key;
+			if ( is_string( $key ) && ! preg_match( '/^\d+$/', $key ) ) {
+				$key_count = 0;
+				$new_key   = weblock_image_conversion_replace_urls_in_value( $key, $pairs, $hosts, $key_count, $depth + 1, $seen );
+				$count    += $key_count;
+			}
+			$result[ $new_key ] = weblock_image_conversion_replace_urls_in_value( $item, $pairs, $hosts, $count, $depth + 1, $seen );
+		}
+		return $result;
+	}
+	if ( is_object( $value ) ) {
+		if ( $value instanceof __PHP_Incomplete_Class ) {
+			return $value;
+		}
+		$object_id = spl_object_id( $value );
+		if ( isset( $seen[ $object_id ] ) ) {
+			return $value; // Circular reference guard.
+		}
+		$seen[ $object_id ] = true;
+		$reflection         = new ReflectionObject( $value );
+		foreach ( $reflection->getProperties() as $property ) {
+			if ( $property->isStatic() ) {
+				continue;
+			}
+			$property->setAccessible( true );
+			if ( method_exists( $property, 'isInitialized' ) && ! $property->isInitialized( $value ) ) {
+				continue;
+			}
+			$property->setValue(
+				$value,
+				weblock_image_conversion_replace_urls_in_value( $property->getValue( $value ), $pairs, $hosts, $count, $depth + 1, $seen )
+			);
+		}
+		// Dynamic properties not declared on the class.
+		foreach ( get_object_vars( $value ) as $name => $item ) {
+			if ( ! $reflection->hasProperty( $name ) ) {
+				$value->$name = weblock_image_conversion_replace_urls_in_value( $item, $pairs, $hosts, $count, $depth + 1, $seen );
+			}
+		}
+		return $value;
+	}
+	return $value;
+}
+
+/**
+ * Process one raw postmeta value (as stored in the DB).
+ *
+ * @param string   $raw   Raw meta_value from the database.
+ * @param array[]  $pairs URL pairs.
+ * @param string[] $hosts Site hosts.
+ * @param int      $count Receives the number of replacements.
+ * @return string New raw value (unchanged when count is 0).
+ */
+function weblock_image_conversion_replace_urls_in_meta_raw( $raw, $pairs, $hosts, &$count = 0 ) {
+	$count = 0;
+	if ( ! is_string( $raw ) || '' === $raw || preg_match( '/^\d+$/', trim( $raw ) ) ) {
+		return $raw;
+	}
+	if ( is_serialized( $raw ) ) {
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- needed to rewrite URLs inside serialized meta safely.
+		$value = @unserialize( trim( $raw ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( false === $value && 'b:0;' !== trim( $raw ) ) {
+			return $raw; // Broken serialized data: do not touch.
+		}
+		$seen      = array();
+		$processed = weblock_image_conversion_replace_urls_in_value( $value, $pairs, $hosts, $count, 0, $seen );
+		if ( ! $count ) {
+			return $raw;
+		}
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- re-serializing processed meta value.
+		return serialize( $processed );
+	}
+	return weblock_image_conversion_replace_urls( $raw, $pairs, $hosts, $count );
+}
+
+/**
+ * Postmeta rows whose value may contain any of the given file names.
+ * Plugin meta / backups and core attachment pointers are excluded.
+ * (usermeta / termmeta / options are intentionally out of scope.)
+ *
+ * @param string[] $needles File names to search.
+ * @return object[] Rows with meta_id, post_id, meta_key, meta_value.
+ */
+function weblock_image_conversion_find_meta_with_urls( $needles ) {
+	global $wpdb;
+	$needles = array_values( array_unique( array_filter( $needles ) ) );
+	if ( ! $needles ) {
+		return array();
+	}
+	$like_clauses = array();
+	$args         = array();
+	foreach ( $needles as $needle ) {
+		$like_clauses[] = 'pm.meta_value LIKE %s';
+		$args[]         = '%' . $wpdb->esc_like( $needle ) . '%';
+	}
+	$sql = "SELECT pm.meta_id, pm.post_id, pm.meta_key, pm.meta_value
+		FROM {$wpdb->postmeta} pm
+		INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+		WHERE p.post_type != 'revision'
+		AND pm.meta_key NOT LIKE %s
+		AND pm.meta_key NOT IN ('_wp_attached_file', '_wp_attachment_metadata', '_wp_attachment_backup_sizes')
+		AND (" . implode( ' OR ', $like_clauses ) . ')';
+	$args = array_merge( array( $wpdb->esc_like( '_wbic' ) . '%' ), $args );
+	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- placeholders built above.
+	return $wpdb->get_results( $wpdb->prepare( $sql, $args ) );
+}
+
+/**
+ * Rewrite old URLs in all postmeta (custom fields). Each changed meta
+ * row is backed up first (_wbic_meta_backup_{timestamp}_{attachment_id}
+ * on the same post) so it can be restored from the settings screen.
+ *
+ * @param array[] $pairs         URL pairs.
+ * @param int     $attachment_id Converted attachment ID (for backup meta).
+ * @param string  $batch         Batch identifier shared by one conversion.
+ * @return array{metas:int,replacements:int,post_ids:int[],meta_ids:int[]}
+ */
+function weblock_image_conversion_rewrite_meta_urls( $pairs, $attachment_id, $batch ) {
+	global $wpdb;
+	$result = array(
+		'metas'        => 0,
+		'replacements' => 0,
+		'post_ids'     => array(),
+		'meta_ids'     => array(),
+	);
+	if ( ! $pairs ) {
+		return $result;
+	}
+	$hosts = weblock_image_conversion_site_hosts();
+	$rows  = weblock_image_conversion_find_meta_with_urls( weblock_image_conversion_pair_needles( $pairs ) );
+
+	foreach ( $rows as $row ) {
+		if ( weblock_image_conversion_meta_key_excluded( $row->meta_key ) ) {
+			continue;
+		}
+		$count   = 0;
+		$updated = weblock_image_conversion_replace_urls_in_meta_raw( $row->meta_value, $pairs, $hosts, $count );
+		if ( ! $count || $updated === $row->meta_value ) {
+			continue;
+		}
+		add_post_meta(
+			(int) $row->post_id,
+			'_wbic_meta_backup_' . time() . '_' . (int) $attachment_id,
+			array(
+				'type'          => 'meta',
+				'time'          => time(),
+				'batch'         => $batch,
+				'attachment_id' => (int) $attachment_id,
+				'replacements'  => $count,
+				'meta_id'       => (int) $row->meta_id,
+				'meta_key'      => $row->meta_key,
+				'old_value'     => $row->meta_value,
+			)
+		);
+		weblock_image_conversion_prune_post_backups( (int) $row->post_id );
+		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- raw value must be stored exactly; cache cleared below.
+			$wpdb->postmeta,
+			array( 'meta_value' => $updated ),
+			array( 'meta_id' => (int) $row->meta_id ),
+			array( '%s' ),
+			array( '%d' )
+		);
+		wp_cache_delete( (int) $row->post_id, 'post_meta' );
+		$result['metas']++;
+		$result['replacements'] += $count;
+		$result['post_ids'][]    = (int) $row->post_id;
+		$result['meta_ids'][]    = (int) $row->meta_id;
+	}
+	$result['post_ids'] = array_values( array_unique( $result['post_ids'] ) );
+	weblock_image_conversion_prune_old_backups();
+	return $result;
+}
+
+/**
+ * Count postmeta rows that still contain old URLs for the pairs (dry run).
+ *
+ * @param array[] $pairs URL pairs.
+ * @return array{metas:int,replacements:int,post_ids:int[],meta_ids:int[],meta_keys:string[]}
+ */
+function weblock_image_conversion_count_residual_meta_urls( $pairs ) {
+	$result = array(
+		'metas'        => 0,
+		'replacements' => 0,
+		'post_ids'     => array(),
+		'meta_ids'     => array(),
+		'meta_keys'    => array(),
+	);
+	if ( ! $pairs ) {
+		return $result;
+	}
+	$hosts = weblock_image_conversion_site_hosts();
+	$rows  = weblock_image_conversion_find_meta_with_urls( weblock_image_conversion_pair_needles( $pairs ) );
+	foreach ( $rows as $row ) {
+		if ( weblock_image_conversion_meta_key_excluded( $row->meta_key ) ) {
+			continue;
+		}
+		$count = 0;
+		weblock_image_conversion_replace_urls_in_meta_raw( $row->meta_value, $pairs, $hosts, $count );
+		if ( $count ) {
+			$result['metas']++;
+			$result['replacements'] += $count;
+			$result['post_ids'][]    = (int) $row->post_id;
+			$result['meta_ids'][]    = (int) $row->meta_id;
+			$result['meta_keys'][]   = $row->meta_key;
+		}
+	}
+	$result['post_ids']  = array_values( array_unique( $result['post_ids'] ) );
+	$result['meta_keys'] = array_values( array_unique( $result['meta_keys'] ) );
+	return $result;
+}
+
+/**
  * Keep only the newest backups for one post.
  *
  * @param int $post_id Post ID.
@@ -400,9 +677,10 @@ function weblock_image_conversion_prune_post_backups( $post_id ) {
 	$rows = $wpdb->get_results(
 		$wpdb->prepare(
 			"SELECT meta_id, meta_key FROM {$wpdb->postmeta}
-			WHERE post_id = %d AND meta_key LIKE %s ORDER BY meta_id DESC",
+			WHERE post_id = %d AND ( meta_key LIKE %s OR meta_key LIKE %s ) ORDER BY meta_id DESC",
 			$post_id,
-			$wpdb->esc_like( '_wbic_url_backup_' ) . '%'
+			$wpdb->esc_like( '_wbic_url_backup_' ) . '%',
+			$wpdb->esc_like( '_wbic_meta_backup_' ) . '%'
 		)
 	);
 	foreach ( array_slice( $rows, WEBLOCK_IMAGE_CONVERSION_BACKUP_MAX_PER_POST ) as $row ) {
@@ -422,12 +700,13 @@ function weblock_image_conversion_prune_old_backups() {
 	$cutoff = time() - WEBLOCK_IMAGE_CONVERSION_BACKUP_MAX_AGE_DAYS * DAY_IN_SECONDS;
 	$rows   = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT meta_id, meta_key FROM {$wpdb->postmeta} WHERE meta_key LIKE %s",
-			$wpdb->esc_like( '_wbic_url_backup_' ) . '%'
+			"SELECT meta_id, meta_key FROM {$wpdb->postmeta} WHERE meta_key LIKE %s OR meta_key LIKE %s",
+			$wpdb->esc_like( '_wbic_url_backup_' ) . '%',
+			$wpdb->esc_like( '_wbic_meta_backup_' ) . '%'
 		)
 	);
 	foreach ( $rows as $row ) {
-		if ( preg_match( '/^_wbic_url_backup_(\d+)_/', $row->meta_key, $m ) && (int) $m[1] < $cutoff ) {
+		if ( preg_match( '/^_wbic_(?:url|meta)_backup_(\d+)_/', $row->meta_key, $m ) && (int) $m[1] < $cutoff ) {
 			delete_metadata_by_mid( 'post', $row->meta_id );
 		}
 	}
@@ -444,15 +723,16 @@ function weblock_image_conversion_recent_backups( $limit = 50 ) {
 	$rows = $wpdb->get_results(
 		$wpdb->prepare(
 			"SELECT meta_id, post_id, meta_value FROM {$wpdb->postmeta}
-			WHERE meta_key LIKE %s ORDER BY meta_id DESC LIMIT %d",
+			WHERE meta_key LIKE %s OR meta_key LIKE %s ORDER BY meta_id DESC LIMIT %d",
 			$wpdb->esc_like( '_wbic_url_backup_' ) . '%',
+			$wpdb->esc_like( '_wbic_meta_backup_' ) . '%',
 			$limit
 		)
 	);
 	$backups = array();
 	foreach ( $rows as $row ) {
 		$value = maybe_unserialize( $row->meta_value );
-		if ( is_array( $value ) && isset( $value['content'] ) ) {
+		if ( is_array( $value ) && ( isset( $value['content'] ) || ( isset( $value['type'] ) && 'meta' === $value['type'] ) ) ) {
 			$backups[] = array(
 				'meta_id' => (int) $row->meta_id,
 				'post_id' => (int) $row->post_id,
@@ -464,30 +744,73 @@ function weblock_image_conversion_recent_backups( $limit = 50 ) {
 }
 
 /**
- * Restore one post from a backup row. The backup is deleted afterwards.
+ * Restore one post (content or one custom field) from a backup row.
+ * The backup is deleted afterwards.
  *
  * @param int $post_id Post ID.
  * @param int $meta_id Backup meta ID.
  * @return bool
  */
 function weblock_image_conversion_restore_backup( $post_id, $meta_id ) {
+	global $wpdb;
 	$meta = get_metadata_by_mid( 'post', $meta_id );
 	if ( ! $meta || (int) $meta->post_id !== (int) $post_id
-		|| 0 !== strpos( $meta->meta_key, '_wbic_url_backup_' ) ) {
+		|| ( 0 !== strpos( $meta->meta_key, '_wbic_url_backup_' )
+			&& 0 !== strpos( $meta->meta_key, '_wbic_meta_backup_' ) ) ) {
 		return false;
 	}
 	$value = maybe_unserialize( $meta->meta_value );
-	if ( ! is_array( $value ) || ! isset( $value['content'] ) || ! get_post( $post_id ) ) {
+	if ( ! is_array( $value ) || ! get_post( $post_id ) ) {
 		return false;
 	}
-	wp_update_post(
-		wp_slash(
-			array(
-				'ID'           => $post_id,
-				'post_content' => $value['content'],
+	if ( isset( $value['type'] ) && 'meta' === $value['type'] ) {
+		if ( ! isset( $value['meta_key'] ) || ! array_key_exists( 'old_value', $value )
+			|| weblock_image_conversion_meta_key_excluded( $value['meta_key'] ) ) {
+			return false;
+		}
+		$target_id = isset( $value['meta_id'] ) ? (int) $value['meta_id'] : 0;
+		$exists    = $target_id && $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- verifying the exact meta row before restoring it.
+			$wpdb->prepare(
+				"SELECT meta_id FROM {$wpdb->postmeta} WHERE meta_id = %d AND post_id = %d AND meta_key = %s",
+				$target_id,
+				$post_id,
+				$value['meta_key']
 			)
-		)
-	);
+		);
+		if ( $exists ) {
+			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- raw value must be restored exactly; cache cleared below.
+				$wpdb->postmeta,
+				array( 'meta_value' => $value['old_value'] ),
+				array( 'meta_id' => $target_id ),
+				array( '%s' ),
+				array( '%d' )
+			);
+		} else {
+			// The field was deleted after the rewrite: recreate it as-was.
+			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- raw value must be restored exactly; cache cleared below.
+				$wpdb->postmeta,
+				array(
+					'post_id'    => $post_id,
+					'meta_key'   => $value['meta_key'],
+					'meta_value' => $value['old_value'],
+				),
+				array( '%d', '%s', '%s' )
+			);
+		}
+		wp_cache_delete( $post_id, 'post_meta' );
+	} else {
+		if ( ! isset( $value['content'] ) ) {
+			return false;
+		}
+		wp_update_post(
+			wp_slash(
+				array(
+					'ID'           => $post_id,
+					'post_content' => $value['content'],
+				)
+			)
+		);
+	}
 	delete_metadata_by_mid( 'post', $meta_id );
 	return true;
 }
@@ -537,7 +860,7 @@ function weblock_image_conversion_render_backups_section() {
 				<?php
 				printf(
 					/* translators: 1: max backups per post, 2: retention days. */
-					esc_html__( '画像変換で本文内の旧URLを書き換えた投稿は、変更前の本文をここに保存しています。「元に戻す」で投稿単位（または同じ変換で書き換えた全投稿）を復元できます。バックアップは1投稿あたり最大%1$d件、%2$d日間保存されます。復元すると、その後の本文編集も上書きされるのでご注意ください。', 'weblock-image-conversion' ),
+					esc_html__( '画像変換で本文・カスタムフィールド内の旧URLを書き換えた場合は、変更前の内容をここに保存しています。「元に戻す」で投稿／フィールド単位（または同じ変換で書き換えた全件）を復元できます。バックアップは1投稿あたり最大%1$d件、%2$d日間保存されます。復元すると、その後の編集も上書きされるのでご注意ください。', 'weblock-image-conversion' ),
 					(int) WEBLOCK_IMAGE_CONVERSION_BACKUP_MAX_PER_POST,
 					(int) WEBLOCK_IMAGE_CONVERSION_BACKUP_MAX_AGE_DAYS
 				);
@@ -552,6 +875,7 @@ function weblock_image_conversion_render_backups_section() {
 					<tr>
 						<th><?php esc_html_e( '書き換え日時', 'weblock-image-conversion' ); ?></th>
 						<th><?php esc_html_e( '投稿', 'weblock-image-conversion' ); ?></th>
+					<th><?php esc_html_e( '対象', 'weblock-image-conversion' ); ?></th>
 						<th><?php esc_html_e( '画像ID', 'weblock-image-conversion' ); ?></th>
 						<th><?php esc_html_e( '置換数', 'weblock-image-conversion' ); ?></th>
 						<th><?php esc_html_e( '操作', 'weblock-image-conversion' ); ?></th>
@@ -584,10 +908,23 @@ function weblock_image_conversion_render_backups_section() {
 								);
 								?>
 							</td>
-							<td><?php echo isset( $backup['attachment_id'] ) ? (int) $backup['attachment_id'] : '-'; ?></td>
+							<td>
+							<?php
+							if ( isset( $backup['type'] ) && 'meta' === $backup['type'] ) {
+								printf(
+									/* translators: %s: meta key. */
+									esc_html__( 'カスタムフィールド: %s', 'weblock-image-conversion' ),
+									esc_html( isset( $backup['meta_key'] ) ? $backup['meta_key'] : '' )
+								);
+							} else {
+								esc_html_e( '本文', 'weblock-image-conversion' );
+							}
+							?>
+						</td>
+						<td><?php echo isset( $backup['attachment_id'] ) ? (int) $backup['attachment_id'] : '-'; ?></td>
 							<td><?php echo isset( $backup['replacements'] ) ? (int) $backup['replacements'] : '-'; ?></td>
 							<td>
-								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wb-ui-inline-form" onsubmit="return confirm('<?php echo esc_js( __( 'この投稿の本文を書き換え前に戻します。よろしいですか？', 'weblock-image-conversion' ) ); ?>');">
+								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wb-ui-inline-form" onsubmit="return confirm('<?php echo esc_js( __( 'この項目を書き換え前に戻します。よろしいですか？', 'weblock-image-conversion' ) ); ?>');">
 									<input type="hidden" name="action" value="wbic_restore_backup">
 									<input type="hidden" name="wbic_post_id" value="<?php echo (int) $row['post_id']; ?>">
 									<input type="hidden" name="wbic_meta_id" value="<?php echo (int) $row['meta_id']; ?>">
@@ -596,7 +933,7 @@ function weblock_image_conversion_render_backups_section() {
 								</form>
 								<?php if ( '' !== $batch && $batch_counts[ $batch ] > 1 && empty( $batch_shown[ $batch ] ) ) : ?>
 									<?php $batch_shown[ $batch ] = true; ?>
-									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wb-ui-inline-form" onsubmit="return confirm('<?php echo esc_js( __( '同じ変換で書き換えた全投稿を元に戻します。よろしいですか？', 'weblock-image-conversion' ) ); ?>');">
+									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wb-ui-inline-form" onsubmit="return confirm('<?php echo esc_js( __( '同じ変換で書き換えた全件を元に戻します。よろしいですか？', 'weblock-image-conversion' ) ); ?>');">
 										<input type="hidden" name="action" value="wbic_restore_backup">
 										<input type="hidden" name="wbic_batch" value="<?php echo esc_attr( $batch ); ?>">
 										<?php wp_nonce_field( 'wbic_restore_batch' ); ?>

@@ -6,7 +6,7 @@
  * sizes) stays on the server after conversion. This screen lists those
  * leftovers and deletes them only when it is provably safe:
  *  - the converted file exists,
- *  - no old URL remains in any post content,
+ *  - no old URL remains in any post content or postmeta (custom fields),
  *  - no other attachment points at the original file,
  *  - the file is inside the uploads directory and is not the current file.
  * Anything that fails a check is listed with the reason and cannot be
@@ -154,7 +154,7 @@ function weblock_image_conversion_stored_url_pairs( $attachment_id, $converted, 
  *
  * @param int $attachment_id Attachment ID.
  * @return array|null Null when there is nothing to clean up. Otherwise
- *                    array{deletable,reasons,files,bytes,pairs,residual,inferred}
+ *                    array{deletable,reasons,files,bytes,pairs,residual,residual_meta,inferred}
  *                    where files is a list of array{relative,path,bytes}.
  */
 function weblock_image_conversion_cleanup_check( $attachment_id ) {
@@ -246,9 +246,19 @@ function weblock_image_conversion_cleanup_check( $attachment_id ) {
 	if ( $residual['posts'] > 0 ) {
 		$reasons[] = sprintf(
 			/* translators: 1: number of posts, 2: post IDs. */
-			__( '本文に旧URLが残っています（%1$d投稿: %2$s）。先に本文URLを書き換えてください。', 'weblock-image-conversion' ),
+			__( '本文に旧URLが残っています（%1$d投稿: %2$s）。先に旧URLを書き換えてください。', 'weblock-image-conversion' ),
 			(int) $residual['posts'],
 			implode( ', ', array_map( 'intval', array_slice( $residual['post_ids'], 0, 10 ) ) )
+		);
+	}
+	// 5. No old URL may remain in postmeta (custom fields).
+	$residual_meta = weblock_image_conversion_count_residual_meta_urls( $pairs );
+	if ( $residual_meta['metas'] > 0 ) {
+		$reasons[] = sprintf(
+			/* translators: 1: number of fields, 2: meta keys. */
+			__( 'カスタムフィールドに旧URLが残っています（%1$dフィールド: %2$s）。先に旧URLを書き換えてください。', 'weblock-image-conversion' ),
+			(int) $residual_meta['metas'],
+			implode( ', ', array_slice( $residual_meta['meta_keys'], 0, 10 ) )
 		);
 	}
 
@@ -259,6 +269,7 @@ function weblock_image_conversion_cleanup_check( $attachment_id ) {
 		'bytes'     => $bytes,
 		'pairs'     => $pairs,
 		'residual'  => $residual,
+		'residual_meta' => $residual_meta,
 		'inferred'  => $originals['inferred'],
 	);
 }
@@ -451,7 +462,7 @@ function weblock_image_conversion_ajax_delete_originals() {
 add_action( 'wp_ajax_wbic_delete_originals', 'weblock_image_conversion_ajax_delete_originals' );
 
 /**
- * AJAX: rewrite leftover old URLs in post content for one converted
+ * AJAX: rewrite leftover old URLs in post content and postmeta for one converted
  * attachment (e.g. converted while rewriting was off), so its originals
  * become deletable.
  */
@@ -467,19 +478,23 @@ function weblock_image_conversion_ajax_rewrite_now() {
 	}
 	$originals = weblock_image_conversion_original_files( $id, $converted );
 	$pairs     = weblock_image_conversion_stored_url_pairs( $id, $converted, $originals );
-	$batch     = 'wbic-' . $id . '-' . time();
-	$result    = weblock_image_conversion_rewrite_content_urls( $pairs, $id, $batch );
-	$converted['url_map']      = $pairs;
-	$converted['url_rewrites'] = $result;
+	$batch       = 'wbic-' . $id . '-' . time();
+	$result      = weblock_image_conversion_rewrite_content_urls( $pairs, $id, $batch );
+	$meta_result = weblock_image_conversion_rewrite_meta_urls( $pairs, $id, $batch );
+	$converted['url_map']       = $pairs;
+	$converted['url_rewrites']  = $result;
+	$converted['meta_rewrites'] = $meta_result;
 	update_post_meta( $id, '_wbic_converted', $converted );
 	wp_send_json_success(
 		array(
 			'message' => sprintf(
-				/* translators: 1: attachment ID, 2: replacements, 3: posts. */
-				__( '#%1$d: 本文URLを%2$d件（%3$d投稿）書き換えました。', 'weblock-image-conversion' ),
+				/* translators: 1: attachment ID, 2: content replacements, 3: posts, 4: meta replacements, 5: fields. */
+				__( '#%1$d: 本文URLを%2$d件（%3$d投稿）、カスタムフィールドURLを%4$d件（%5$dフィールド）書き換えました。', 'weblock-image-conversion' ),
 				$id,
 				(int) $result['replacements'],
-				(int) $result['posts']
+				(int) $result['posts'],
+				(int) $meta_result['replacements'],
+				(int) $meta_result['metas']
 			),
 		)
 	);
@@ -508,7 +523,7 @@ function weblock_image_conversion_render_cleanup_section() {
 	<div class="wb-ui-card">
 		<div class="wb-ui-card__head">
 			<h2 class="wb-ui-card__title"><?php esc_html_e( '変換前の画像を削除', 'weblock-image-conversion' ); ?></h2>
-			<p class="wb-ui-card__desc"><?php esc_html_e( '変換後もサーバーに残っている元ファイル（旧サムネイル含む）を、安全確認をしてから削除します。変換後ファイルが存在し、本文内に旧URLが残っていない画像だけが削除対象です。条件を満たさないものは理由を表示して削除しません。本文以外（カスタムフィールド、テーマ設定、外部サイトなど）から旧URLを参照している場合は、その参照が切れるのでご注意ください。', 'weblock-image-conversion' ); ?></p>
+			<p class="wb-ui-card__desc"><?php esc_html_e( '変換後もサーバーに残っている元ファイル（旧サムネイル含む）を、安全確認をしてから削除します。変換後ファイルが存在し、本文内・カスタムフィールド（postmeta）内に旧URLが残っていない画像だけが削除対象です。条件を満たさないものは理由を表示して削除しません。ユーザー・タームのメタやオプション（テーマ設定など）、外部サイトから旧URLを参照している場合は、その参照が切れるのでご注意ください。', 'weblock-image-conversion' ); ?></p>
 		</div>
 		<p>
 			<?php
@@ -579,7 +594,7 @@ function weblock_image_conversion_render_cleanup_section() {
 							<td>
 								<?php if ( $check['deletable'] ) : ?>
 									<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--sm wbic-delete-one" data-id="<?php echo (int) $attachment_id; ?>"><?php esc_html_e( '削除', 'weblock-image-conversion' ); ?></button>
-								<?php elseif ( $check['residual']['posts'] > 0 ) : ?>
+								<?php elseif ( $check['residual']['posts'] > 0 || $check['residual_meta']['metas'] > 0 ) : ?>
 									<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--sm wbic-rewrite-now" data-id="<?php echo (int) $attachment_id; ?>"><?php esc_html_e( '本文URLを書き換える', 'weblock-image-conversion' ); ?></button>
 								<?php endif; ?>
 							</td>
