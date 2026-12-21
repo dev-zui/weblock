@@ -530,6 +530,18 @@ function weblock_backup_migration_job_mark_error( $state, $message ) {
 	if ( 'error' !== ( $state['phase'] ?? '' ) ) {
 		$state['phase_before_error'] = $state['phase'] ?? '';
 	}
+	// DB上書きが始まった後のエラー・強制終了・期限切れでは、再開されなくても
+	// 復元先管理者がログインできるよう、この時点で保持管理者を復活させる。
+	if ( 'restore' === ( $state['kind'] ?? '' )
+		&& in_array( $state['phase_before_error'] ?? '', array( 'db', 'url', 'finalize' ), true )
+		&& ! empty( $state['keep_admin'] )
+		&& function_exists( 'weblock_backup_migration_restore_apply_kept_admin' ) ) {
+		try {
+			weblock_backup_migration_restore_apply_kept_admin( $state );
+		} catch ( Throwable $e ) { // phpcs:ignore
+			weblock_backup_migration_log_error( 'restore:keep_admin', $e->getMessage() );
+		}
+	}
 	$state['phase']         = 'error';
 	$state['error_message'] = (string) $message;
 	$state['error_at']      = time();
@@ -1170,6 +1182,236 @@ function weblock_backup_migration_replace_url_value( $data, $from, $to, &$count 
 	$pairs = weblock_backup_migration_build_url_pairs( array( $from => $to ) );
 	$seen  = array();
 	return weblock_backup_migration_replace_url_pairs_value( $data, $pairs, $count, 0, $seen );
+}
+
+/**
+ * 壊れたプレースホルダエスケープ（{sha256}）のパターン。
+ *
+ * 旧バージョンはバックアップ作成時に $wpdb->_real_escape() を使っており、
+ * % がすべて {64桁ハッシュ} に置換されたままダンプに書かれていた。
+ * 復元しても戻らないため、既存データの修復にこのパターンを使う。
+ *
+ * @return string 正規表現。
+ */
+function weblock_backup_migration_placeholder_pattern() {
+	return '/\{[0-9a-f]{64}\}/';
+}
+
+/**
+ * 文字列内の壊れたプレースホルダエスケープを % に戻す。
+ *
+ * @param string   $value 文字列。
+ * @param int|null $count 置換件数（参照渡し、加算される）。
+ * @return string
+ */
+function weblock_backup_migration_repair_placeholder_in_string( $value, &$count = null ) {
+	$replaced = 0;
+	$value    = preg_replace( weblock_backup_migration_placeholder_pattern(), '%', (string) $value, -1, $replaced );
+	if ( null !== $count ) {
+		$count += $replaced;
+	}
+	return (string) $value;
+}
+
+/**
+ * シリアライズを壊さずに値内の壊れたプレースホルダエスケープを % に戻す。
+ *
+ * @param mixed    $data  値。
+ * @param int|null $count 置換件数（参照渡し、加算される）。
+ * @param int      $depth 再帰の深さ。
+ * @param array    $seen  処理済みオブジェクトID。
+ * @return mixed
+ */
+function weblock_backup_migration_repair_placeholder_value( $data, &$count = null, $depth = 0, &$seen = array() ) {
+	if ( $depth > 64 ) {
+		return $data;
+	}
+	if ( is_string( $data ) ) {
+		if ( ! preg_match( weblock_backup_migration_placeholder_pattern(), $data ) ) {
+			return $data;
+		}
+		if ( weblock_backup_migration_looks_serialized( $data ) ) {
+			$unserialized = @unserialize( trim( $data ) ); // phpcs:ignore
+			if ( false === $unserialized && 'b:0;' !== trim( $data ) ) {
+				// 壊れたシリアライズは、パターンを戻すと元の文字列長に
+				// 戻る場合がある（ダンプ時に % が66文字化したため）。
+				// 戻した結果が正しく読める場合だけ採用する。
+				$repaired_count = 0;
+				$repaired       = weblock_backup_migration_repair_placeholder_in_string( $data, $repaired_count );
+				$check          = @unserialize( trim( $repaired ) ); // phpcs:ignore
+				if ( false === $check && 'b:0;' !== trim( $repaired ) ) {
+					return $data;
+				}
+				if ( null !== $count ) {
+					$count += $repaired_count;
+				}
+				return $repaired;
+			}
+			return serialize( weblock_backup_migration_repair_placeholder_value( $unserialized, $count, $depth + 1, $seen ) ); // phpcs:ignore
+		}
+		return weblock_backup_migration_repair_placeholder_in_string( $data, $count );
+	}
+	if ( is_array( $data ) ) {
+		$out = array();
+		foreach ( $data as $key => $value ) {
+			$new_key         = is_string( $key ) ? weblock_backup_migration_repair_placeholder_in_string( $key, $count ) : $key;
+			$out[ $new_key ] = weblock_backup_migration_repair_placeholder_value( $value, $count, $depth + 1, $seen );
+		}
+		return $out;
+	}
+	if ( is_object( $data ) ) {
+		if ( $data instanceof UnitEnum ) {
+			return $data;
+		}
+		$id = spl_object_id( $data );
+		if ( isset( $seen[ $id ] ) ) {
+			return $data;
+		}
+		$seen[ $id ] = true;
+		if ( $data instanceof __PHP_Incomplete_Class ) {
+			$props      = (array) $data;
+			$class_name = $props['__PHP_Incomplete_Class_Name'] ?? '__PHP_Incomplete_Class';
+			unset( $props['__PHP_Incomplete_Class_Name'] );
+			$body = '';
+			foreach ( $props as $key => $value ) {
+				$body .= serialize( (string) $key ); // phpcs:ignore
+				$body .= serialize( weblock_backup_migration_repair_placeholder_value( $value, $count, $depth + 1, $seen ) ); // phpcs:ignore
+			}
+			$rebuilt = @unserialize( 'O:' . strlen( $class_name ) . ':"' . $class_name . '":' . count( $props ) . ':{' . $body . '}' ); // phpcs:ignore
+			return false === $rebuilt ? $data : $rebuilt;
+		}
+		if ( $data instanceof ArrayObject || $data instanceof ArrayIterator ) {
+			$data->exchangeArray( weblock_backup_migration_repair_placeholder_value( $data->getArrayCopy(), $count, $depth + 1, $seen ) );
+		}
+		$reflection = new ReflectionObject( $data );
+		foreach ( $reflection->getProperties() as $prop ) {
+			if ( $prop->isStatic() ) {
+				continue;
+			}
+			$prop->setAccessible( true );
+			if ( method_exists( $prop, 'isInitialized' ) && ! $prop->isInitialized( $data ) ) {
+				continue;
+			}
+			$value = $prop->getValue( $data );
+			$new   = weblock_backup_migration_repair_placeholder_value( $value, $count, $depth + 1, $seen );
+			if ( $new !== $value && ! ( method_exists( $prop, 'isReadOnly' ) && $prop->isReadOnly() ) ) {
+				$prop->setValue( $data, $new );
+			}
+		}
+		foreach ( get_object_vars( $data ) as $key => $value ) {
+			if ( ! $reflection->hasProperty( $key ) ) {
+				$data->$key = weblock_backup_migration_repair_placeholder_value( $value, $count, $depth + 1, $seen );
+			}
+		}
+		return $data;
+	}
+	return $data;
+}
+
+/**
+ * DB内の壊れたプレースホルダエスケープ（{sha256}）を % に一括修復する。
+ *
+ * 対象は現在のテーブル接頭辞のベーステーブル、テキスト系カラム。
+ * 主キーとキー系カラム（option_name / meta_key）は触らない。
+ * シリアライズデータは文字列長を壊さずに処理する。
+ *
+ * @param string[]|null $tables 対象テーブル名。null なら接頭辞配下すべて。
+ * @return array{rows:int,replacements:int,tables:int}
+ */
+function weblock_backup_migration_repair_placeholder_escapes( $tables = null ) {
+	global $wpdb;
+	$result = array(
+		'rows'         => 0,
+		'replacements' => 0,
+		'tables'       => 0,
+	);
+	$existing = array();
+	foreach ( (array) $wpdb->get_results( "SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'", ARRAY_N ) as $row ) { // phpcs:ignore
+		$existing[ $row[0] ] = true;
+	}
+	if ( null === $tables ) {
+		$tables = array();
+		foreach ( array_keys( $existing ) as $name ) {
+			if ( 0 === strpos( $name, $wpdb->prefix ) ) {
+				$tables[] = $name;
+			}
+		}
+	}
+	foreach ( (array) $tables as $table ) {
+		if ( ! isset( $existing[ $table ] ) ) {
+			continue;
+		}
+		$columns = $wpdb->get_results( "SHOW COLUMNS FROM `{$table}`" ); // phpcs:ignore
+		$pks     = array();
+		$texts   = array();
+		foreach ( (array) $columns as $col ) {
+			if ( 'PRI' === $col->Key ) {
+				$pks[] = $col->Field;
+			}
+		}
+		foreach ( (array) $columns as $col ) {
+			if ( in_array( $col->Field, $pks, true ) || in_array( $col->Field, array( 'option_name', 'meta_key' ), true ) ) {
+				continue;
+			}
+			if ( preg_match( '/char|text|json|enum|set/i', $col->Type ) ) {
+				$texts[] = $col->Field;
+			}
+		}
+		if ( ! $texts ) {
+			continue;
+		}
+		$result['tables']++;
+		$select_cols = array_values( array_unique( array_merge( $pks, $texts ) ) );
+		$order_cols  = $pks ? $pks : $select_cols;
+		$offset      = 0;
+		$limit       = 200;
+		while ( true ) {
+			$rows = $wpdb->get_results( // phpcs:ignore
+				$wpdb->prepare(
+					'SELECT `' . implode( '`, `', $select_cols ) . "` FROM `{$table}` ORDER BY `" . implode( '`, `', $order_cols ) . "` LIMIT %d OFFSET %d", // phpcs:ignore
+					$limit,
+					$offset
+				),
+				ARRAY_A
+			);
+			if ( ! $rows ) {
+				break;
+			}
+			foreach ( $rows as $row ) {
+				$updates = array();
+				$count   = 0;
+				foreach ( $texts as $col ) {
+					$value = $row[ $col ] ?? null;
+					if ( is_string( $value ) && preg_match( weblock_backup_migration_placeholder_pattern(), $value ) ) {
+						$seen      = array();
+						$new_value = weblock_backup_migration_repair_placeholder_value( $value, $count, 0, $seen );
+						if ( $new_value !== $value ) {
+							$updates[ $col ] = $new_value;
+						}
+					}
+				}
+				if ( $updates ) {
+					$where_cols = $pks ? $pks : $select_cols;
+					$where      = array();
+					foreach ( $where_cols as $col ) {
+						$where[ $col ] = $row[ $col ];
+					}
+					if ( false !== $wpdb->update( $table, $updates, $where ) ) { // phpcs:ignore
+						$result['replacements'] += $count;
+						$result['rows']++;
+					}
+				}
+			}
+			$offset += count( $rows );
+			if ( count( $rows ) < $limit ) {
+				break;
+			}
+		}
+	}
+	if ( $result['replacements'] > 0 ) {
+		wp_cache_flush();
+	}
+	return $result;
 }
 
 /**

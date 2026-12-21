@@ -239,7 +239,7 @@ function weblock_backup_migration_render_restore_confirm() {
 			<span id="wbm-keep-admin-label"><?php esc_html_e( '現在の管理者アカウントを保持する（推奨）', 'weblock-backup-migration' ); ?></span>
 		</label>
 		<p class="wbm-muted wbm-target-desc">
-			<?php esc_html_e( '有効にすると、現在ログイン中の管理者は復元後も同じユーザー名・パスワードでログインできます。無効にすると、復元後は移行元サイトのユーザーでしかログインできません。', 'weblock-backup-migration' ); ?>
+			<?php esc_html_e( '有効にすると、このサイトの管理者全員が復元後も同じユーザー名・パスワードでログインできます。無効にすると、復元後は移行元サイトのユーザーでしかログインできません。', 'weblock-backup-migration' ); ?>
 		</p>
 		<label class="wbm-confirm__check">
 			<input type="checkbox" id="wbm-confirm-check">
@@ -497,6 +497,19 @@ function weblock_backup_migration_render_settings_tab() {
 			</div>
 		</div>
 	</form>
+
+	<div class="wb-ui-card">
+		<div class="wb-ui-card__head">
+			<h2 class="wb-ui-card__title"><?php esc_html_e( '壊れた % 表記の修復', 'weblock-backup-migration' ); ?></h2>
+			<p class="wb-ui-card__desc">
+				<?php esc_html_e( '旧バージョンのバックアップを復元したサイトでは、CSSの「100%」などの % が {ハッシュ文字列} に置き換わっている場合があります。このボタンでデータベース全体を走査し、% に戻します（シリアライズデータ対応）。実行前にバックアップを作成してください。', 'weblock-backup-migration' ); ?>
+			</p>
+		</div>
+		<div class="wb-ui-actions">
+			<button type="button" class="wb-ui-btn wb-ui-btn--primary" id="wbm-repair-placeholder"><?php esc_html_e( '% 表記を修復する', 'weblock-backup-migration' ); ?></button>
+		</div>
+		<p class="wbm-muted" id="wbm-repair-placeholder-result" hidden></p>
+	</div>
 	<?php
 }
 
@@ -917,6 +930,26 @@ function weblock_backup_migration_ajax_job_resume() {
 	if ( 'error' === ( $state['phase'] ?? '' ) ) {
 		$state['phase'] = $state['phase_before_error'] ?? 'extract';
 	}
+	// 旧バージョンで開始した復元ジョブには管理者スナップショットが無い。
+	// 復元前バックアップから復元先管理者を取り出して保持を効かせる。
+	// （DB未上書きの段階なら現在の管理者をそのまま控える。）
+	if ( 'restore' === ( $state['kind'] ?? '' ) && empty( $state['keep_admin'] )
+		&& ! isset( $state['keep_admin_requested'] ) ) {
+		$recovered = null;
+		if ( ! empty( $state['prebackup_file'] ) ) {
+			$prebackup_path = weblock_backup_migration_find_backup_file( $state['prebackup_file'] );
+			if ( $prebackup_path ) {
+				$recovered = weblock_backup_migration_snapshot_admins_from_backup( $prebackup_path );
+			}
+		}
+		if ( ! $recovered && in_array( $state['phase'], array( 'prebackup', 'extract', 'files' ), true ) ) {
+			$recovered = weblock_backup_migration_snapshot_current_admin();
+		}
+		if ( $recovered ) {
+			$state['keep_admin']           = $recovered;
+			$state['keep_admin_requested'] = true;
+		}
+	}
 	unset( $state['error_message'], $state['error_at'], $state['phase_before_error'] );
 	// 継続トークンは再発行する（再ログイン後でも安全に継続できるように）。
 	$job_token = '';
@@ -947,9 +980,33 @@ function weblock_backup_migration_ajax_job_discard() {
 	$job_id = isset( $_POST['job_id'] ) ? sanitize_key( wp_unslash( $_POST['job_id'] ) ) : '';
 	$state  = weblock_backup_migration_job_get( $job_id );
 	if ( is_array( $state ) ) {
+		// DB上書き後に破棄する場合も、復元先管理者は復活させてから消す。
+		if ( 'restore' === ( $state['kind'] ?? '' ) && ! empty( $state['keep_admin'] ) ) {
+			$phase = $state['phase_before_error'] ?? $state['phase'] ?? '';
+			if ( in_array( $phase, array( 'db', 'url', 'finalize' ), true ) ) {
+				weblock_backup_migration_restore_apply_kept_admin( $state );
+			}
+		}
 		weblock_backup_migration_job_cleanup_state( $state );
 	}
 	weblock_backup_migration_job_delete( $job_id );
 	wp_send_json_success();
 }
 add_action( 'wp_ajax_weblock_backup_migration_job_discard', 'weblock_backup_migration_ajax_job_discard' );
+
+/**
+ * AJAX: 壊れた % 表記（{sha256}）をDB全体で一括修復する。
+ *
+ * 旧バージョンのバックアップを復元したサイト向け。復元し直さなくても
+ * CSSの 100% 等を元に戻せる。
+ */
+function weblock_backup_migration_ajax_repair_placeholder() {
+	weblock_backup_migration_ajax_guard();
+	$result = weblock_backup_migration_repair_placeholder_escapes();
+	weblock_backup_migration_log_error(
+		'repair_placeholder',
+		sprintf( 'rows=%d replacements=%d tables=%d', $result['rows'], $result['replacements'], $result['tables'] )
+	);
+	wp_send_json_success( $result );
+}
+add_action( 'wp_ajax_weblock_backup_migration_repair_placeholder', 'weblock_backup_migration_ajax_repair_placeholder' );

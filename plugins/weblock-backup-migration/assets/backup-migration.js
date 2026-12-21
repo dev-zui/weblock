@@ -216,7 +216,8 @@
 		if (typeof result.url_replacements !== 'undefined') { html += '<p>URL置換: ' + escapeHtml(result.url_replacements) + ' 件</p>'; }
 		if (result.prebackup_file) { html += '<p>復元前のバックアップ: ' + escapeHtml(result.prebackup_file) + '</p>'; }
 		if (result.kept_admin && result.kept_admin.login) {
-			html += '<p>現在の管理者アカウント（' + escapeHtml(result.kept_admin.login) + '）を保持しました。同じユーザー名・パスワードでログインできます。</p>';
+			var keptLogins = (result.kept_admin.admins && result.kept_admin.admins.length) ? result.kept_admin.admins.join('、') : result.kept_admin.login;
+			html += '<p>現在の管理者アカウント（' + escapeHtml(keptLogins) + '）を保持しました。同じユーザー名・パスワードでログインできます。</p>';
 		}
 		if (result.theme_warning) { html += '<p>' + escapeHtml(result.theme_warning) + '</p>'; }
 		if (result.errors && result.errors.length) {
@@ -403,11 +404,13 @@
 					if (typeof result.url_replacements !== 'undefined') {
 						html += '<p>URL置換: ' + escapeHtml(result.url_replacements) + ' 件</p>';
 					}
+					if (result.placeholder_repairs) { html += '<p>壊れた % 表記を ' + escapeHtml(result.placeholder_repairs) + ' 件修復しました。</p>'; }
 					if (result.prebackup_file) {
 						html += '<p>復元前のバックアップ: ' + escapeHtml(result.prebackup_file) + '</p>';
 					}
 					if (result.kept_admin && result.kept_admin.login) {
-						html += '<p>現在の管理者アカウント（' + escapeHtml(result.kept_admin.login) + '）を保持しました。同じユーザー名・パスワードでログインできます。</p>';
+						var keptLogins = (result.kept_admin.admins && result.kept_admin.admins.length) ? result.kept_admin.admins.join('、') : result.kept_admin.login;
+			html += '<p>現在の管理者アカウント（' + escapeHtml(keptLogins) + '）を保持しました。同じユーザー名・パスワードでログインできます。</p>';
 					}
 					if (result.theme_warning) {
 						html += '<p>' + escapeHtml(result.theme_warning) + '</p>';
@@ -445,6 +448,27 @@
 				if (interrupted) { interrupted.remove(); }
 				showResult('<h2 class="wb-ui-card__title">中断ジョブを破棄しました。</h2>');
 			}).catch(showError);
+		});
+	}
+
+	var repairBtn = $('wbm-repair-placeholder');
+	if (repairBtn) {
+		repairBtn.addEventListener('click', function () {
+			if (!window.confirm('データベース全体を走査して、壊れた % 表記（{ハッシュ文字列}）を % に戻します。実行前にバックアップを作成しましたか？')) { return; }
+			repairBtn.disabled = true;
+			var resultBox = $('wbm-repair-placeholder-result');
+			if (resultBox) { resultBox.hidden = false; resultBox.textContent = '修復しています…'; }
+			post('weblock_backup_migration_repair_placeholder', {}).then(function (data) {
+				repairBtn.disabled = false;
+				if (resultBox) {
+					resultBox.textContent = data.replacements > 0
+						? '修復が完了しました。' + data.rows + ' 行・' + data.replacements + ' 件の % 表記を元に戻しました。'
+						: '壊れた % 表記は見つかりませんでした。';
+				}
+			}).catch(function (err) {
+				repairBtn.disabled = false;
+				if (resultBox) { resultBox.textContent = err.message; }
+			});
 		});
 	}
 })();
