@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック32種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.31
+Version: 1.10.36
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -120,6 +120,11 @@ body.admin-bar .ksg-header.is-sticky{top:32px}
 .ksg-icon-btn{background:none;border:none;cursor:pointer;color:var(--ksg-header-text);padding:8px;display:inline-flex}
 .ksg-icon-btn svg{width:21px;height:21px}
 .ksg-header__cta{padding:10px 22px;font-size:.9em}
+.ksg-header__phone{display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-decoration:none;line-height:1.25;white-space:nowrap}
+.ksg-header__phone-num{display:inline-flex;align-items:center;gap:6px;font-size:1.35em;font-weight:800;color:var(--ksg-main);letter-spacing:.02em}
+.ksg-header__phone-num svg{width:.95em;height:.95em;flex-shrink:0}
+.ksg-header__phone-note{font-size:.72em;color:var(--ksg-text);opacity:.85}
+.ksg-header__phone:hover .ksg-header__phone-num{text-decoration:underline}
 .ksg-hamburger{display:none}
 .ksg-sns{display:flex;gap:10px;align-items:center}
 .ksg-sns a{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid var(--ksg-line);border-radius:50%;color:inherit;transition:.15s}
@@ -641,7 +646,7 @@ mark{background:linear-gradient(transparent 62%,var(--ksg-marker,#ffe66d) 62%)}
   .ksg-footer__widgets.is-cols-1{grid-template-columns:1fr}
 }
 @media(max-width:860px){
-  .ksg-nav,.ksg-nav__list,.ksg-header__cta,.ksg-header .ksg-sns{display:none}
+  .ksg-nav,.ksg-nav__list,.ksg-header__cta,.ksg-header__phone,.ksg-header .ksg-sns{display:none}
   .ksg-header__inner{gap:12px}
   .ksg-hamburger{display:inline-flex}
   .ksg-header--center .ksg-header__inner{flex-direction:row;justify-content:space-between;text-align:left;padding-block:10px}

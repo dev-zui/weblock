@@ -338,6 +338,16 @@ function kisaragi_customize_register( $wp_customize ) {
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_sns', array( 'label' => __( 'SNSアイコンを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_text', array( 'label' => __( 'CTAボタンのテキスト（空欄で非表示）', 'kisaragi' ), 'type' => 'text' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_url', array( 'label' => __( 'CTAボタンのURL', 'kisaragi' ), 'type' => 'url' ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_phone', array(
+		'label'       => __( '電話番号リンク（空欄で非表示）', 'kisaragi' ),
+		'type'        => 'tel',
+		'description' => __( 'ヘッダー右側に電話アイコン付きで表示し、タップで発信できます。スマホでは非表示になります。', 'kisaragi' ),
+	) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_phone_note', array(
+		'label'       => __( '電話番号の下の補足テキスト', 'kisaragi' ),
+		'type'        => 'text',
+		'description' => __( '例: 【受付時間】9:00〜18:00　土日祝日除く', 'kisaragi' ),
+	) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_under_widget_scope', array(
 		'label'   => __( '「ヘッダー下」ウィジェットの表示範囲', 'kisaragi' ),
 		'type'    => 'select',

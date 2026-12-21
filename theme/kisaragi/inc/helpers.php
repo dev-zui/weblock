@@ -53,6 +53,8 @@ function kisaragi_defaults() {
 		'header_sns'        => 0,
 		'header_cta_text'   => '',
 		'header_cta_url'    => '',
+		'header_phone'      => '',
+		'header_phone_note' => '',
 		// コーポレート（ヘッダー上部バー／フッター会社情報）
 		'corp_topbar_show'  => 0,
 		'corp_catchphrase'  => '',

@@ -25,7 +25,7 @@ function kisaragi_admin_menu() {
 		'edit_theme_options',
 		'kisaragi',
 		'kisaragi_admin_page',
-		'dashicons-layout',
+		KISARAGI_URI . '/assets/img/logo-mark-white-40.png',
 		60
 	);
 	add_submenu_page(
@@ -38,6 +38,32 @@ function kisaragi_admin_menu() {
 	);
 }
 add_action( 'admin_menu', 'kisaragi_admin_menu' );
+
+/** アドミンバーに「KISARAGI設定」メニューを追加（SWELL方式）。 */
+function kisaragi_admin_bar_menu( $wp_admin_bar ) {
+	if ( ! current_user_can( 'edit_theme_options' ) ) {
+		return;
+	}
+	$icon = '<img src="' . esc_url( KISARAGI_URI . '/assets/img/logo-mark-white-40.png' ) . '" alt="" style="width:16px;height:16px;vertical-align:-3px;margin-right:5px;">';
+	$wp_admin_bar->add_node( array(
+		'id'    => 'ksg-settings',
+		'title' => $icon . esc_html__( 'KISARAGI設定', 'kisaragi' ),
+		'href'  => admin_url( 'admin.php?page=kisaragi' ),
+	) );
+	$wp_admin_bar->add_node( array(
+		'id'     => 'ksg-settings-customize',
+		'parent' => 'ksg-settings',
+		'title'  => esc_html__( 'カスタマイズ', 'kisaragi' ),
+		'href'   => admin_url( 'customize.php' ),
+	) );
+}
+add_action( 'admin_bar_menu', 'kisaragi_admin_bar_menu', 80 );
+
+/** 左メニューのKISARAGIロゴアイコンを標準サイズに収める。 */
+function kisaragi_admin_menu_icon_css() {
+	echo '<style>#adminmenu .toplevel_page_kisaragi .wp-menu-image img{width:20px;height:20px;padding:7px 0 0;opacity:1}</style>' . "\n";
+}
+add_action( 'admin_head', 'kisaragi_admin_menu_icon_css' );
 
 /** 管理画面フォームの入力は16px以上（スマホでの自動ズーム防止）。 */
 function kisaragi_admin_form_styles() {

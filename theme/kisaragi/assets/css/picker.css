@@ -18,3 +18,20 @@
 .ksg-color-control__row input[type="color"]{width:44px;height:36px;padding:2px;border:1px solid #dcdcde;border-radius:6px;background:#fff;cursor:pointer;flex-shrink:0}
 .ksg-color-control__row .components-base-control{flex:1;margin-bottom:0}
 .ksg-color-control__row input[type="text"]{font-size:16px}
+
+/* KISARAGI設定パネル・セクションのロゴマーク（SWELL方式） */
+#accordion-panel-ksg_panel > h3.accordion-section-title,
+.accordion-section[id^="accordion-section-ksg_"] > h3.accordion-section-title{position:relative}
+#accordion-panel-ksg_panel > h3.accordion-section-title button,
+.accordion-section[id^="accordion-section-ksg_"] > h3.accordion-section-title button{padding-left:40px}
+#accordion-panel-ksg_panel > h3.accordion-section-title::before,
+.accordion-section[id^="accordion-section-ksg_"] > h3.accordion-section-title::before{content:"";position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;background:url(../img/logo-mark.png) center/contain no-repeat}
+
+/* ブロックインサーター: KISARAGIカテゴリのロゴバッジ（SWELL方式） */
+.ksg-inserter-panel .block-editor-inserter__panel-title{display:flex;align-items:center;gap:6px}
+.ksg-inserter-panel .block-editor-inserter__panel-title::after{content:"";width:16px;height:16px;background:url(../img/logo-mark.png) center/contain no-repeat}
+.ksg-inserter-panel .block-editor-block-types-list__item-icon{position:relative}
+.ksg-inserter-panel .block-editor-block-types-list__item-icon::before{content:"";position:absolute;left:-14px;top:-4px;width:13px;height:13px;background:url(../img/logo-mark.png) center/contain no-repeat;z-index:1}
+
+.ksg-block-icon{position:relative;display:inline-flex}
+.ksg-block-icon__badge{position:absolute;left:-9px;top:-5px;width:12px;height:12px;pointer-events:none}

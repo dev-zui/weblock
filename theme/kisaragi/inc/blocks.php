@@ -67,6 +67,7 @@ function kisaragi_blocks_editor_assets() {
 		'defaultMargin' => kisaragi_default_block_margin(),
 		'headingStyles' => $heading_styles,
 		'buttonIcons'   => $button_icons,
+		'logoMark'      => KISARAGI_URI . '/assets/img/logo-mark.png',
 	) );
 	wp_localize_script( 'kisaragi-editor-extensions', 'kisaragiEditor', $editor_data );
 	wp_enqueue_script(

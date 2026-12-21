@@ -20,6 +20,22 @@
   var Button = wp.components.Button;
   var data = window.kisaragiEditor || { customFormats: [], headingStyles: [], buttonIcons: [] };
 
+
+  /* KISARAGIブロックのアイコン左上に三日月バッジ（SWELL方式） */
+  addFilter('blocks.registerBlockType', 'kisaragi/block-icon-badge', function (settings, name) {
+    if (!name || name.indexOf('kisaragi/') !== 0 || typeof settings.icon !== 'string' || !data.logoMark) {
+      return settings;
+    }
+    var dashicon = settings.icon;
+    settings.icon = {
+      src: el('span', { className: 'ksg-block-icon' },
+        el('span', { className: 'dashicons dashicons-' + dashicon, 'aria-hidden': 'true' }),
+        el('img', { className: 'ksg-block-icon__badge', src: data.logoMark, alt: '', 'aria-hidden': 'true' })
+      )
+    };
+    return settings;
+  });
+
   /* ---------------- 表示設定 ---------------- */
   addFilter('blocks.registerBlockType', 'kisaragi/display-settings-attributes', function (settings) {
     settings.attributes = Object.assign({}, settings.attributes, {
@@ -306,4 +322,18 @@
       e.preventDefault();
     }
   }, true);
+
+  /* ブロックインサーターのKISARAGIカテゴリにロゴバッジ用クラスを付ける */
+  function markKisaragiInserter() {
+    document.querySelectorAll('.block-editor-inserter__panel').forEach(function (panel) {
+      var title = panel.querySelector('.block-editor-inserter__panel-title');
+      if (title && title.textContent.trim() === 'KISARAGI') {
+        panel.classList.add('ksg-inserter-panel');
+      }
+    });
+  }
+  if (window.MutationObserver && document.body) {
+    new MutationObserver(markKisaragiInserter).observe(document.body, { childList: true, subtree: true });
+    markKisaragiInserter();
+  }
 })(window.wp);

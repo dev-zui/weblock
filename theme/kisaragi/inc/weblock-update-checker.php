@@ -158,7 +158,21 @@ function weblock_theme_update_checker_init( $slug, $theme_slug, $version ) {
 				return $transient;
 			}
 			$remote = weblock_update_fetch( $slug );
-			if ( ! $remote || version_compare( $remote['version'], $version, '<=' ) ) {
+			if ( ! $remote ) {
+				return $transient;
+			}
+			if ( version_compare( $remote['version'], $version, '<=' ) ) {
+				// 最新版でも no_update に入れておくと、テーマ一覧に
+				// 「自動更新を有効化」リンクが表示される（WP公式方式）。
+				if ( ! isset( $transient->no_update ) || ! is_array( $transient->no_update ) ) {
+					$transient->no_update = array();
+				}
+				$transient->no_update[ $theme_slug ] = array(
+					'theme'       => $theme_slug,
+					'new_version' => $version,
+					'url'         => $remote['homepage'] ?? 'https://weblock.works/',
+					'package'     => '',
+				);
 				return $transient;
 			}
 			if ( ! isset( $transient->response ) || ! is_array( $transient->response ) ) {
