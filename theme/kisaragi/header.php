@@ -82,7 +82,7 @@ do_action( 'kisaragi_after_topbar' );
  */
 do_action( 'kisaragi_before_header' );
 ?>
-<header class="ksg-header ksg-header--<?php echo esc_attr( kisaragi_mod( 'header_layout' ) ); ?><?php echo kisaragi_mod( 'header_sticky' ) ? ' is-sticky' : ''; ?>" id="ksg-header">
+<header class="ksg-header ksg-header--<?php echo esc_attr( kisaragi_mod( 'header_layout' ) ); ?><?php echo kisaragi_mod( 'header_sticky' ) ? ' is-sticky' : ''; ?><?php echo kisaragi_mod( 'header_hamburger_pc' ) ? ' is-hamburger-pc' : ''; ?>" id="ksg-header">
 	<div class="ksg-container ksg-header__inner">
 		<?php
 		/**

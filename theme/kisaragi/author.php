@@ -30,7 +30,7 @@ do_action( 'kisaragi_before_main' );
 <div class="ksg-author" style="margin-top:0">
 					<?php echo get_avatar( $author->ID, 96 ); ?>
 					<div>
-						<p class="ksg-author__name"><?php echo esc_html( kisaragi_author_name( $author->ID ) ); ?></p>
+						<h1 class="ksg-author__name"><?php echo esc_html( kisaragi_author_name( $author->ID ) ); ?></h1>
 						<?php $ksg_author_job_title = kisaragi_author_job_title( $author->ID ); ?>
 						<?php if ( $ksg_author_job_title ) : ?>
 							<p class="ksg-author__title"><?php echo esc_html( $ksg_author_job_title ); ?></p>

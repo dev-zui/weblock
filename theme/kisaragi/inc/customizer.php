@@ -316,6 +316,13 @@ function kisaragi_customize_register( $wp_customize ) {
 		),
 	) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_sticky', array( 'label' => __( 'スクロール追従', 'kisaragi' ), 'type' => 'checkbox' ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_height_pc', array( 'label' => __( 'ヘッダーの高さ（PC・px）', 'kisaragi' ), 'type' => 'range', 'min' => 40, 'max' => 160, 'description' => __( 'コーポレートレイアウトではこの値に12px足した高さになります。', 'kisaragi' ) ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_height_sp', array( 'label' => __( 'ヘッダーの高さ（スマホ・px）', 'kisaragi' ), 'type' => 'range', 'min' => 40, 'max' => 160, 'description' => __( '画面幅860px以下で適用されます。コーポレートレイアウトではこの値から8px引いた高さになります。', 'kisaragi' ) ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_logo_width_pc', array( 'label' => __( 'ロゴ画像の幅（PC・px）', 'kisaragi' ), 'type' => 'range', 'min' => 60, 'max' => 400, 'step' => 2 ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_logo_width_sp', array( 'label' => __( 'ロゴ画像の幅（スマホ・px）', 'kisaragi' ), 'type' => 'range', 'min' => 60, 'max' => 300, 'step' => 2, 'description' => __( '画面幅の55%を超える場合は55%に収まります。', 'kisaragi' ) ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_hamburger_pc', array( 'label' => __( 'PCでもハンバーガーメニューを表示', 'kisaragi' ), 'type' => 'checkbox', 'description' => __( 'PCのナビゲーションはそのまま残し、ハンバーガーボタンを追加で表示します。', 'kisaragi' ) ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'drawer_width_pc', array( 'label' => __( 'ハンバーガーメニューの幅（PC・画面幅の%）', 'kisaragi' ), 'type' => 'range', 'min' => 15, 'max' => 60 ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'drawer_width_sp', array( 'label' => __( 'ハンバーガーメニューの幅（スマホ・画面幅の%）', 'kisaragi' ), 'type' => 'range', 'min' => 50, 'max' => 100 ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_bg', array( 'label' => __( '背景色', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_text', array( 'label' => __( '文字色', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_show', array( 'label' => __( '上部お知らせバーを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
