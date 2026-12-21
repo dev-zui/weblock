@@ -55,6 +55,66 @@
 		});
 	}
 
+	function formatBytes(bytes) {
+		bytes = Number(bytes) || 0;
+		if (bytes < 1024) { return bytes + ' B'; }
+		var units = ['KB', 'MB', 'GB', 'TB'];
+		var value = bytes;
+		for (var i = 0; i < units.length; i++) {
+			value /= 1024;
+			if (value < 1024 || i === units.length - 1) {
+				return (Math.round(value * 10) / 10) + ' ' + units[i];
+			}
+		}
+		return bytes + ' B';
+	}
+
+	// 一覧内の削除・復元ボタンにイベントを付ける（その場更新後も再バインド）。
+	function bindBackupListActions() {
+		document.querySelectorAll('.wbm-delete-btn').forEach(function (btn) {
+			if (btn.dataset.wbmBound) { return; }
+			btn.dataset.wbmBound = '1';
+			btn.addEventListener('click', function () {
+				if (!window.confirm(cfg.i18n.confirmDelete)) { return; }
+				btn.disabled = true;
+				post('weblock_backup_migration_delete_backup', { file: btn.dataset.file }).then(function () {
+					return refreshBackupList();
+				}).catch(function (err) {
+					btn.disabled = false;
+					window.alert(err.message);
+				});
+			});
+		});
+		document.querySelectorAll('.wbm-restore-btn').forEach(function (btn) {
+			if (btn.dataset.wbmBound) { return; }
+			btn.dataset.wbmBound = '1';
+			btn.addEventListener('click', function () {
+				btn.disabled = true;
+				post('weblock_backup_migration_restore_info', { file: btn.dataset.file }).then(function (data) {
+					btn.disabled = false;
+					showConfirm(data.file, data.manifest);
+				}).catch(function (err) {
+					btn.disabled = false;
+					window.alert(err.message);
+				});
+			});
+		});
+	}
+
+	// 再読み込みなしでバックアップ一覧を更新する。
+	function refreshBackupList() {
+		var container = $('wbm-backup-list');
+		if (!container) { return Promise.resolve(); }
+		return post('weblock_backup_migration_list_backups', {}).then(function (data) {
+			if (data && typeof data.html === 'string') {
+				container.innerHTML = data.html;
+				bindBackupListActions();
+			}
+			var running = $('wbm-running-job');
+			if (running) { running.remove(); }
+		});
+	}
+
 	function runJob(jobId, title, onDone, jobToken) {
 		currentJob = jobId;
 		currentJobToken = jobToken || '';
@@ -72,6 +132,7 @@
 			}).catch(function (err) {
 				currentJob = null;
 				currentJobToken = '';
+				if (createBtn) { createBtn.disabled = false; }
 				showResult('<h2 class="wb-ui-card__title">' + escapeHtml(cfg.i18n.error) + '</h2><p>' + escapeHtml(err.message) + '</p>');
 			});
 		}
@@ -83,8 +144,15 @@
 		createBtn.addEventListener('click', function () {
 			createBtn.disabled = true;
 			post('weblock_backup_migration_start_backup', {}).then(function (data) {
-				runJob(data.job_id, 'バックアップを作成しています', function () {
-					showResult('<h2 class="wb-ui-card__title">バックアップが完了しました。</h2><p>' + escapeHtml(cfg.i18n.reloadNote) + '</p><div class="wb-ui-actions"><button type="button" class="wb-ui-btn wb-ui-btn--primary" onclick="location.reload()">再読み込み</button></div>');
+				runJob(data.job_id, 'バックアップを作成しています', function (result) {
+					createBtn.disabled = false;
+					var html = '<h2 class="wb-ui-card__title">バックアップが完了しました。</h2>';
+					if (result.file) {
+						html += '<p>' + escapeHtml(result.file) + (result.size ? '（' + escapeHtml(formatBytes(result.size)) + '）' : '') + '</p>';
+					}
+					html += '<p>' + escapeHtml(cfg.i18n.listUpdated) + '</p>';
+					showResult(html);
+					refreshBackupList().catch(function () { /* 一覧更新失敗時は完了表示を維持 */ });
 				});
 			}).catch(function (err) {
 				createBtn.disabled = false;
@@ -99,7 +167,9 @@
 			if (!window.confirm(cfg.i18n.confirmForceRelease)) { return; }
 			forceReleaseBtn.disabled = true;
 			post('weblock_backup_migration_job_force_release', {}).then(function () {
-				location.reload();
+				var running = $('wbm-running-job');
+				if (running) { running.remove(); }
+				return refreshBackupList();
 			}).catch(function (err) {
 				forceReleaseBtn.disabled = false;
 				window.alert(err.message);
@@ -122,19 +192,6 @@
 			});
 		});
 	}
-
-	document.querySelectorAll('.wbm-delete-btn').forEach(function (btn) {
-		btn.addEventListener('click', function () {
-			if (!window.confirm(cfg.i18n.confirmDelete)) { return; }
-			btn.disabled = true;
-			post('weblock_backup_migration_delete_backup', { file: btn.dataset.file }).then(function () {
-				location.reload();
-			}).catch(function (err) {
-				btn.disabled = false;
-				window.alert(err.message);
-			});
-		});
-	});
 
 	function validTargetUrl(value) {
 		try {
@@ -178,18 +235,7 @@
 		$('wbm-confirm').scrollIntoView({ behavior: 'smooth', block: 'center' });
 	}
 
-	document.querySelectorAll('.wbm-restore-btn').forEach(function (btn) {
-		btn.addEventListener('click', function () {
-			btn.disabled = true;
-			post('weblock_backup_migration_restore_info', { file: btn.dataset.file }).then(function (data) {
-				btn.disabled = false;
-				showConfirm(data.file, data.manifest);
-			}).catch(function (err) {
-				btn.disabled = false;
-				window.alert(err.message);
-			});
-		});
-	});
+	bindBackupListActions();
 
 	var uploadForm = $('wbm-upload-form');
 	if (uploadForm) {

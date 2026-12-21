@@ -52,7 +52,8 @@ function weblock_backup_migration_restore_start( $source_path, $is_import = fals
 	}
 
 	weblock_backup_migration_ensure_backup_dir();
-	$job_id = wp_generate_password( 12, false );
+	// 小文字のみのIDにする（sanitize_key で小文字化されて戻るため）。
+	$job_id = sanitize_key( wp_generate_password( 16, false ) );
 	if ( ! weblock_backup_migration_job_lock( $job_id, 'restore' ) ) {
 		return new WP_Error( 'locked', weblock_backup_migration_job_locked_message() );
 	}
@@ -384,7 +385,7 @@ function weblock_backup_migration_restore_fix_after_db( $state ) {
 	weblock_backup_migration_direct_set_option(
 		'weblock_backup_migration_job_lock',
 		array(
-			'job'     => $state['job_id'],
+			'job'     => weblock_backup_migration_job_id_normalize( $state['job_id'] ),
 			'kind'    => 'restore',
 			'started' => (int) ( $state['started'] ?? time() ),
 			'updated' => time(),

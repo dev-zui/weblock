@@ -26,7 +26,8 @@ function weblock_backup_migration_backup_start( $origin = 'manual', $skip_lock =
 		return new WP_Error( 'no_dir', __( 'バックアップ保存先を作成できませんでした。uploads の書き込み権限を確認してください。', 'weblock-backup-migration' ) );
 	}
 
-	$job_id = wp_generate_password( 12, false );
+	// 小文字のみのIDにする（sanitize_key で小文字化されて戻るため）。
+	$job_id = sanitize_key( wp_generate_password( 16, false ) );
 	if ( ! $skip_lock && ! weblock_backup_migration_job_lock( $job_id, 'backup' ) ) {
 		return new WP_Error( 'locked', weblock_backup_migration_job_locked_message() );
 	}

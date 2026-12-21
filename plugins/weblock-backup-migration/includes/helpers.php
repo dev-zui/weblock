@@ -302,6 +302,21 @@ function weblock_backup_migration_job_lock_ttl() {
 }
 
 /**
+ * ジョブIDを正規化する。
+ *
+ * ジョブIDは AJAX 経由で sanitize_key() を通って戻ってくるため、大文字を
+ * 含むIDだと保存時（大文字混じり）と完了時（小文字化済み）で文字列比較が
+ * 一致せず、ロック解放・期限延長が空振りしてロックだけが残り続ける。
+ * 保存・比較・transient名のすべてでこの正規形に統一する。
+ *
+ * @param string $job_id ジョブID。
+ * @return string 正規化したジョブID。
+ */
+function weblock_backup_migration_job_id_normalize( $job_id ) {
+	return sanitize_key( (string) $job_id );
+}
+
+/**
  * ロック情報を正規化する（旧形式 job/time のみにも対応）。
  *
  * @param mixed $lock 保存値。
@@ -317,7 +332,7 @@ function weblock_backup_migration_job_lock_normalize( $lock ) {
 		$updated = $started;
 	}
 	return array(
-		'job'     => (string) $lock['job'],
+		'job'     => weblock_backup_migration_job_id_normalize( $lock['job'] ),
 		'kind'    => (string) ( $lock['kind'] ?? '' ),
 		'started' => $started,
 		'updated' => $updated,
@@ -351,14 +366,28 @@ function weblock_backup_migration_job_cleanup_state( $state ) {
  * @return array|null
  */
 function weblock_backup_migration_job_lock_info( $auto_release = true ) {
-	$lock = weblock_backup_migration_job_lock_normalize( get_option( 'weblock_backup_migration_job_lock' ) );
+	$raw  = get_option( 'weblock_backup_migration_job_lock' );
+	$lock = weblock_backup_migration_job_lock_normalize( $raw );
 	if ( ! $lock ) {
 		return null;
 	}
-	if ( $auto_release && ( $lock['expires'] <= 0 || time() >= $lock['expires'] ) ) {
-		weblock_backup_migration_job_cleanup_state( weblock_backup_migration_job_get( $lock['job'] ) );
-		weblock_backup_migration_job_delete( $lock['job'] );
-		return null;
+	if ( $auto_release ) {
+		$state   = weblock_backup_migration_job_get( $lock['job'] );
+		$expired = ( $lock['expires'] <= 0 || time() >= $lock['expires'] );
+		// 完了済みジョブのロックは即掃除する（完了処理で解放し損ねた場合の保険）。
+		$done = is_array( $state ) && 'done' === ( $state['phase'] ?? '' );
+		// 旧バージョンの大文字混じりIDのロックで、ジョブ状態が既に無いものは
+		// 完了・エラー時に解放し損ねた残留ロックなので掃除する。
+		// （新規IDは小文字のみで発行し、開始直後で状態未保存の間も消さない。）
+		$legacy_stuck = ! is_array( $state )
+			&& is_array( $raw )
+			&& isset( $raw['job'] )
+			&& (string) $raw['job'] !== weblock_backup_migration_job_id_normalize( $raw['job'] );
+		if ( $expired || $done || $legacy_stuck ) {
+			weblock_backup_migration_job_cleanup_state( $state );
+			weblock_backup_migration_job_delete( $lock['job'] );
+			return null;
+		}
 	}
 	return $lock;
 }
@@ -370,6 +399,10 @@ function weblock_backup_migration_job_lock_info( $auto_release = true ) {
  * @param array  $state  状態。
  */
 function weblock_backup_migration_job_save( $job_id, $state ) {
+	$job_id = weblock_backup_migration_job_id_normalize( $job_id );
+	if ( is_array( $state ) && isset( $state['job_id'] ) ) {
+		$state['job_id'] = $job_id;
+	}
 	set_transient( 'weblock_backup_migration_job_' . $job_id, $state, 6 * HOUR_IN_SECONDS );
 	weblock_backup_migration_job_touch( $job_id );
 }
@@ -381,7 +414,7 @@ function weblock_backup_migration_job_save( $job_id, $state ) {
  * @return array|null
  */
 function weblock_backup_migration_job_get( $job_id ) {
-	$state = get_transient( 'weblock_backup_migration_job_' . sanitize_key( $job_id ) );
+	$state = get_transient( 'weblock_backup_migration_job_' . weblock_backup_migration_job_id_normalize( $job_id ) );
 	return is_array( $state ) ? $state : null;
 }
 
@@ -391,6 +424,7 @@ function weblock_backup_migration_job_get( $job_id ) {
  * @param string $job_id ジョブID。
  */
 function weblock_backup_migration_job_touch( $job_id ) {
+	$job_id = weblock_backup_migration_job_id_normalize( $job_id );
 	$lock = weblock_backup_migration_job_lock_normalize( get_option( 'weblock_backup_migration_job_lock' ) );
 	if ( ! $lock || $lock['job'] !== $job_id ) {
 		return;
@@ -407,7 +441,8 @@ function weblock_backup_migration_job_touch( $job_id ) {
  * @param string $job_id ジョブID。
  */
 function weblock_backup_migration_job_delete( $job_id ) {
-	delete_transient( 'weblock_backup_migration_job_' . sanitize_key( $job_id ) );
+	$job_id = weblock_backup_migration_job_id_normalize( $job_id );
+	delete_transient( 'weblock_backup_migration_job_' . $job_id );
 	$lock = weblock_backup_migration_job_lock_normalize( get_option( 'weblock_backup_migration_job_lock' ) );
 	if ( $lock && $lock['job'] === $job_id ) {
 		delete_option( 'weblock_backup_migration_job_lock' );
@@ -473,6 +508,7 @@ function weblock_backup_migration_job_locked_message() {
  * @return bool 取得できたら true。
  */
 function weblock_backup_migration_job_lock( $job_id, $kind = '' ) {
+	$job_id = weblock_backup_migration_job_id_normalize( $job_id );
 	if ( weblock_backup_migration_job_lock_info() ) {
 		return false;
 	}

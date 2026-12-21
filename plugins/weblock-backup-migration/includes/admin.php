@@ -47,7 +47,7 @@ function weblock_backup_migration_admin_assets( $hook ) {
 				'confirmForceRelease' => __( '実行中ジョブを強制終了してロックを解除しますか？実際に処理が動いている場合は、途中で止まります。', 'weblock-backup-migration' ),
 				'error'          => __( 'エラーが発生しました。', 'weblock-backup-migration' ),
 				'uploading'      => __( 'アップロードしています…', 'weblock-backup-migration' ),
-				'reloadNote'     => __( '画面を再読み込みすると一覧が更新されます。', 'weblock-backup-migration' ),
+				'listUpdated'    => __( '一覧を更新しました。', 'weblock-backup-migration' ),
 			),
 		)
 	);
@@ -101,7 +101,7 @@ function weblock_backup_migration_render_running_job() {
 		'restore' => __( '復元', 'weblock-backup-migration' ),
 	);
 	?>
-	<div class="wb-ui-card wbm-running">
+	<div class="wb-ui-card wbm-running" id="wbm-running-job">
 		<div class="wb-ui-card__head">
 			<h2 class="wb-ui-card__title"><?php esc_html_e( '実行中のジョブがあります', 'weblock-backup-migration' ); ?></h2>
 			<p class="wb-ui-card__desc">
@@ -179,41 +179,20 @@ function weblock_backup_migration_render_restore_confirm() {
 }
 
 /**
- * バックアップタブ。
+ * バックアップ一覧の中身（空表示またはテーブル）をHTMLで返す。
+ * 完了後のその場更新（AJAX）でも同じ描画を使う。
+ *
+ * @return string
  */
-function weblock_backup_migration_render_backup_tab() {
+function weblock_backup_migration_backup_list_html() {
 	$backups = weblock_backup_migration_list_backups();
 	$types   = array(
 		'manual'      => __( '手動', 'weblock-backup-migration' ),
 		'scheduled'   => __( '自動', 'weblock-backup-migration' ),
 		'pre-restore' => __( '復元前', 'weblock-backup-migration' ),
 	);
+	ob_start();
 	?>
-	<div class="wb-ui-card">
-		<div class="wb-ui-card__head">
-			<h2 class="wb-ui-card__title"><?php esc_html_e( 'バックアップを作成', 'weblock-backup-migration' ); ?></h2>
-			<p class="wb-ui-card__desc">
-				<?php esc_html_e( 'データベースと wp-content（uploads / themes / plugins など）を1つのzipにまとめます。大きなサイトでも段階実行で進捗を表示します。', 'weblock-backup-migration' ); ?>
-			</p>
-		</div>
-		<div class="wb-ui-actions">
-			<button type="button" class="wb-ui-btn wb-ui-btn--primary" id="wbm-create-backup"><?php esc_html_e( '今すぐバックアップを作成', 'weblock-backup-migration' ); ?></button>
-		</div>
-	</div>
-
-	<div class="wb-ui-card">
-		<div class="wb-ui-card__head">
-			<h2 class="wb-ui-card__title"><?php esc_html_e( 'バックアップ一覧', 'weblock-backup-migration' ); ?></h2>
-			<p class="wb-ui-card__desc">
-				<?php
-				printf(
-					/* translators: %s: backup directory path */
-					esc_html__( '保存先は %s です。直接URLではアクセスできず、ダウンロードはこの画面から行います。', 'weblock-backup-migration' ),
-					esc_html( implode( ' / ', weblock_backup_migration_backup_dirs() ) )
-				);
-				?>
-			</p>
-		</div>
 		<?php if ( ! $backups ) : ?>
 			<p class="wb-ui-empty"><?php esc_html_e( 'まだバックアップがありません。', 'weblock-backup-migration' ); ?></p>
 		<?php else : ?>
@@ -275,6 +254,41 @@ function weblock_backup_migration_render_backup_tab() {
 				</tbody>
 			</table>
 		<?php endif; ?>
+	<?php
+	return ob_get_clean();
+}
+
+/**
+ * バックアップタブ。
+ */
+function weblock_backup_migration_render_backup_tab() {
+	?>
+	<div class="wb-ui-card">
+		<div class="wb-ui-card__head">
+			<h2 class="wb-ui-card__title"><?php esc_html_e( 'バックアップを作成', 'weblock-backup-migration' ); ?></h2>
+			<p class="wb-ui-card__desc">
+				<?php esc_html_e( 'データベースと wp-content（uploads / themes / plugins など）を1つのzipにまとめます。大きなサイトでも段階実行で進捗を表示します。', 'weblock-backup-migration' ); ?>
+			</p>
+		</div>
+		<div class="wb-ui-actions">
+			<button type="button" class="wb-ui-btn wb-ui-btn--primary" id="wbm-create-backup"><?php esc_html_e( '今すぐバックアップを作成', 'weblock-backup-migration' ); ?></button>
+		</div>
+	</div>
+
+	<div class="wb-ui-card">
+		<div class="wb-ui-card__head">
+			<h2 class="wb-ui-card__title"><?php esc_html_e( 'バックアップ一覧', 'weblock-backup-migration' ); ?></h2>
+			<p class="wb-ui-card__desc">
+				<?php
+				printf(
+					/* translators: %s: backup directory path */
+					esc_html__( '保存先は %s です。直接URLではアクセスできず、ダウンロードはこの画面から行います。', 'weblock-backup-migration' ),
+					esc_html( implode( ' / ', weblock_backup_migration_backup_dirs() ) )
+				);
+				?>
+			</p>
+		</div>
+		<div id="wbm-backup-list"><?php echo weblock_backup_migration_backup_list_html(); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
 	</div>
 	<?php
 }
@@ -632,6 +646,17 @@ function weblock_backup_migration_ajax_delete_backup() {
 	wp_send_json_success();
 }
 add_action( 'wp_ajax_weblock_backup_migration_delete_backup', 'weblock_backup_migration_ajax_delete_backup' );
+
+/**
+ * AJAX: バックアップ一覧HTML（完了・削除後のその場更新用）。
+ */
+function weblock_backup_migration_ajax_list_backups() {
+	weblock_backup_migration_ajax_guard();
+	// 完了済み・残留ロックがあればこの時点で掃除する。
+	weblock_backup_migration_job_lock_info();
+	wp_send_json_success( array( 'html' => weblock_backup_migration_backup_list_html() ) );
+}
+add_action( 'wp_ajax_weblock_backup_migration_list_backups', 'weblock_backup_migration_ajax_list_backups' );
 
 /**
  * マニフェストを確認画面用に整形する。
