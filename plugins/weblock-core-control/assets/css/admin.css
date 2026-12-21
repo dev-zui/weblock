@@ -1,0 +1,41 @@
+/* WeBlock Core Control admin extras (shared UI is in admin-ui.css). */
+
+.wbcc-admin .wbcc-structure,
+.wbcc-admin .wbcc-tax-base {
+	width: min(520px, 100%);
+	font-size: 16px;
+}
+
+.wbcc-admin .wbcc-taxonomy-label {
+	display: block;
+	margin-top: 10px;
+	font-weight: 600;
+}
+
+.wbcc-admin .wbcc-taxonomy-label select {
+	display: block;
+	margin-top: 6px;
+	width: min(520px, 100%);
+	font-size: 16px;
+}
+
+.wbcc-admin .wbcc-tax-base {
+	display: block;
+	margin-top: 10px;
+}
+
+.wbcc-admin .wbcc-preview,
+.wbcc-admin .wbcc-tax-preview {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	word-break: break-all;
+}
+
+.wbcc-admin .wbcc-error-list {
+	margin: 0 0 8px 18px;
+	list-style: disc;
+}
+
+.wbcc-admin .form-table input[type="number"],
+.wbcc-admin .form-table input[type="text"] {
+	font-size: 16px;
+}
