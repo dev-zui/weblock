@@ -4,7 +4,7 @@ Tags: backup, restore, migration, database
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.8
+Stable tag: 0.0.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,6 +50,9 @@ wp-content/uploads/weblock-backups/ です。.htaccess 等で直接アクセス�
 WP-Cron はサイトへのアクセスで動作します。アクセスの少ないサイトでは実行が遅れる場合があります。サーバーの cron で wp-cron.php を定期実行すると確実です。
 
 == 変更履歴 ==
+
+= 0.0.9 =
+* 確認ダイアログをブラウザ標準（window.confirm / window.alert）からページ内モーダルに変更。ブラウザ設定等でダイアログがブロックされると削除・強制終了・修復などの操作が実行できなかった問題を解消。Escキー・背景クリックでキャンセルできます
 
 = 0.0.8 =
 * 重大な不具合を修正: バックアップ作成時に % がすべて {ハッシュ文字列} に置き換わってダンプされていたため、復元するとCSSの「100%」などが壊れていた問題を修正。旧バージョンのバックアップを復元する場合も、実行時に % へ戻して復元します

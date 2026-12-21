@@ -151,3 +151,69 @@ textarea.wbm-input {
 	padding-left: 20px;
 	line-height: 1.7;
 }
+
+/* ページ内モーダル（window.confirm / window.alert の置き換え） */
+.wbm-modal-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 20px;
+	background: rgba(16, 18, 22, .55);
+}
+
+.wbm-modal-overlay[hidden] {
+	display: none !important;
+}
+
+.wbm-modal {
+	width: 100%;
+	max-width: 480px;
+	max-height: calc(100vh - 40px);
+	overflow-y: auto;
+	background: var(--wb-ui-bg);
+	border: 1px solid var(--wb-ui-border-soft);
+	border-radius: var(--wb-ui-radius);
+	box-shadow: 0 12px 40px rgba(16, 18, 22, .28);
+	padding: 24px 26px;
+}
+
+.wbm-modal__title {
+	margin: 0 0 10px;
+}
+
+.wbm-modal__message {
+	margin: 0;
+	line-height: 1.7;
+	word-break: break-word;
+	white-space: pre-wrap;
+}
+
+.wbm-modal__actions {
+	margin-top: 20px;
+	justify-content: flex-end;
+}
+
+.wbm-modal__actions .wb-ui-btn[hidden] {
+	display: none !important;
+}
+
+body.wbm-modal-open {
+	overflow: hidden;
+}
+
+@media (max-width: 600px) {
+	.wbm-modal {
+		padding: 20px 18px;
+	}
+
+	.wbm-modal__actions {
+		justify-content: stretch;
+	}
+
+	.wbm-modal__actions .wb-ui-btn {
+		flex: 1;
+	}
+}
