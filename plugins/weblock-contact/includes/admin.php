@@ -137,6 +137,7 @@ function weblock_contact_shortcode_box( $post ) {
 
 function weblock_contact_field_row( $index, $field, $all_fields = array() ) {
 	$types      = weblock_contact_field_types();
+	$type       = $field['type'] ?? 'text';
 	$cond_field = $field['cond_field'] ?? '';
 	$cond_value = $field['cond_value'] ?? '';
 	// Condition source candidates: other select/radio/checkbox fields.
@@ -155,55 +156,85 @@ function weblock_contact_field_row( $index, $field, $all_fields = array() ) {
 			$cond_options = weblock_contact_field_options( $source );
 		}
 	}
+	$prefix = 'wbc_fields[' . $index . ']';
 	?>
-	<tr class="wbc-field-row">
-		<td class="wbc-drag" title="<?php esc_attr_e( 'ドラッグで並び替え', 'weblock-contact' ); ?>">⠿</td>
-		<td><input type="text" name="wbc_fields[<?php echo esc_attr( $index ); ?>][label]" value="<?php echo esc_attr( $field['label'] ?? '' ); ?>" placeholder="<?php esc_attr_e( 'ラベル', 'weblock-contact' ); ?>"></td>
-		<td><input type="text" name="wbc_fields[<?php echo esc_attr( $index ); ?>][name]" value="<?php echo esc_attr( $field['name'] ?? '' ); ?>" placeholder="your_name" pattern="[a-zA-Z0-9_-]*"></td>
-		<td>
-			<select name="wbc_fields[<?php echo esc_attr( $index ); ?>][type]" class="wbc-field-type">
-				<?php foreach ( $types as $key => $label ) : ?>
-					<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $field['type'] ?? 'text', $key ); ?>><?php echo esc_html( $label ); ?></option>
-				<?php endforeach; ?>
-			</select>
-		</td>
-		<td class="wbc-center"><input type="checkbox" name="wbc_fields[<?php echo esc_attr( $index ); ?>][required]" value="1" <?php checked( ! empty( $field['required'] ) ); ?>></td>
-		<td><input type="text" name="wbc_fields[<?php echo esc_attr( $index ); ?>][placeholder]" value="<?php echo esc_attr( $field['placeholder'] ?? '' ); ?>"></td>
-		<td><textarea name="wbc_fields[<?php echo esc_attr( $index ); ?>][options]" rows="2" placeholder="<?php esc_attr_e( '選択肢（1行に1つ）', 'weblock-contact' ); ?>"><?php echo esc_textarea( $field['options'] ?? '' ); ?></textarea></td>
-		<td class="wbc-center">
-			<button type="button" class="wb-ui-btn wb-ui-btn--sm wbc-move-up">↑</button>
-			<button type="button" class="wb-ui-btn wb-ui-btn--sm wbc-move-down">↓</button>
-			<button type="button" class="wb-ui-btn wb-ui-btn--sm wb-ui-btn--danger wbc-remove-field"><?php esc_html_e( '削除', 'weblock-contact' ); ?></button>
-		</td>
-	</tr>
-	<tr class="wbc-field-detail">
-		<td></td>
-		<td colspan="7">
-			<div class="wbc-detail-grid">
-				<div class="wbc-detail-item">
-					<span class="wbc-detail-label"><?php esc_html_e( '表示条件', 'weblock-contact' ); ?></span>
-					<select name="wbc_fields[<?php echo esc_attr( $index ); ?>][cond_field]" class="wbc-cond-field">
-						<option value=""><?php esc_html_e( '常に表示', 'weblock-contact' ); ?></option>
-						<?php foreach ( $sources as $source ) : ?>
-							<option value="<?php echo esc_attr( $source['name'] ); ?>" <?php selected( $cond_field, $source['name'] ); ?>><?php echo esc_html( $source['label'] ); ?></option>
-						<?php endforeach; ?>
-					</select>
-					<span class="wbc-detail-text"><?php esc_html_e( 'が', 'weblock-contact' ); ?></span>
-					<select name="wbc_fields[<?php echo esc_attr( $index ); ?>][cond_value]" class="wbc-cond-value">
-						<option value=""><?php esc_html_e( '（選択してください）', 'weblock-contact' ); ?></option>
-						<?php foreach ( $cond_options as $opt ) : ?>
-							<option value="<?php echo esc_attr( $opt ); ?>" <?php selected( $cond_value, $opt ); ?>><?php echo esc_html( $opt ); ?></option>
-						<?php endforeach; ?>
-					</select>
-					<span class="wbc-detail-text"><?php esc_html_e( 'のときだけ表示', 'weblock-contact' ); ?></span>
+	<div class="wbc-field">
+		<div class="wbc-field-head">
+			<span class="wbc-drag" title="<?php esc_attr_e( 'ドラッグで並び替え', 'weblock-contact' ); ?>">⠿</span>
+			<button type="button" class="wbc-field-toggle" aria-expanded="false">
+				<span class="wbc-field-head__label"><?php echo esc_html( '' !== trim( (string) ( $field['label'] ?? '' ) ) ? $field['label'] : __( '（ラベル未設定）', 'weblock-contact' ) ); ?></span>
+				<code class="wbc-field-head__name"><?php echo esc_html( $field['name'] ?? '' ); ?></code>
+				<span class="wb-ui-badge wbc-field-head__type"><?php echo esc_html( $types[ $type ] ?? $type ); ?></span>
+				<span class="wb-ui-badge wb-ui-badge--accent wbc-field-head__required"<?php echo empty( $field['required'] ) ? ' hidden' : ''; ?>><?php esc_html_e( '必須', 'weblock-contact' ); ?></span>
+				<span class="wb-ui-badge wbc-field-head__cond"<?php echo '' === $cond_field ? ' hidden' : ''; ?>><?php esc_html_e( '条件付き表示', 'weblock-contact' ); ?></span>
+				<span class="wbc-field-head__chevron" aria-hidden="true"></span>
+			</button>
+			<span class="wbc-field-head__actions">
+				<button type="button" class="wb-ui-btn wb-ui-btn--sm wbc-move-up" aria-label="<?php esc_attr_e( '上へ移動', 'weblock-contact' ); ?>">↑</button>
+				<button type="button" class="wb-ui-btn wb-ui-btn--sm wbc-move-down" aria-label="<?php esc_attr_e( '下へ移動', 'weblock-contact' ); ?>">↓</button>
+				<button type="button" class="wb-ui-btn wb-ui-btn--sm wb-ui-btn--danger wbc-remove-field"><?php esc_html_e( '削除', 'weblock-contact' ); ?></button>
+			</span>
+		</div>
+		<div class="wbc-field-panel" hidden>
+			<div class="wbc-field-grid">
+				<div class="wbc-setting">
+					<label class="wbc-setting__label"><?php esc_html_e( 'ラベル', 'weblock-contact' ); ?></label>
+					<input type="text" name="<?php echo esc_attr( $prefix ); ?>[label]" value="<?php echo esc_attr( $field['label'] ?? '' ); ?>" placeholder="<?php esc_attr_e( '例：お名前', 'weblock-contact' ); ?>">
 				</div>
-				<div class="wbc-detail-item wbc-param-info">
-					<span class="wbc-detail-label"><?php esc_html_e( '初期値パラメータ', 'weblock-contact' ); ?></span>
+				<div class="wbc-setting">
+					<label class="wbc-setting__label"><?php esc_html_e( '名前（name）', 'weblock-contact' ); ?></label>
+					<input type="text" name="<?php echo esc_attr( $prefix ); ?>[name]" value="<?php echo esc_attr( $field['name'] ?? '' ); ?>" placeholder="your_name" pattern="[a-zA-Z0-9_-]*">
+					<p class="description"><?php esc_html_e( '英数字と _ - のみ。メール本文では {your_name} のように置換できます。', 'weblock-contact' ); ?></p>
+				</div>
+				<div class="wbc-setting">
+					<label class="wbc-setting__label"><?php esc_html_e( '種類', 'weblock-contact' ); ?></label>
+					<select name="<?php echo esc_attr( $prefix ); ?>[type]" class="wbc-field-type">
+						<?php foreach ( $types as $key => $label ) : ?>
+							<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $type, $key ); ?>><?php echo esc_html( $label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</div>
+				<div class="wbc-setting">
+					<span class="wbc-setting__label"><?php esc_html_e( '必須', 'weblock-contact' ); ?></span>
+					<label class="wb-ui-toggle"><input type="checkbox" name="<?php echo esc_attr( $prefix ); ?>[required]" value="1" <?php checked( ! empty( $field['required'] ) ); ?>> <span><?php esc_html_e( '必須項目にする', 'weblock-contact' ); ?></span></label>
+				</div>
+				<div class="wbc-setting wbc-setting--placeholder">
+					<label class="wbc-setting__label"><?php esc_html_e( 'プレースホルダー', 'weblock-contact' ); ?></label>
+					<input type="text" name="<?php echo esc_attr( $prefix ); ?>[placeholder]" value="<?php echo esc_attr( $field['placeholder'] ?? '' ); ?>" placeholder="<?php esc_attr_e( '入力欄に薄く表示する例文', 'weblock-contact' ); ?>">
+				</div>
+				<div class="wbc-setting wbc-setting--wide wbc-setting--options">
+					<label class="wbc-setting__label"><?php esc_html_e( '選択肢', 'weblock-contact' ); ?></label>
+					<textarea name="<?php echo esc_attr( $prefix ); ?>[options]" rows="6" placeholder="<?php esc_attr_e( '選択肢を1行に1つ入力してください', 'weblock-contact' ); ?>"><?php echo esc_textarea( $field['options'] ?? '' ); ?></textarea>
+					<p class="description"><?php esc_html_e( '1行に1つ入力してください。', 'weblock-contact' ); ?></p>
+				</div>
+				<div class="wbc-setting wbc-setting--wide">
+					<span class="wbc-setting__label"><?php esc_html_e( '表示条件', 'weblock-contact' ); ?></span>
+					<div class="wbc-detail-item">
+						<select name="<?php echo esc_attr( $prefix ); ?>[cond_field]" class="wbc-cond-field">
+							<option value=""><?php esc_html_e( '常に表示', 'weblock-contact' ); ?></option>
+							<?php foreach ( $sources as $source ) : ?>
+								<option value="<?php echo esc_attr( $source['name'] ); ?>" <?php selected( $cond_field, $source['name'] ); ?>><?php echo esc_html( $source['label'] ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<span class="wbc-detail-text"><?php esc_html_e( 'が', 'weblock-contact' ); ?></span>
+						<select name="<?php echo esc_attr( $prefix ); ?>[cond_value]" class="wbc-cond-value">
+							<option value=""><?php esc_html_e( '（選択してください）', 'weblock-contact' ); ?></option>
+							<?php foreach ( $cond_options as $opt ) : ?>
+								<option value="<?php echo esc_attr( $opt ); ?>" <?php selected( $cond_value, $opt ); ?>><?php echo esc_html( $opt ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<span class="wbc-detail-text"><?php esc_html_e( 'のときだけ表示', 'weblock-contact' ); ?></span>
+					</div>
+					<p class="description"><?php esc_html_e( '条件を設定すると、条件元の選択項目が指定の値のときだけこのフィールドを表示します（非表示の間は必須チェック・送信の対象外）。', 'weblock-contact' ); ?></p>
+				</div>
+				<div class="wbc-setting wbc-setting--wide wbc-param-info">
+					<span class="wbc-setting__label"><?php esc_html_e( '初期値パラメータ', 'weblock-contact' ); ?></span>
 					<span class="wbc-param-examples"></span>
+					<p class="description"><?php esc_html_e( 'フォームページのURLに付けると、その値が最初から入力・選択された状態で開きます。複数フィールドは & でつなげられます。', 'weblock-contact' ); ?></p>
 				</div>
 			</div>
-		</td>
-	</tr>
+		</div>
+	</div>
 	<?php
 }
 
@@ -212,25 +243,14 @@ function weblock_contact_fields_box( $post ) {
 	$fields = weblock_contact_form_fields( $post->ID );
 	?>
 	<div class="wb-ui wbc-admin">
-	<p class="description"><?php esc_html_e( '名前（name）は英数字と _ - のみ。メール本文では {your_name} のように置換できます。選択・チェックボックス・ラジオは選択肢を1行に1つ入力してください。', 'weblock-contact' ); ?><br>
-	<?php esc_html_e( '表示条件を設定すると、条件元の選択項目が指定の値のときだけそのフィールドを表示します（非表示の間は必須チェック・送信の対象外）。初期値パラメータ（?wbc_名前=値）をフォームページのURLに付けると、その値が最初から入力・選択された状態で開きます。複数フィールドは & でつなげられます。', 'weblock-contact' ); ?></p>
-	<table class="widefat wbc-fields-table">
-		<thead>
-			<tr>
-				<th></th>
-				<th><?php esc_html_e( 'ラベル', 'weblock-contact' ); ?></th>
-				<th><?php esc_html_e( '名前（name）', 'weblock-contact' ); ?></th>
-				<th><?php esc_html_e( '種類', 'weblock-contact' ); ?></th>
-				<th><?php esc_html_e( '必須', 'weblock-contact' ); ?></th>
-				<th><?php esc_html_e( 'プレースホルダー', 'weblock-contact' ); ?></th>
-				<th><?php esc_html_e( '選択肢', 'weblock-contact' ); ?></th>
-				<th></th>
-			</tr>
-		</thead>
-		<tbody id="wbc-fields-body">
-			<?php foreach ( $fields as $i => $field ) { weblock_contact_field_row( $i, $field, $fields ); } ?>
-		</tbody>
-	</table>
+	<p class="description"><?php esc_html_e( '各フィールドをクリックすると詳細設定が開きます。ドラッグまたは ↑↓ で並び替えできます。', 'weblock-contact' ); ?></p>
+	<p class="wbc-fields-toolbar">
+		<button type="button" class="wb-ui-btn wb-ui-btn--sm" id="wbc-expand-all"><?php esc_html_e( 'すべて開く', 'weblock-contact' ); ?></button>
+		<button type="button" class="wb-ui-btn wb-ui-btn--sm" id="wbc-collapse-all"><?php esc_html_e( 'すべて閉じる', 'weblock-contact' ); ?></button>
+	</p>
+	<div class="wbc-fields" id="wbc-fields-body">
+		<?php foreach ( $fields as $i => $field ) { weblock_contact_field_row( $i, $field, $fields ); } ?>
+	</div>
 	<p><button type="button" class="wb-ui-btn wb-ui-btn--primary" id="wbc-add-field"><?php esc_html_e( '＋ フィールドを追加', 'weblock-contact' ); ?></button></p>
 	<template id="wbc-field-template"><?php weblock_contact_field_row( '__INDEX__', array( 'label' => '', 'name' => '', 'type' => 'text', 'required' => 0, 'placeholder' => '', 'options' => '' ) ); ?></template>
 	</div>
