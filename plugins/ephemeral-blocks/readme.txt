@@ -4,7 +4,7 @@ Tags: blocks, pricing table, testimonials, comparison table, ranking, faq, cta
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.4
+Stable tag: 0.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,6 +60,9 @@ WeBlock Block Library は、どのWordPressテーマでも使えるブロック�
 完全無料で全機能を使えます。サポートはWeBlockフォーラムで受け付けています。
 
 == Changelog ==
+
+= 0.0.5 =
+* アイコンボックスに「スマホ表示」設定を追加しました。スマホではアイコン左の横並びレイアウトに切り替えられます（既存ブロックの表示は変わりません）。
 
 = 0.0.3 =
 * プラグイン名を「WeBlock Block Library」に変更しました（フォルダ名・ブロック名・保存形式に変更はありません）。

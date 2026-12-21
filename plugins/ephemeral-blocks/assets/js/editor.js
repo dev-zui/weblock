@@ -1144,7 +1144,8 @@
 	}
 
 	function iconBoxClass( attrs ) {
-		return blockClass( 'eb-iconbox', attrs ) + ' is-layout-' + ( attrs.layout || 'left' ) + ' is-bg-' + ( attrs.bgStyle || 'soft' );
+		return blockClass( 'eb-iconbox', attrs ) + ' is-layout-' + ( attrs.layout || 'left' ) + ' is-bg-' + ( attrs.bgStyle || 'soft' )
+			+ ( 'horizontal' === attrs.spLayout ? ' is-sp-horizontal' : '' );
 	}
 
 	registerBlockType( 'ephemeral-blocks/icon-box', {
@@ -1159,6 +1160,7 @@
 			title: { type: 'string', default: '安心のサポート体制' },
 			text: { type: 'string', default: '専門スタッフが丁寧に対応します。お気軽にご相談ください。' },
 			layout: { type: 'string', default: 'left' },
+			spLayout: { type: 'string', default: 'default' },
 			bgStyle: { type: 'string', default: 'soft' },
 			colorStyle: { type: 'string', default: 'blue' },
 			accentColor: { type: 'string', default: '' },
@@ -1173,6 +1175,7 @@
 				el( PanelBody, { key: 'iconbox', title: 'アイコンボックスの設定', initialOpen: true },
 					el( SelectControl, { label: 'アイコン', value: attrs.icon, options: ICON_OPTIONS, onChange: function ( v ) { set( { icon: v } ); } } ),
 					el( SelectControl, { label: 'レイアウト', value: attrs.layout, options: [ { label: 'アイコン左', value: 'left' }, { label: 'アイコン上（中央）', value: 'top' } ], onChange: function ( v ) { set( { layout: v } ); } } ),
+					el( SelectControl, { label: 'スマホ表示', value: attrs.spLayout || 'default', options: [ { label: 'そのまま', value: 'default' }, { label: '横並び（アイコン左）', value: 'horizontal' } ], onChange: function ( v ) { set( { spLayout: v } ); } } ),
 					el( SelectControl, { label: '背景スタイル', value: attrs.bgStyle, options: [ { label: '薄い背景', value: 'soft' }, { label: '白＋枠線', value: 'border' }, { label: '背景なし', value: 'none' }, { label: 'アクセント色', value: 'accent' } ], onChange: function ( v ) { set( { bgStyle: v } ); } } )
 				)
 			], el( 'div', { className: iconBoxClass( attrs ), style: blockStyle( attrs ) }, renderIconBox( attrs, set, true ) ) );
