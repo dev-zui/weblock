@@ -164,8 +164,18 @@
 /* ---- アコーディオン／タブ ---- */
 .editor-styles-wrapper .ksg-accordion__item{border-bottom:1px solid var(--ksg-line)}
 .editor-styles-wrapper .ksg-accordion__item:last-child{border-bottom:none}
-.editor-styles-wrapper .ksg-accordion__title{padding:18px 48px 18px 22px;font-weight:700}
-.editor-styles-wrapper .ksg-accordion__body{padding:2px 22px 20px}
+.editor-styles-wrapper .ksg-accordion__title{padding:18px 48px 18px 22px;font-weight:700;background:var(--ksg-acc-title-bg,transparent);color:var(--ksg-acc-title-text,inherit)}
+.editor-styles-wrapper .ksg-accordion__body{padding:14px 22px 20px;background:var(--ksg-acc-body-bg,transparent);color:var(--ksg-acc-body-text,inherit)}
+/* デザイン別（style.cssと同内容＋エディタ構造の補正） */
+.editor-styles-wrapper .ksg-accordion--card{border:none;border-radius:0;overflow:visible;background:transparent}
+.editor-styles-wrapper .ksg-accordion--card .ksg-accordion__item{border:1px solid var(--ksg-line);border-radius:var(--ksg-radius);overflow:hidden;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.06);margin-bottom:12px}
+.editor-styles-wrapper .ksg-accordion--card .ksg-accordion__item:last-child{border-bottom:1px solid var(--ksg-line);margin-bottom:0}
+.editor-styles-wrapper .ksg-accordion--line{border:none;border-radius:0;background:transparent}
+.editor-styles-wrapper .ksg-accordion--line .ksg-accordion__title{padding-left:6px}
+.editor-styles-wrapper .ksg-accordion--line .ksg-accordion__body{padding-left:6px;padding-right:6px}
+.editor-styles-wrapper .ksg-accordion--filled{--ksg-acc-title-bg:var(--ksg-main);--ksg-acc-title-text:#fff}
+.editor-styles-wrapper .ksg-accordion--filled .ksg-accordion__title .ksg-accordion__icon{color:#fff}
+.editor-styles-wrapper .ksg-accordion--soft{--ksg-acc-title-bg:color-mix(in srgb,var(--ksg-main) 8%,#fff)}
 .editor-styles-wrapper .ksg-tabs .ksg-tab-item{border:1px dashed var(--ksg-line);border-radius:var(--ksg-radius);padding:18px 22px;margin-bottom:14px}
 .editor-styles-wrapper .ksg-tab-item__title{margin-top:0}
 
@@ -619,6 +629,11 @@
 /* アコーディオン見出し・内容アイコン（エディタ） */
 .editor-styles-wrapper .ksg-accordion__icon{display:inline-flex;flex:none;line-height:0;color:var(--ksg-main);margin-top:.15em}
 .editor-styles-wrapper .ksg-accordion__icon .ksg-icon{width:1.1em;height:1.1em}
+.editor-styles-wrapper .ksg-accordion__qa{display:inline-flex;align-items:center;justify-content:center;flex:none;width:1.7em;height:1.7em;border-radius:50%;font-size:.82em;font-weight:800;line-height:1;margin-top:.05em;box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+.editor-styles-wrapper .ksg-accordion__qa--q{background:var(--ksg-main);color:#fff}
+.editor-styles-wrapper .ksg-accordion__qa--a{background:var(--ksg-sub);color:#fff}
+.editor-styles-wrapper .ksg-accordion--filled .ksg-accordion__qa--q{background:#fff;color:var(--ksg-main);box-shadow:none}
 .editor-styles-wrapper .ksg-accordion__title.has-icon{display:flex;align-items:flex-start;gap:.55em}
 .editor-styles-wrapper .ksg-accordion__body.has-icon{display:flex;align-items:flex-start;gap:.55em}
-.editor-styles-wrapper .ksg-accordion__body-inner{flex:1;min-width:0}
+.editor-styles-wrapper .ksg-accordion__title-text{min-width:0;overflow-wrap:break-word}
+.editor-styles-wrapper .ksg-accordion__body-inner{flex:1;min-width:0;overflow-wrap:break-word}

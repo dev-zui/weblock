@@ -1350,12 +1350,38 @@
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
-      faqSchema: { type: 'boolean', default: false }
+      faqSchema: { type: 'boolean', default: false },
+      design: { type: 'string', default: 'simple' },
+      titleBgColor: { type: 'string', default: '' },
+      titleTextColor: { type: 'string', default: '' },
+      bodyBgColor: { type: 'string', default: '' },
+      bodyTextColor: { type: 'string', default: '' }
     },
     edit: function (props) {
+      var a = props.attributes;
+      var designs = ['simple', 'card', 'line', 'filled', 'soft'];
+      var design = designs.indexOf(a.design) !== -1 ? a.design : 'simple';
+      var style = {};
+      [['--ksg-acc-title-bg', a.titleBgColor], ['--ksg-acc-title-text', a.titleTextColor],
+       ['--ksg-acc-body-bg', a.bodyBgColor], ['--ksg-acc-body-text', a.bodyTextColor]].forEach(function (pair) {
+        if (/^#[0-9a-fA-F]{6}$/.test(pair[1] || '')) { style[pair[0]] = pair[1]; }
+      });
       return el(Fragment, null,
-        inspector(toggle(props, 'faqSchema', 'FAQ構造化データを出力')),
-        el('div', useBlockProps({ className: 'ksg-accordion' }),
+        inspector([
+          select(props, 'design', 'デザイン', [
+            { label: 'シンプル', value: 'simple' },
+            { label: 'カード', value: 'card' },
+            { label: 'ライン', value: 'line' },
+            { label: '見出し塗り', value: 'filled' },
+            { label: 'やわらか', value: 'soft' }
+          ]),
+          colorControl(props, 'titleBgColor', '見出し背景色'),
+          colorControl(props, 'titleTextColor', '見出し文字色'),
+          colorControl(props, 'bodyBgColor', '内容背景色'),
+          colorControl(props, 'bodyTextColor', '内容文字色'),
+          toggle(props, 'faqSchema', 'FAQ構造化データを出力')
+        ]),
+        el('div', useBlockProps({ className: 'ksg-accordion ksg-accordion--' + design, style: style }),
           el(InnerBlocks, {
             allowedBlocks: ['kisaragi/accordion-item'],
             template: [
@@ -1382,6 +1408,8 @@
       className: { type: 'string', default: '' },
       title: { type: 'string', default: '' },
       open: { type: 'boolean', default: false },
+      iconCustomize: { type: 'boolean', default: false },
+      iconMode: { type: 'string', default: '' },
       titleIcon: { type: 'string', default: '' },
       titleIconColor: { type: 'string', default: '' },
       contentIcon: { type: 'string', default: '' },
@@ -1389,27 +1417,65 @@
     },
     edit: function (props) {
       var a = props.attributes;
+      /* アイコン表示モード解決（PHP kisaragi_accordion_icon_mode と一致させる）。
+         既存コンテンツ互換: iconMode未設定でもアイコン設定済みならカスタム扱い。 */
+      var mode = a.iconCustomize ? 'custom'
+        : (a.iconMode === 'qa' || a.iconMode === 'none') ? a.iconMode
+        : (a.titleIcon || a.contentIcon) ? 'custom' : 'none';
       function accIcon(name, color) {
         if (!name || !ICON_PATHS[name]) { return null; }
         var style = /^#[0-9a-fA-F]{6}$/.test(color || '') ? { color: color } : null;
         return el('span', { className: 'ksg-accordion__icon', 'aria-hidden': true, style: style }, iconSvg(name));
       }
+      function qaBadge(letter) {
+        return el('span', {
+          className: 'ksg-accordion__qa ksg-accordion__qa--' + letter.toLowerCase(),
+          'aria-hidden': true
+        }, letter);
+      }
+      var titleIcon = mode === 'qa' ? qaBadge('Q') : mode === 'custom' ? accIcon(a.titleIcon, a.titleIconColor) : null;
+      var contentIcon = mode === 'qa' ? qaBadge('A') : mode === 'custom' ? accIcon(a.contentIcon, a.contentIconColor) : null;
       return el(Fragment, null,
         inspector([
           toggle(props, 'open', '最初から開いておく'),
-          iconPickerControl(props, 'titleIcon', '見出しアイコン'),
-          a.titleIcon ? colorControl(props, 'titleIconColor', '見出しアイコン色') : null,
-          iconPickerControl(props, 'contentIcon', '内容アイコン'),
-          a.contentIcon ? colorControl(props, 'contentIconColor', '内容アイコン色') : null
+          el(ToggleControl, {
+            label: 'アイコンをカスタマイズ（見出し・内容）',
+            checked: mode === 'custom',
+            onChange: function (value) {
+              if (value) {
+                props.setAttributes({ iconCustomize: true });
+              } else {
+                props.setAttributes({
+                  iconCustomize: false,
+                  iconMode: a.iconMode === 'qa' ? 'qa' : 'none'
+                });
+              }
+            }
+          }),
+          mode === 'custom' ? iconPickerControl(props, 'titleIcon', '見出しアイコン') : null,
+          mode === 'custom' && a.titleIcon ? colorControl(props, 'titleIconColor', '見出しアイコン色') : null,
+          mode === 'custom' ? iconPickerControl(props, 'contentIcon', '内容アイコン') : null,
+          mode === 'custom' && a.contentIcon ? colorControl(props, 'contentIconColor', '内容アイコン色') : null,
+          mode !== 'custom' ? el(SelectControl, {
+            label: 'アイコン表示',
+            value: mode,
+            options: [
+              { label: 'なし', value: 'none' },
+              { label: 'FAQ用 Q・A', value: 'qa' }
+            ],
+            onChange: function (value) {
+              props.setAttributes({ iconCustomize: false, iconMode: value });
+            }
+          }) : null
         ]),
         el('div', useBlockProps({ className: 'ksg-accordion__item' }),
-          el('div', { className: 'ksg-accordion__title' + (a.titleIcon ? ' has-icon' : '') },
-            accIcon(a.titleIcon, a.titleIconColor),
+          el('div', { className: 'ksg-accordion__title' + (titleIcon ? ' has-icon' : '') },
+            titleIcon,
             rich(props, 'title', 'span', 'ksg-accordion__title-text', '項目のタイトル')
           ),
-          el('div', { className: 'ksg-accordion__body' + (a.contentIcon ? ' has-icon' : '') },
-            accIcon(a.contentIcon, a.contentIconColor),
-            a.contentIcon
+          el('div', { className: 'ksg-accordion__body' + (contentIcon ? ' has-icon' : '') },
+            contentIcon,
+            contentIcon
               ? el('div', { className: 'ksg-accordion__body-inner' }, el(InnerBlocks, { templateLock: false }))
               : el(InnerBlocks, { templateLock: false })
           )

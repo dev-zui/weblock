@@ -58,7 +58,7 @@ function kisaragi_demo_review( $name, $rating, $good, $bad, $btn = '公式サイ
 }
 function kisaragi_demo_faq( $q, $a ) {
 	return kisaragi_demo_block( 'kisaragi/accordion', array( 'faqSchema' => true ), array(
-		kisaragi_demo_block( 'kisaragi/accordion-item', array( 'title' => $q, 'titleIcon' => 'question', 'contentIcon' => 'check' ), array( kisaragi_demo_p( $a ) ) ),
+		kisaragi_demo_block( 'kisaragi/accordion-item', array( 'title' => $q, 'iconMode' => 'qa' ), array( kisaragi_demo_p( $a ) ) ),
 	) );
 }
 function kisaragi_demo_step( $num, $title, $body ) {

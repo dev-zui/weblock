@@ -19,15 +19,14 @@ function kisaragi_pattern_block( $name, $attributes = array(), $inner = null ) {
 	return '<!-- wp:' . $name . $json . ' -->' . $inner . '<!-- /wp:' . $name . ' -->';
 }
 
-/** FAQアコーディオン（faqSchema有効、質問／チェックアイコン付き）。$items は [質問, 回答] の配列。 */
+/** FAQアコーディオン（faqSchema有効、Q/Aバッジ付き）。$items は [質問, 回答] の配列。 */
 function kisaragi_pattern_faq_accordion( $items ) {
 	$inner = '';
 	foreach ( $items as $i => $item ) {
 		$inner .= kisaragi_pattern_block( 'kisaragi/accordion-item', array(
-			'title'       => $item[0],
-			'open'        => 0 === $i,
-			'titleIcon'   => 'question',
-			'contentIcon' => 'check',
+			'title'    => $item[0],
+			'open'     => 0 === $i,
+			'iconMode' => 'qa',
 		), kisaragi_pattern_p( $item[1] ) );
 	}
 	return kisaragi_pattern_block( 'kisaragi/accordion', array( 'faqSchema' => true ), $inner );
