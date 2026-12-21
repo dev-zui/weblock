@@ -134,13 +134,16 @@ return $ip;
 */
 function weblock_contact_replace_tags( $template, $form, $fields, $values) {
 $all = array();
+$visible = weblock_contact_visibility( $fields, $values);
 foreach ( $fields as $field) {
 $name = $field['name'];
 $value = isset( $values[ $name])? $values[ $name]: '';
 if ( is_array( $value)) {
 $value = implode( '、', $value);
 }
+if ( ! empty( $visible[ $name])) {
 $all[] = $field['label']. '：'. $value;
+}
 $template = str_replace( '{'. $name. '}', (string) $value, $template);
 }
 $template = str_replace( '{all_fields}', implode( "\n", $all), $template);
@@ -154,4 +157,106 @@ return $template;
 function weblock_contact_from_configured() {
 	$s = weblock_contact_settings();
 	return '' !== trim( (string) $s['from_name'] ) && is_email( $s['from_email'] );
+}
+
+/* -------------------------------------------------------------------------
+ * URL parameter initial values + conditional display
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Initial values from URL parameters: ?wbc_{field_name}={value}
+ * select/radio/checkbox only accept values that exist in the options.
+ * checkbox accepts an array (?wbc_x[]=a&wbc_x[]=b) or comma-separated.
+ */
+function weblock_contact_initial_values( $fields ) {
+	$values = array();
+	foreach ( $fields as $field ) {
+		$name = $field['name'];
+		$key  = 'wbc_' . $name;
+		if ( ! isset( $_GET[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			continue;
+		}
+		$raw  = wp_unslash( $_GET[ $key ] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput
+		$type = $field['type'];
+		if ( 'file' === $type ) {
+			continue;
+		}
+		if ( 'checkbox' === $type ) {
+			$items = is_array( $raw ) ? $raw : explode( ',', (string) $raw );
+			$items = array_map( 'sanitize_text_field', $items );
+			$items = array_values( array_intersect( $items, weblock_contact_field_options( $field ) ) );
+			if ( $items ) {
+				$values[ $name ] = $items;
+			}
+			continue;
+		}
+		if ( is_array( $raw ) ) {
+			continue;
+		}
+		if ( 'consent' === $type ) {
+			if ( '1' === (string) $raw ) {
+				$values[ $name ] = '同意する';
+			}
+			continue;
+		}
+		$value = 'textarea' === $type ? sanitize_textarea_field( $raw ) : sanitize_text_field( $raw );
+		if ( in_array( $type, array( 'select', 'radio' ), true ) ) {
+			if ( ! in_array( $value, weblock_contact_field_options( $field ), true ) ) {
+				continue;
+			}
+		} elseif ( 'date' === $type && ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $value ) ) {
+			continue;
+		}
+		$values[ $name ] = mb_substr( $value, 0, 2000 );
+	}
+	return $values;
+}
+
+/**
+ * Whether a field's display condition is met by the given values.
+ * Fields without a condition are always visible.
+ */
+function weblock_contact_condition_met( $field, $values ) {
+	$cond_field = isset( $field['cond_field'] ) ? (string) $field['cond_field'] : '';
+	$cond_value = isset( $field['cond_value'] ) ? (string) $field['cond_value'] : '';
+	if ( '' === $cond_field || '' === $cond_value ) {
+		return true;
+	}
+	$source = isset( $values[ $cond_field ] ) ? $values[ $cond_field ] : '';
+	if ( is_array( $source ) ) {
+		return in_array( $cond_value, $source, true );
+	}
+	return (string) $source === $cond_value;
+}
+
+/**
+ * Visibility map (field name => bool) for the given values.
+ * Hidden fields count as empty when evaluating other fields' conditions,
+ * so chained conditions collapse together. Iterates until stable.
+ */
+function weblock_contact_visibility( $fields, $values ) {
+	$visible = array();
+	foreach ( $fields as $field ) {
+		$visible[ $field['name'] ] = true;
+	}
+	for ( $i = 0; $i <= count( $fields ); $i++ ) {
+		$effective = $values;
+		foreach ( $fields as $field ) {
+			if ( empty( $visible[ $field['name'] ] ) ) {
+				$effective[ $field['name'] ] = 'checkbox' === $field['type'] ? array() : '';
+			}
+		}
+		$changed = false;
+		foreach ( $fields as $field ) {
+			$met = weblock_contact_condition_met( $field, $effective );
+			if ( $met !== $visible[ $field['name'] ] ) {
+				$visible[ $field['name'] ] = $met;
+				$changed = true;
+			}
+		}
+		if ( ! $changed ) {
+			break;
+		}
+	}
+	return $visible;
 }

@@ -135,8 +135,26 @@ function weblock_contact_shortcode_box( $post ) {
 	echo '</div>';
 }
 
-function weblock_contact_field_row( $index, $field ) {
-	$types = weblock_contact_field_types();
+function weblock_contact_field_row( $index, $field, $all_fields = array() ) {
+	$types      = weblock_contact_field_types();
+	$cond_field = $field['cond_field'] ?? '';
+	$cond_value = $field['cond_value'] ?? '';
+	// Condition source candidates: other select/radio/checkbox fields.
+	$sources = array();
+	foreach ( $all_fields as $other ) {
+		if ( ( $other['name'] ?? '' ) === ( $field['name'] ?? '' ) ) {
+			continue;
+		}
+		if ( in_array( $other['type'] ?? '', array( 'select', 'radio', 'checkbox' ), true ) ) {
+			$sources[] = $other;
+		}
+	}
+	$cond_options = array();
+	foreach ( $sources as $source ) {
+		if ( $source['name'] === $cond_field ) {
+			$cond_options = weblock_contact_field_options( $source );
+		}
+	}
 	?>
 	<tr class="wbc-field-row">
 		<td class="wbc-drag" title="<?php esc_attr_e( 'ドラッグで並び替え', 'weblock-contact' ); ?>">⠿</td>
@@ -158,6 +176,34 @@ function weblock_contact_field_row( $index, $field ) {
 			<button type="button" class="wb-ui-btn wb-ui-btn--sm wb-ui-btn--danger wbc-remove-field"><?php esc_html_e( '削除', 'weblock-contact' ); ?></button>
 		</td>
 	</tr>
+	<tr class="wbc-field-detail">
+		<td></td>
+		<td colspan="7">
+			<div class="wbc-detail-grid">
+				<div class="wbc-detail-item">
+					<span class="wbc-detail-label"><?php esc_html_e( '表示条件', 'weblock-contact' ); ?></span>
+					<select name="wbc_fields[<?php echo esc_attr( $index ); ?>][cond_field]" class="wbc-cond-field">
+						<option value=""><?php esc_html_e( '常に表示', 'weblock-contact' ); ?></option>
+						<?php foreach ( $sources as $source ) : ?>
+							<option value="<?php echo esc_attr( $source['name'] ); ?>" <?php selected( $cond_field, $source['name'] ); ?>><?php echo esc_html( $source['label'] ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<span class="wbc-detail-text"><?php esc_html_e( 'が', 'weblock-contact' ); ?></span>
+					<select name="wbc_fields[<?php echo esc_attr( $index ); ?>][cond_value]" class="wbc-cond-value">
+						<option value=""><?php esc_html_e( '（選択してください）', 'weblock-contact' ); ?></option>
+						<?php foreach ( $cond_options as $opt ) : ?>
+							<option value="<?php echo esc_attr( $opt ); ?>" <?php selected( $cond_value, $opt ); ?>><?php echo esc_html( $opt ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<span class="wbc-detail-text"><?php esc_html_e( 'のときだけ表示', 'weblock-contact' ); ?></span>
+				</div>
+				<div class="wbc-detail-item wbc-param-info">
+					<span class="wbc-detail-label"><?php esc_html_e( '初期値パラメータ', 'weblock-contact' ); ?></span>
+					<span class="wbc-param-examples"></span>
+				</div>
+			</div>
+		</td>
+	</tr>
 	<?php
 }
 
@@ -166,7 +212,8 @@ function weblock_contact_fields_box( $post ) {
 	$fields = weblock_contact_form_fields( $post->ID );
 	?>
 	<div class="wb-ui wbc-admin">
-	<p class="description"><?php esc_html_e( '名前（name）は英数字と _ - のみ。メール本文では {your_name} のように置換できます。選択・チェックボックス・ラジオは選択肢を1行に1つ入力してください。', 'weblock-contact' ); ?></p>
+	<p class="description"><?php esc_html_e( '名前（name）は英数字と _ - のみ。メール本文では {your_name} のように置換できます。選択・チェックボックス・ラジオは選択肢を1行に1つ入力してください。', 'weblock-contact' ); ?><br>
+	<?php esc_html_e( '表示条件を設定すると、条件元の選択項目が指定の値のときだけそのフィールドを表示します（非表示の間は必須チェック・送信の対象外）。初期値パラメータ（?wbc_名前=値）をフォームページのURLに付けると、その値が最初から入力・選択された状態で開きます。複数フィールドは & でつなげられます。', 'weblock-contact' ); ?></p>
 	<table class="widefat wbc-fields-table">
 		<thead>
 			<tr>
@@ -181,7 +228,7 @@ function weblock_contact_fields_box( $post ) {
 			</tr>
 		</thead>
 		<tbody id="wbc-fields-body">
-			<?php foreach ( $fields as $i => $field ) { weblock_contact_field_row( $i, $field ); } ?>
+			<?php foreach ( $fields as $i => $field ) { weblock_contact_field_row( $i, $field, $fields ); } ?>
 		</tbody>
 	</table>
 	<p><button type="button" class="wb-ui-btn wb-ui-btn--primary" id="wbc-add-field"><?php esc_html_e( '＋ フィールドを追加', 'weblock-contact' ); ?></button></p>
@@ -295,7 +342,23 @@ function weblock_contact_save_form( $post_id ) {
 			'required'    => empty( $row['required'] ) ? 0 : 1,
 			'placeholder' => sanitize_text_field( $row['placeholder'] ?? '' ),
 			'options'     => sanitize_textarea_field( $row['options'] ?? '' ),
+			'cond_field'  => sanitize_key( $row['cond_field'] ?? '' ),
+			'cond_value'  => sanitize_text_field( $row['cond_value'] ?? '' ),
 		);
+	}
+	// Validate display conditions against the final field list.
+	$by_name = array();
+	foreach ( $fields as $field ) {
+		$by_name[ $field['name'] ] = $field;
+	}
+	foreach ( $fields as $i => $field ) {
+		$source = $by_name[ $field['cond_field'] ] ?? null;
+		if ( ! $source || $field['cond_field'] === $field['name']
+			|| ! in_array( $source['type'], array( 'select', 'radio', 'checkbox' ), true )
+			|| ! in_array( $field['cond_value'], weblock_contact_field_options( $source ), true ) ) {
+			$fields[ $i ]['cond_field'] = '';
+			$fields[ $i ]['cond_value'] = '';
+		}
 	}
 	update_post_meta( $post_id, '_wbc_fields', $fields );
 

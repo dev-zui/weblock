@@ -26,10 +26,29 @@ function weblock_contact_validate( $fields, $input, $files_input ) {
 	$values = array();
 	$errors = array();
 	$settings = weblock_contact_settings();
+	// Conditional display: judge visibility from the submitted values first.
+	// Hidden fields are excluded from validation and their values ignored.
+	$raw_values = array();
+	foreach ( $fields as $field ) {
+		$fname = $field['name'];
+		if ( 'checkbox' === $field['type'] ) {
+			$raw = isset( $input[ $fname ] ) && is_array( $input[ $fname ] ) ? array_map( 'sanitize_text_field', wp_unslash( $input[ $fname ] ) ) : array();
+			$raw_values[ $fname ] = array_values( array_intersect( $raw, weblock_contact_field_options( $field ) ) );
+		} elseif ( 'file' === $field['type'] ) {
+			$raw_values[ $fname ] = '';
+		} else {
+			$raw_values[ $fname ] = isset( $input[ $fname ] ) && ! is_array( $input[ $fname ] ) ? sanitize_text_field( wp_unslash( $input[ $fname ] ) ) : '';
+		}
+	}
+	$visible = weblock_contact_visibility( $fields, $raw_values );
 	foreach ( $fields as $field ) {
 		$name  = $field['name'];
 		$label = $field['label'];
 		$type  = $field['type'];
+		if ( empty( $visible[ $name ] ) ) {
+			$values[ $name ] = 'checkbox' === $type ? array() : '';
+			continue;
+		}
 		if ( 'file' === $type ) {
 			$file = $files_input[ $name ] ?? null;
 			$has  = $file && ! empty( $file['name'] ) && UPLOAD_ERR_NO_FILE !== ( $file['error'] ?? UPLOAD_ERR_NO_FILE );
@@ -168,11 +187,12 @@ function weblock_contact_tmp_dir() {
 	return $dir;
 }
 
-function weblock_contact_store_files( $fields, $files_input ) {
+function weblock_contact_store_files( $fields, $files_input, $values = array() ) {
 	$stored = array();
 	$dir    = weblock_contact_tmp_dir();
+	$visible = weblock_contact_visibility( $fields, $values );
 	foreach ( $fields as $field ) {
-		if ( 'file' !== $field['type'] ) {
+		if ( 'file' !== $field['type'] || empty( $visible[ $field['name'] ] ) ) {
 			continue;
 		}
 		$file = $files_input[ $field['name'] ] ?? null;
@@ -310,7 +330,7 @@ function weblock_contact_handle_submission() {
 		return;
 	}
 
-	$stored = weblock_contact_store_files( $fields, $files );
+	$stored = weblock_contact_store_files( $fields, $files, $values );
 
 	if ( ! empty( $form_settings['confirm'] ) && 'confirm' === $step ) {
 		$token = wp_generate_password( 32, false );
@@ -404,7 +424,9 @@ function weblock_contact_shortcode( $atts ) {
 		<div class="wbc-confirm">
 			<p class="wbc-confirm__lead"><?php esc_html_e( '以下の内容で送信します。よろしければ「送信する」を押してください。', 'weblock-contact' ); ?></p>
 			<table class="wbc-confirm__table">
+				<?php $confirm_visible = weblock_contact_visibility( $fields, $state['values'] ); ?>
 				<?php foreach ( $fields as $field ) : ?>
+					<?php if ( empty( $confirm_visible[ $field['name'] ] ) ) { continue; } ?>
 					<?php $v = $state['values'][ $field['name'] ] ?? ''; ?>
 					<tr>
 						<th><?php echo esc_html( $field['label'] ); ?></th>
@@ -427,8 +449,10 @@ function weblock_contact_shortcode( $atts ) {
 		return ob_get_clean();
 	}
 
-	$values = $state['values'] ?? array();
+	// Submitted values (validation error re-display) win over URL parameters.
+	$values = isset( $state['values'] ) ? $state['values'] : weblock_contact_initial_values( $fields );
 	$errors = $state['errors'] ?? array();
+	$visible = weblock_contact_visibility( $fields, $values );
 	$has_file = false;
 	foreach ( $fields as $field ) {
 		if ( 'file' === $field['type'] ) {
@@ -453,7 +477,7 @@ function weblock_contact_shortcode( $atts ) {
 			$required = ! empty( $field['required'] ) || 'consent' === $field['type'];
 			$options  = weblock_contact_field_options( $field );
 			?>
-			<div class="wbc-field">
+			<div class="wbc-field" data-wbc-field="<?php echo esc_attr( $name ); ?>"<?php if ( ! empty( $field['cond_field'] ) && ! empty( $field['cond_value'] ) ) : ?> data-wbc-cond-field="<?php echo esc_attr( $field['cond_field'] ); ?>" data-wbc-cond-value="<?php echo esc_attr( $field['cond_value'] ); ?>"<?php endif; ?><?php echo empty( $visible[ $name ] ) ? ' hidden' : ''; ?>>
 				<?php if ( 'consent' !== $field['type'] ) : ?>
 					<label class="wbc-label" for="wbc-<?php echo esc_attr( $form_id . '-' . $name ); ?>">
 						<?php echo esc_html( $field['label'] ); ?>

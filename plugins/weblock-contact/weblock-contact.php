@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       確認画面・自動返信・送信履歴・Turnstile / reCAPTCHA対応のお問い合わせフォームをショートコードで追加できる、完全無料のフォームプラグイン。
  * Update URI:        https://weblock.works
- * Version:           0.0.5
+ * Version:           0.0.6
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_CONTACT_VERSION', '0.0.5' );
+define( 'WEBLOCK_CONTACT_VERSION', '0.0.6' );
 define( 'WEBLOCK_CONTACT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_CONTACT_URL', plugin_dir_url( __FILE__ ) );
 
@@ -66,4 +66,4 @@ register_activation_hook( __FILE__, 'weblock_contact_activate' );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'contact', __FILE__, '0.0.5', 'WeBlock Contact' );
+weblock_update_checker_init( 'contact', __FILE__, '0.0.6', 'WeBlock Contact' );
