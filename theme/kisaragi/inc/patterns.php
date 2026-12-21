@@ -19,6 +19,20 @@ function kisaragi_pattern_block( $name, $attributes = array(), $inner = null ) {
 	return '<!-- wp:' . $name . $json . ' -->' . $inner . '<!-- /wp:' . $name . ' -->';
 }
 
+/** FAQアコーディオン（faqSchema有効、質問／チェックアイコン付き）。$items は [質問, 回答] の配列。 */
+function kisaragi_pattern_faq_accordion( $items ) {
+	$inner = '';
+	foreach ( $items as $i => $item ) {
+		$inner .= kisaragi_pattern_block( 'kisaragi/accordion-item', array(
+			'title'       => $item[0],
+			'open'        => 0 === $i,
+			'titleIcon'   => 'question',
+			'contentIcon' => 'check',
+		), kisaragi_pattern_p( $item[1] ) );
+	}
+	return kisaragi_pattern_block( 'kisaragi/accordion', array( 'faqSchema' => true ), $inner );
+}
+
 function kisaragi_pattern_section( $bg, $eyebrow, $heading, $inner ) {
 	return kisaragi_pattern_block( 'kisaragi/section', array(
 		'align'   => 'full',
@@ -256,17 +270,10 @@ function kisaragi_register_patterns() {
 		'faq'           => array(
 			'title'   => __( 'FAQセクション', 'kisaragi' ),
 			'content' => kisaragi_pattern_h( 'よくある質問' )
-				. kisaragi_pattern_block( 'kisaragi/faq', array(
-					'question' => '無料で試せますか？',
-					'answer'   => 'はい、30日間の無料体験をご用意しています。クレジットカードの登録も不要です。',
-				) )
-				. kisaragi_pattern_block( 'kisaragi/faq', array(
-					'question' => '解約はいつでもできますか？',
-					'answer'   => 'いつでも解約できます。違約金もありません。',
-				) )
-				. kisaragi_pattern_block( 'kisaragi/faq', array(
-					'question' => 'サポート体制を教えてください。',
-					'answer'   => 'メール・チャットで平日9時〜18時に対応しています。',
+				. kisaragi_pattern_faq_accordion( array(
+					array( '無料で試せますか？', 'はい、30日間の無料体験をご用意しています。クレジットカードの登録も不要です。' ),
+					array( '解約はいつでもできますか？', 'いつでも解約できます。違約金もありません。' ),
+					array( 'サポート体制を教えてください。', 'メール・チャットで平日9時〜18時に対応しています。' ),
 				) ),
 		),
 		'cta'           => array(
@@ -384,8 +391,10 @@ function kisaragi_register_patterns() {
 					) )
 				)
 				. kisaragi_pattern_h( 'よくある質問' )
-				. kisaragi_pattern_block( 'kisaragi/faq', array( 'question' => '無料で試せますか？', 'answer' => 'はい、30日間の無料体験をご用意しています。' ) )
-				. kisaragi_pattern_block( 'kisaragi/faq', array( 'question' => '解約はいつでもできますか？', 'answer' => 'いつでも解約できます。違約金もありません。' ) )
+				. kisaragi_pattern_faq_accordion( array(
+					array( '無料で試せますか？', 'はい、30日間の無料体験をご用意しています。' ),
+					array( '解約はいつでもできますか？', 'いつでも解約できます。違約金もありません。' ),
+				) )
 				. kisaragi_pattern_block( 'kisaragi/cta', array(
 					'color' => 'dark', 'btnUrl' => '#apply', 'title' => 'まずは無料でお試しください',
 					'body' => '30日間の無料体験で、すべての機能をお使いいただけます。', 'btnText' => '無料ではじめる',

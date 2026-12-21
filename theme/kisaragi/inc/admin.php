@@ -142,7 +142,7 @@ function kisaragi_admin_page() {
 			<div class="wb-ui-header__row">
 				<div class="wb-ui-header__main">
 					<h1><?php esc_html_e( 'KISARAGI設定', 'kisaragi' ); ?></h1>
-					<p class="wb-ui-header__desc"><?php esc_html_e( 'デザイン（カラー・フォント・ヘッダー・フッター）はカスタマイザー、高速化・計測・エディター設定などの運用系はこの画面で設定します。ページの中身はブロックエディタで自由に作れます（専用ブロック32種・パターン・ブロックパーツ）。', 'kisaragi' ); ?></p>
+					<p class="wb-ui-header__desc"><?php esc_html_e( 'デザイン（カラー・フォント・ヘッダー・フッター）はカスタマイザー、高速化・計測・エディター設定などの運用系はこの画面で設定します。ページの中身はブロックエディタで自由に作れます（専用ブロック31種・パターン・ブロックパーツ）。', 'kisaragi' ); ?></p>
 				</div>
 			</div>
 		</div>

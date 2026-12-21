@@ -776,26 +776,6 @@
     save: function () { return null; }
   });
 
-  /* ---------------- kisaragi/faq ---------------- */
-  registerBlockType('kisaragi/faq', {
-    apiVersion: 3,
-    title: 'FAQ（よくある質問）',
-    description: 'クリックで開く質問・回答',
-    icon: 'editor-help',
-    category: 'kisaragi',
-    attributes: {
-      className: { type: 'string', default: '' },
-      question: { type: 'string', default: '' },
-      answer: { type: 'string', default: '' }
-    },
-    edit: function (props) {
-      return el('div', useBlockProps({ className: 'ksg-faq', style: { borderBottom: '1px solid #e6e6e6', padding: '6px 0' } }),
-        rich(props, 'question', 'div', '', '質問を入力…'),
-        rich(props, 'answer', 'div', 'ksg-faq__a', '回答を入力…')
-      );
-    },
-    save: function () { return null; }
-  });
 
   /* ---------------- kisaragi/step ---------------- */
   registerBlockType('kisaragi/step', {
@@ -1394,15 +1374,37 @@
     attributes: {
       className: { type: 'string', default: '' },
       title: { type: 'string', default: '' },
-      open: { type: 'boolean', default: false }
+      open: { type: 'boolean', default: false },
+      titleIcon: { type: 'string', default: '' },
+      titleIconColor: { type: 'string', default: '' },
+      contentIcon: { type: 'string', default: '' },
+      contentIconColor: { type: 'string', default: '' }
     },
     edit: function (props) {
+      var a = props.attributes;
+      function accIcon(name, color) {
+        if (!name || !ICON_PATHS[name]) { return null; }
+        var style = /^#[0-9a-fA-F]{6}$/.test(color || '') ? { color: color } : null;
+        return el('span', { className: 'ksg-accordion__icon', 'aria-hidden': true, style: style }, iconSvg(name));
+      }
       return el(Fragment, null,
-        inspector(toggle(props, 'open', '最初から開いておく')),
+        inspector([
+          toggle(props, 'open', '最初から開いておく'),
+          iconPickerControl(props, 'titleIcon', '見出しアイコン'),
+          a.titleIcon ? colorControl(props, 'titleIconColor', '見出しアイコン色') : null,
+          iconPickerControl(props, 'contentIcon', '内容アイコン'),
+          a.contentIcon ? colorControl(props, 'contentIconColor', '内容アイコン色') : null
+        ]),
         el('div', useBlockProps({ className: 'ksg-accordion__item' }),
-          rich(props, 'title', 'div', 'ksg-accordion__title', '項目のタイトル'),
-          el('div', { className: 'ksg-accordion__body' },
-            el(InnerBlocks, { templateLock: false })
+          el('div', { className: 'ksg-accordion__title' + (a.titleIcon ? ' has-icon' : '') },
+            accIcon(a.titleIcon, a.titleIconColor),
+            rich(props, 'title', 'span', 'ksg-accordion__title-text', '項目のタイトル')
+          ),
+          el('div', { className: 'ksg-accordion__body' + (a.contentIcon ? ' has-icon' : '') },
+            accIcon(a.contentIcon, a.contentIconColor),
+            a.contentIcon
+              ? el('div', { className: 'ksg-accordion__body-inner' }, el(InnerBlocks, { templateLock: false }))
+              : el(InnerBlocks, { templateLock: false })
           )
         )
       );
