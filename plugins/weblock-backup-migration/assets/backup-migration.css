@@ -140,3 +140,14 @@ textarea.wbm-input {
 #wbm-upload-form .wb-ui-actions {
 	margin-top: 16px;
 }
+
+.wbm-interrupted .wb-ui-actions,
+.wbm-result .wb-ui-actions {
+	margin-top: 16px;
+}
+
+.wbm-result ul {
+	margin: 8px 0 16px;
+	padding-left: 20px;
+	line-height: 1.7;
+}

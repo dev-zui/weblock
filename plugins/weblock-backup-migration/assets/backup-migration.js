@@ -9,20 +9,91 @@
 
 	function $(id) { return document.getElementById(id); }
 
+	function parseResponse(res) {
+		return res.text().then(function (text) {
+			var json = null;
+			try { json = JSON.parse(text); } catch (e) { /* 非JSON応答 */ }
+			if (json && json.success) { return json.data; }
+			var err;
+			if (json && json.data && json.data.message) {
+				err = new Error(json.data.message);
+				err.data = json.data;
+			} else if (json === -1 || json === 0 || !json) {
+				// nonce失敗（-1）・アクション未登録（0）・PHP致命的エラー（HTML）等。
+				// 汎用文言だけにせず、HTTPステータスと応答の断片を示す。
+				var snippet = String(text || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+				err = new Error('サーバーから正常な応答がありませんでした（HTTP ' + res.status + '）。'
+					+ 'ログインセッションが切れたか、プラグインが読み込まれていない可能性があります。'
+					+ 'ページを再読み込みして、再ログイン後に「中断した復元」から続きを再開してください。'
+					+ (snippet && snippet !== '-1' && snippet !== '0' ? ' 応答: ' + snippet : ''));
+				err.data = { http_status: res.status };
+			} else {
+				err = new Error(cfg.i18n.error + '（HTTP ' + res.status + '）');
+				err.data = { http_status: res.status };
+			}
+			throw err;
+		});
+	}
+
 	function post(action, data) {
 		var body = new FormData();
 		body.append('action', action);
 		body.append('nonce', cfg.nonce || '');
 		Object.keys(data || {}).forEach(function (key) { body.append(key, data[key]); });
 		return fetch(cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body })
-			.then(function (res) { return res.json(); })
-			.then(function (json) {
-				if (!json || !json.success) {
-					var msg = (json && json.data && json.data.message) || cfg.i18n.error;
-					throw new Error(msg);
-				}
-				return json.data;
+			.then(parseResponse)
+			.catch(function (err) {
+				if (err && err.data) { throw err; }
+				throw new Error('通信に失敗しました。ネットワーク接続を確認してください。（' + (err && err.message ? err.message : err) + '）');
 			});
+	}
+
+	// エラー表示: 何が起きたか・止まった段階・次に何をすべきかを示す。
+	function errorHtml(err) {
+		var data = (err && err.data) || {};
+		var html = '<h2 class="wb-ui-card__title">' + escapeHtml(cfg.i18n.error) + '</h2>';
+		if (data.phase_label) {
+			html += '<p>止まった段階: ' + escapeHtml(data.phase_label) + '</p>';
+		}
+		html += '<p>' + escapeHtml(err && err.message ? err.message : cfg.i18n.error) + '</p>';
+		html += '<p>次にできること:</p><ul>'
+			+ '<li>「続きから再開する」で、止まったところから処理を続けられます（ロックは解放済みです）。</li>'
+			+ '<li>再ログインが必要な場合は、ログイン後にこの画面の「中断した復元」から再開してください。</li>'
+			+ (data.prebackup_file
+				? '<li>巻き戻す場合は、バックアップ一覧から復元前バックアップ「' + escapeHtml(data.prebackup_file) + '」を復元してください。</li>'
+				: '<li>巻き戻す場合は、バックアップ一覧の「復元前」バックアップを復元してください。</li>')
+			+ '</ul>';
+		html += '<div class="wb-ui-actions">'
+			+ (data.resumable && data.job_id
+				? '<button type="button" class="wb-ui-btn wb-ui-btn--primary" id="wbm-error-resume" data-job-id="' + escapeHtml(data.job_id) + '">続きから再開する</button>'
+				: '')
+			+ '<button type="button" class="wb-ui-btn" onclick="location.reload()">再読み込み</button>'
+			+ '</div>';
+		return html;
+	}
+
+	function showError(err) {
+		showResult(errorHtml(err));
+		var resumeBtn = $('wbm-error-resume');
+		if (resumeBtn) {
+			resumeBtn.addEventListener('click', function () { resumeJob(resumeBtn.dataset.jobId); });
+		}
+	}
+
+	function resumeJob(jobId) {
+		post('weblock_backup_migration_job_resume', { job_id: jobId }).then(function (data) {
+			var interrupted = $('wbm-interrupted-job');
+			if (interrupted) { interrupted.remove(); }
+			var title = data.kind === 'restore' ? '復元しています' : 'バックアップを作成しています';
+			runJob(data.job_id, title, function (result) {
+				if (data.kind === 'restore') {
+					showRestoreDone(result);
+				} else {
+					showResult('<h2 class="wb-ui-card__title">バックアップが完了しました。</h2>');
+					refreshBackupList().catch(function () {});
+				}
+			}, data.job_token);
+		}).catch(showError);
 	}
 
 	function showProgress(title) {
@@ -133,10 +204,27 @@
 				currentJob = null;
 				currentJobToken = '';
 				if (createBtn) { createBtn.disabled = false; }
-				showResult('<h2 class="wb-ui-card__title">' + escapeHtml(cfg.i18n.error) + '</h2><p>' + escapeHtml(err.message) + '</p>');
+				showError(err);
 			});
 		}
 		step();
+	}
+
+	function showRestoreDone(result) {
+		var html = '<h2 class="wb-ui-card__title">復元が完了しました。</h2>';
+		if (result.target_home) { html += '<p>移行先URL: ' + escapeHtml(result.target_home) + '</p>'; }
+		if (typeof result.url_replacements !== 'undefined') { html += '<p>URL置換: ' + escapeHtml(result.url_replacements) + ' 件</p>'; }
+		if (result.prebackup_file) { html += '<p>復元前のバックアップ: ' + escapeHtml(result.prebackup_file) + '</p>'; }
+		if (result.kept_admin && result.kept_admin.login) {
+			html += '<p>現在の管理者アカウント（' + escapeHtml(result.kept_admin.login) + '）を保持しました。同じユーザー名・パスワードでログインできます。</p>';
+		}
+		if (result.theme_warning) { html += '<p>' + escapeHtml(result.theme_warning) + '</p>'; }
+		if (result.errors && result.errors.length) {
+			html += '<p>注意:</p><ul>' + result.errors.map(function (e) { return '<li>' + escapeHtml(e) + '</li>'; }).join('') + '</ul>';
+		}
+		html += '<p>サイトの表示を確認してください。再ログインが必要になる場合があります。</p>';
+		html += '<div class="wb-ui-actions"><button type="button" class="wb-ui-btn wb-ui-btn--primary" onclick="location.reload()">再読み込み</button></div>';
+		showResult(html);
 	}
 
 	var createBtn = $('wbm-create-backup');
@@ -156,7 +244,7 @@
 				});
 			}).catch(function (err) {
 				createBtn.disabled = false;
-				showResult('<h2 class="wb-ui-card__title">' + escapeHtml(cfg.i18n.error) + '</h2><p>' + escapeHtml(err.message) + '</p>');
+				showError(err);
 			});
 		});
 	}
@@ -188,7 +276,7 @@
 			post('weblock_backup_migration_job_cancel', { job_id: jobId, job_token: jobToken }).then(function () {
 				showResult('<h2 class="wb-ui-card__title">中止しました。</h2>');
 			}).catch(function (err) {
-				showResult('<h2 class="wb-ui-card__title">' + escapeHtml(cfg.i18n.error) + '</h2><p>' + escapeHtml(err.message) + '</p>');
+				showError(err);
 			});
 		});
 	}
@@ -222,12 +310,21 @@
 			['WordPress', manifest.wp_version],
 			['PHP', manifest.php_version],
 			['データベース', manifest.include_db ? manifest.tables + ' テーブル' : '含まれていません'],
-			['ファイル', manifest.include_files ? manifest.file_count + ' 件' : '含まれていません']
+			['ファイル', manifest.include_files ? manifest.file_count + ' 件' : '含まれていません'],
+			['テーマ', manifest.theme ? manifest.theme + (manifest.parent_theme && manifest.parent_theme !== manifest.theme ? '（親テーマ: ' + manifest.parent_theme + '）' : '') : '-']
 		];
 		$('wbm-confirm-manifest').innerHTML = rows.map(function (r) {
 			return '<div><dt>' + escapeHtml(r[0]) + '</dt><dd>' + escapeHtml(r[1]) + '</dd></div>';
 		}).join('');
 		$('wbm-confirm-check').checked = false;
+		var keepAdmin = $('wbm-keep-admin');
+		if (keepAdmin) {
+			keepAdmin.checked = true;
+			var keepLabel = $('wbm-keep-admin-label');
+			if (keepLabel && manifest.current_user_login) {
+				keepLabel.textContent = '現在の管理者アカウント（' + manifest.current_user_login + '）を保持する（推奨）';
+			}
+		}
 		var targetInput = $('wbm-target-url');
 		if (targetInput) { targetInput.value = pendingCurrentUrl; }
 		refreshConfirmState();
@@ -243,22 +340,26 @@
 			e.preventDefault();
 			var fileInput = $('wbm-upload-file');
 			if (!fileInput.files.length) { return; }
+			if (cfg.maxUploadBytes && fileInput.files[0].size > cfg.maxUploadBytes) {
+				showError(new Error('ファイルが大きすぎてアップロードできません（' + formatBytes(fileInput.files[0].size)
+					+ ' / 上限 ' + formatBytes(cfg.maxUploadBytes) + '）。'
+					+ '大きなバックアップはFTP等で uploads/weblock-backups/ に置き、バックアップタブの一覧から復元してください。'));
+				return;
+			}
 			var body = new FormData();
 			body.append('action', 'weblock_backup_migration_upload_import');
 			body.append('nonce', cfg.nonce || '');
 			body.append('backup_file', fileInput.files[0]);
 			showProgress(cfg.i18n.uploading);
 			fetch(cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body })
-				.then(function (res) { return res.json(); })
-				.then(function (json) {
+				.then(parseResponse)
+				.then(function (data) {
 					$('wbm-progress').hidden = true;
-					if (!json || !json.success) {
-						throw new Error((json && json.data && json.data.message) || cfg.i18n.error);
-					}
-					showConfirm(json.data.file, json.data.manifest);
+					showConfirm(data.file, data.manifest);
 				})
 				.catch(function (err) {
-					showResult('<h2 class="wb-ui-card__title">' + escapeHtml(cfg.i18n.error) + '</h2><p>' + escapeHtml(err.message) + '</p>');
+					$('wbm-progress').hidden = true;
+					showError(err);
 				});
 		});
 	}
@@ -288,7 +389,12 @@
 				return;
 			}
 			$('wbm-confirm').hidden = true;
-			post('weblock_backup_migration_start_restore', { file: pendingRestoreFile, target_url: targetUrl }).then(function (data) {
+			var keepAdmin = $('wbm-keep-admin');
+			post('weblock_backup_migration_start_restore', {
+				file: pendingRestoreFile,
+				target_url: targetUrl,
+				keep_admin: keepAdmin && !keepAdmin.checked ? '0' : '1'
+			}).then(function (data) {
 				runJob(data.job_id, '復元しています', function (result) {
 					var html = '<h2 class="wb-ui-card__title">復元が完了しました。</h2>';
 					if (result.target_home) {
@@ -299,6 +405,12 @@
 					}
 					if (result.prebackup_file) {
 						html += '<p>復元前のバックアップ: ' + escapeHtml(result.prebackup_file) + '</p>';
+					}
+					if (result.kept_admin && result.kept_admin.login) {
+						html += '<p>現在の管理者アカウント（' + escapeHtml(result.kept_admin.login) + '）を保持しました。同じユーザー名・パスワードでログインできます。</p>';
+					}
+					if (result.theme_warning) {
+						html += '<p>' + escapeHtml(result.theme_warning) + '</p>';
 					}
 					if (result.errors && result.errors.length) {
 						html += '<p>注意:</p><ul>' + result.errors.map(function (e) { return '<li>' + escapeHtml(e) + '</li>'; }).join('') + '</ul>';
@@ -312,8 +424,27 @@
 					showResult(html);
 				}, data.job_token);
 			}).catch(function (err) {
-				showResult('<h2 class="wb-ui-card__title">' + escapeHtml(cfg.i18n.error) + '</h2><p>' + escapeHtml(err.message) + '</p>');
+				showError(err);
 			});
+		});
+	}
+	var resumeBtn = $('wbm-resume-job');
+	if (resumeBtn) {
+		resumeBtn.addEventListener('click', function () {
+			resumeBtn.disabled = true;
+			resumeJob(resumeBtn.dataset.jobId);
+		});
+	}
+	var discardBtn = $('wbm-discard-job');
+	if (discardBtn) {
+		discardBtn.addEventListener('click', function () {
+			if (!window.confirm('中断したジョブを破棄しますか？続きから再開できなくなります。')) { return; }
+			discardBtn.disabled = true;
+			post('weblock_backup_migration_job_discard', { job_id: discardBtn.dataset.jobId }).then(function () {
+				var interrupted = $('wbm-interrupted-job');
+				if (interrupted) { interrupted.remove(); }
+				showResult('<h2 class="wb-ui-card__title">中断ジョブを破棄しました。</h2>');
+			}).catch(showError);
 		});
 	}
 })();

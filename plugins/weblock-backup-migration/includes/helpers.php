@@ -293,6 +293,304 @@ function weblock_backup_migration_is_excluded_table( $table ) {
 }
 
 /**
+ * ジョブ状態・ロックのファイル保存先（末尾スラッシュ付き）。
+ *
+ * 復元ではDB（options/transient）が上書きされるため、ジョブ状態を
+ * transient だけに置くと、DB復元の途中で状態が消えて継続できなくなる。
+ * WP_CONTENT_DIR 基準の固定パスにファイルでも保存し、DBに依存させない。
+ * （upload_path 設定の変化にも影響されない。）
+ *
+ * @return string
+ */
+function weblock_backup_migration_job_state_dir() {
+	return trailingslashit( WP_CONTENT_DIR ) . 'uploads/weblock-backups/.jobs/';
+}
+
+/**
+ * ジョブ状態保存先を用意する（直接アクセス遮断付き）。
+ *
+ * @return bool
+ */
+function weblock_backup_migration_ensure_job_state_dir() {
+	$dir = weblock_backup_migration_job_state_dir();
+	if ( ! wp_mkdir_p( $dir ) ) {
+		return false;
+	}
+	if ( ! file_exists( $dir . 'index.html' ) ) {
+		file_put_contents( $dir . 'index.html', '' ); // phpcs:ignore
+	}
+	if ( ! file_exists( $dir . '.htaccess' ) ) {
+		file_put_contents( $dir . '.htaccess', "Require all denied\n<IfModule !mod_authz_core.c>\nOrder deny,allow\nDeny from all\n</IfModule>\n" ); // phpcs:ignore
+	}
+	if ( ! file_exists( $dir . 'web.config' ) ) {
+		file_put_contents( $dir . 'web.config', "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration><system.webServer><authorization><deny users=\"*\" /></authorization></system.webServer></configuration>\n" ); // phpcs:ignore
+	}
+	return true;
+}
+
+/**
+ * ジョブ状態ファイルのパス。
+ *
+ * @param string $job_id ジョブID。
+ * @return string
+ */
+function weblock_backup_migration_job_state_file( $job_id ) {
+	return weblock_backup_migration_job_state_dir() . 'job-' . weblock_backup_migration_job_id_normalize( $job_id ) . '.dat';
+}
+
+/**
+ * ロックファイルのパス。
+ *
+ * @return string
+ */
+function weblock_backup_migration_job_lock_file() {
+	return weblock_backup_migration_job_state_dir() . 'lock.dat';
+}
+
+/**
+ * 値をファイルへ保存する（一時ファイル経由で原子的に置き換える）。
+ *
+ * @param string $path  パス。
+ * @param mixed  $value 値。
+ * @return bool
+ */
+function weblock_backup_migration_write_state_file( $path, $value ) {
+	if ( ! weblock_backup_migration_ensure_job_state_dir() ) {
+		return false;
+	}
+	$tmp = $path . '.tmp-' . wp_generate_password( 6, false );
+	if ( false === file_put_contents( $tmp, serialize( $value ) ) ) { // phpcs:ignore
+		return false;
+	}
+	if ( ! @rename( $tmp, $path ) ) { // phpcs:ignore
+		@unlink( $tmp ); // phpcs:ignore
+		return false;
+	}
+	return true;
+}
+
+/**
+ * 状態ファイルを読む。
+ *
+ * @param string $path パス。
+ * @return mixed|null 読めなければ null。
+ */
+function weblock_backup_migration_read_state_file( $path ) {
+	if ( ! is_file( $path ) ) {
+		return null;
+	}
+	$raw = @file_get_contents( $path ); // phpcs:ignore
+	if ( false === $raw || '' === $raw ) {
+		return null;
+	}
+	$value = @unserialize( $raw, array( 'allowed_classes' => false ) ); // phpcs:ignore
+	return false === $value ? null : $value;
+}
+
+/**
+ * ロックの生値を読む（ファイル優先、無ければ option）。
+ *
+ * @return mixed
+ */
+function weblock_backup_migration_job_lock_raw() {
+	$from_file = weblock_backup_migration_read_state_file( weblock_backup_migration_job_lock_file() );
+	if ( is_array( $from_file ) && ! empty( $from_file['job'] ) ) {
+		return $from_file;
+	}
+	return get_option( 'weblock_backup_migration_job_lock' );
+}
+
+/**
+ * ロックをファイルと option の両方へ書く。
+ *
+ * @param array $lock ロック情報。
+ */
+function weblock_backup_migration_job_lock_write( $lock ) {
+	weblock_backup_migration_write_state_file( weblock_backup_migration_job_lock_file(), $lock );
+	update_option( 'weblock_backup_migration_job_lock', $lock, false );
+}
+
+/**
+ * ロックをファイルと option の両方から消す。
+ */
+function weblock_backup_migration_job_lock_clear() {
+	$file = weblock_backup_migration_job_lock_file();
+	if ( is_file( $file ) ) {
+		@unlink( $file ); // phpcs:ignore
+	}
+	delete_option( 'weblock_backup_migration_job_lock' );
+}
+
+/**
+ * エラーをログファイルへ残す（原因調査用。秘密情報は書かない）。
+ *
+ * @param string $context 段階・処理名。
+ * @param string $message エラー内容。
+ */
+function weblock_backup_migration_log_error( $context, $message ) {
+	if ( ! weblock_backup_migration_ensure_job_state_dir() ) {
+		return;
+	}
+	$line = gmdate( 'Y-m-d H:i:s' ) . ' UTC [' . $context . '] ' . $message . "\n";
+	@file_put_contents( weblock_backup_migration_job_state_dir() . 'error.log', $line, FILE_APPEND ); // phpcs:ignore
+}
+
+/**
+ * php.ini のサイズ表記（512M 等）をバイト数にする。
+ *
+ * @param string $value ini 値。
+ * @return int バイト数。無制限は PHP_INT_MAX。
+ */
+function weblock_backup_migration_ini_bytes( $value ) {
+	$value = trim( (string) $value );
+	if ( '' === $value || '-1' === $value || '0' === $value ) {
+		return PHP_INT_MAX;
+	}
+	$unit   = strtolower( substr( $value, -1 ) );
+	$number = (float) $value;
+	$mult   = array(
+		'g' => 1024 * 1024 * 1024,
+		'm' => 1024 * 1024,
+		'k' => 1024,
+	);
+	return (int) ( $number * ( $mult[ $unit ] ?? 1 ) );
+}
+
+/**
+ * 実際にアップロードできる上限（バイト）。
+ *
+ * wp_max_upload_size() はフィルターで大きく見せかけられるが、
+ * PHP の upload_max_filesize / post_max_size を超えると $_POST 自体が
+ * 空になり、原因不明のエラーになる。実効上限はその最小値。
+ *
+ * @return int
+ */
+function weblock_backup_migration_effective_upload_limit() {
+	$limit = (int) wp_max_upload_size();
+	foreach ( array( 'upload_max_filesize', 'post_max_size' ) as $key ) {
+		$ini = weblock_backup_migration_ini_bytes( ini_get( $key ) );
+		if ( $ini > 0 && $ini < $limit ) {
+			$limit = $ini;
+		}
+	}
+	return $limit;
+}
+
+/**
+ * ジョブの段階を日本語ラベルにする（エラー表示用）。
+ *
+ * @param string $kind  backup|restore。
+ * @param string $phase 段階。
+ * @return string
+ */
+function weblock_backup_migration_phase_label( $kind, $phase ) {
+	$labels = array(
+		'prebackup' => __( '復元前のバックアップ作成', 'weblock-backup-migration' ),
+		'extract'   => __( 'バックアップzipの展開', 'weblock-backup-migration' ),
+		'files'     => __( 'ファイル（wp-content）の展開', 'weblock-backup-migration' ),
+		'db'        => 'restore' === $kind
+			? __( 'データベースの復元', 'weblock-backup-migration' )
+			: __( 'データベースの書き出し', 'weblock-backup-migration' ),
+		'scan'      => __( 'ファイル一覧の作成', 'weblock-backup-migration' ),
+		'zip'       => __( 'zipへの格納', 'weblock-backup-migration' ),
+		'url'       => __( 'URLの置換', 'weblock-backup-migration' ),
+		'finalize'  => __( '仕上げ', 'weblock-backup-migration' ),
+	);
+	return $labels[ $phase ] ?? (string) $phase;
+}
+
+/**
+ * ロックだけを解放する（ジョブ状態は残す）。
+ *
+ * 復元が途中でエラーになった場合、状態を消すと再開できなくなるため、
+ * ロックのみ解放して中断ジョブとして残す。ファイル基準なので
+ * DB上書き後でも確実に解放できる。
+ *
+ * @param string $job_id ジョブID。
+ */
+function weblock_backup_migration_job_lock_release_only( $job_id ) {
+	$job_id = weblock_backup_migration_job_id_normalize( $job_id );
+	$lock   = weblock_backup_migration_job_lock_normalize( weblock_backup_migration_job_lock_raw() );
+	if ( $lock && $lock['job'] === $job_id ) {
+		weblock_backup_migration_job_lock_clear();
+	}
+}
+
+/**
+ * ジョブをエラー中断として記録し、ロックを解放する（再開可能にする）。
+ *
+ * @param array  $state   ジョブ状態。
+ * @param string $message エラー内容。
+ * @return array 更新後の状態。
+ */
+function weblock_backup_migration_job_mark_error( $state, $message ) {
+	if ( ! is_array( $state ) || empty( $state['job_id'] ) ) {
+		return $state;
+	}
+	if ( 'error' !== ( $state['phase'] ?? '' ) ) {
+		$state['phase_before_error'] = $state['phase'] ?? '';
+	}
+	$state['phase']         = 'error';
+	$state['error_message'] = (string) $message;
+	$state['error_at']      = time();
+	// 状態ファイルへ直接書く（job_save の touch でロックが復活しないように）。
+	weblock_backup_migration_write_state_file( weblock_backup_migration_job_state_file( $state['job_id'] ), $state );
+	set_transient( 'weblock_backup_migration_job_' . weblock_backup_migration_job_id_normalize( $state['job_id'] ), $state, 6 * HOUR_IN_SECONDS );
+	if ( ! empty( $state['prebackup']['job_id'] ) ) {
+		$inner_file = weblock_backup_migration_job_state_file( $state['prebackup']['job_id'] );
+		if ( is_file( $inner_file ) ) {
+			@unlink( $inner_file ); // phpcs:ignore
+		}
+		delete_transient( 'weblock_backup_migration_job_' . weblock_backup_migration_job_id_normalize( $state['prebackup']['job_id'] ) );
+	}
+	weblock_backup_migration_job_lock_release_only( $state['job_id'] );
+	weblock_backup_migration_log_error(
+		( $state['kind'] ?? 'job' ) . ':' . ( $state['phase_before_error'] ?? '' ),
+		(string) $message
+	);
+	return $state;
+}
+
+/**
+ * 中断したジョブ（エラー停止・期限切れ）を探す。再開／破棄の案内用。
+ *
+ * @return array|null 最新の中断ジョブ状態。無ければ null。
+ */
+function weblock_backup_migration_job_find_interrupted() {
+	$dir = weblock_backup_migration_job_state_dir();
+	if ( ! is_dir( $dir ) ) {
+		return null;
+	}
+	$lock  = weblock_backup_migration_job_lock_normalize( weblock_backup_migration_job_lock_raw() );
+	$found = null;
+	foreach ( (array) scandir( $dir ) as $entry ) {
+		if ( ! preg_match( '/\Ajob-[a-z0-9_-]+\.dat\z/', $entry ) ) {
+			continue;
+		}
+		$state = weblock_backup_migration_read_state_file( $dir . $entry );
+		if ( ! is_array( $state ) || empty( $state['job_id'] ) ) {
+			continue;
+		}
+		// 実行中（ロック保持中）のジョブは中断ではない。
+		if ( $lock && $lock['job'] === weblock_backup_migration_job_id_normalize( $state['job_id'] )
+			&& time() < $lock['expires'] && 'error' !== ( $state['phase'] ?? '' ) ) {
+			continue;
+		}
+		if ( 'done' === ( $state['phase'] ?? '' ) ) {
+			continue;
+		}
+		// 復元前バックアップの内側ジョブは外側の復元ジョブが管理する。
+		if ( 'pre-restore' === ( $state['origin'] ?? '' ) ) {
+			continue;
+		}
+		if ( null === $found || (int) ( $state['started'] ?? 0 ) > (int) ( $found['started'] ?? 0 ) ) {
+			$found = $state;
+		}
+	}
+	return $found;
+}
+
+/**
  * ジョブロックの有効期限（秒）。最終進捗からこの時間が過ぎたら自動解放する。
  *
  * @return int
@@ -366,7 +664,7 @@ function weblock_backup_migration_job_cleanup_state( $state ) {
  * @return array|null
  */
 function weblock_backup_migration_job_lock_info( $auto_release = true ) {
-	$raw  = get_option( 'weblock_backup_migration_job_lock' );
+	$raw  = weblock_backup_migration_job_lock_raw();
 	$lock = weblock_backup_migration_job_lock_normalize( $raw );
 	if ( ! $lock ) {
 		return null;
@@ -384,8 +682,19 @@ function weblock_backup_migration_job_lock_info( $auto_release = true ) {
 			&& isset( $raw['job'] )
 			&& (string) $raw['job'] !== weblock_backup_migration_job_id_normalize( $raw['job'] );
 		if ( $expired || $done || $legacy_stuck ) {
-			weblock_backup_migration_job_cleanup_state( $state );
-			weblock_backup_migration_job_delete( $lock['job'] );
+			if ( $done || $legacy_stuck || ! is_array( $state ) ) {
+				weblock_backup_migration_job_cleanup_state( $state );
+				weblock_backup_migration_job_delete( $lock['job'] );
+			} elseif ( 'restore' === ( $state['kind'] ?? '' ) ) {
+				// 期限切れで止まった復元は消さず、中断として残して再開できるようにする。
+				weblock_backup_migration_job_mark_error(
+					$state,
+					__( '処理が途中で止まりました（ブラウザを閉じた、または通信が切れた可能性があります）。', 'weblock-backup-migration' )
+				);
+			} else {
+				weblock_backup_migration_job_cleanup_state( $state );
+				weblock_backup_migration_job_delete( $lock['job'] );
+			}
 			return null;
 		}
 	}
@@ -403,6 +712,8 @@ function weblock_backup_migration_job_save( $job_id, $state ) {
 	if ( is_array( $state ) && isset( $state['job_id'] ) ) {
 		$state['job_id'] = $job_id;
 	}
+	// DB復元で transient が消えても継続できるよう、ファイルにも保存する。
+	weblock_backup_migration_write_state_file( weblock_backup_migration_job_state_file( $job_id ), $state );
 	set_transient( 'weblock_backup_migration_job_' . $job_id, $state, 6 * HOUR_IN_SECONDS );
 	weblock_backup_migration_job_touch( $job_id );
 }
@@ -414,6 +725,10 @@ function weblock_backup_migration_job_save( $job_id, $state ) {
  * @return array|null
  */
 function weblock_backup_migration_job_get( $job_id ) {
+	$state = weblock_backup_migration_read_state_file( weblock_backup_migration_job_state_file( $job_id ) );
+	if ( is_array( $state ) ) {
+		return $state;
+	}
 	$state = get_transient( 'weblock_backup_migration_job_' . weblock_backup_migration_job_id_normalize( $job_id ) );
 	return is_array( $state ) ? $state : null;
 }
@@ -425,14 +740,14 @@ function weblock_backup_migration_job_get( $job_id ) {
  */
 function weblock_backup_migration_job_touch( $job_id ) {
 	$job_id = weblock_backup_migration_job_id_normalize( $job_id );
-	$lock = weblock_backup_migration_job_lock_normalize( get_option( 'weblock_backup_migration_job_lock' ) );
+	$lock = weblock_backup_migration_job_lock_normalize( weblock_backup_migration_job_lock_raw() );
 	if ( ! $lock || $lock['job'] !== $job_id ) {
 		return;
 	}
 	$lock['updated'] = time();
 	$lock['time']    = $lock['updated'];
 	$lock['expires'] = $lock['updated'] + weblock_backup_migration_job_lock_ttl();
-	update_option( 'weblock_backup_migration_job_lock', $lock, false );
+	weblock_backup_migration_job_lock_write( $lock );
 }
 
 /**
@@ -442,10 +757,14 @@ function weblock_backup_migration_job_touch( $job_id ) {
  */
 function weblock_backup_migration_job_delete( $job_id ) {
 	$job_id = weblock_backup_migration_job_id_normalize( $job_id );
+	$file   = weblock_backup_migration_job_state_file( $job_id );
+	if ( is_file( $file ) ) {
+		@unlink( $file ); // phpcs:ignore
+	}
 	delete_transient( 'weblock_backup_migration_job_' . $job_id );
-	$lock = weblock_backup_migration_job_lock_normalize( get_option( 'weblock_backup_migration_job_lock' ) );
+	$lock = weblock_backup_migration_job_lock_normalize( weblock_backup_migration_job_lock_raw() );
 	if ( $lock && $lock['job'] === $job_id ) {
-		delete_option( 'weblock_backup_migration_job_lock' );
+		weblock_backup_migration_job_lock_clear();
 	}
 }
 
@@ -455,12 +774,21 @@ function weblock_backup_migration_job_delete( $job_id ) {
  * @return array|null 解放したロック情報。無ければ null。
  */
 function weblock_backup_migration_job_force_release() {
-	$lock = weblock_backup_migration_job_lock_normalize( get_option( 'weblock_backup_migration_job_lock' ) );
+	$lock = weblock_backup_migration_job_lock_normalize( weblock_backup_migration_job_lock_raw() );
 	if ( ! $lock ) {
 		return null;
 	}
-	weblock_backup_migration_job_cleanup_state( weblock_backup_migration_job_get( $lock['job'] ) );
-	weblock_backup_migration_job_delete( $lock['job'] );
+	$state = weblock_backup_migration_job_get( $lock['job'] );
+	if ( is_array( $state ) && 'restore' === ( $state['kind'] ?? '' ) && 'done' !== ( $state['phase'] ?? '' ) ) {
+		// 復元の強制終了は中断として残し、続きから再開できるようにする。
+		weblock_backup_migration_job_mark_error(
+			$state,
+			__( '実行中ジョブが強制終了されました。', 'weblock-backup-migration' )
+		);
+	} else {
+		weblock_backup_migration_job_cleanup_state( $state );
+		weblock_backup_migration_job_delete( $lock['job'] );
+	}
 	return $lock;
 }
 
@@ -476,7 +804,19 @@ function weblock_backup_migration_job_register_shutdown_release( $job_id ) {
 			if ( ! $error || ! in_array( $error['type'], array( E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR ), true ) ) {
 				return;
 			}
-			weblock_backup_migration_job_delete( $job_id );
+			$state = weblock_backup_migration_job_get( $job_id );
+			if ( is_array( $state ) && 'done' !== ( $state['phase'] ?? '' ) ) {
+				weblock_backup_migration_job_mark_error(
+					$state,
+					sprintf(
+						/* translators: %s: PHP error message */
+						__( 'サーバー側で致命的なエラーが発生しました: %s', 'weblock-backup-migration' ),
+						$error['message'] ?? ''
+					)
+				);
+			} else {
+				weblock_backup_migration_job_delete( $job_id );
+			}
 		}
 	);
 }
@@ -513,8 +853,7 @@ function weblock_backup_migration_job_lock( $job_id, $kind = '' ) {
 		return false;
 	}
 	$now = time();
-	update_option(
-		'weblock_backup_migration_job_lock',
+	weblock_backup_migration_job_lock_write(
 		array(
 			'job'     => $job_id,
 			'kind'    => $kind,
@@ -522,8 +861,7 @@ function weblock_backup_migration_job_lock( $job_id, $kind = '' ) {
 			'updated' => $now,
 			'time'    => $now,
 			'expires' => $now + weblock_backup_migration_job_lock_ttl(),
-		),
-		false
+		)
 	);
 	return true;
 }

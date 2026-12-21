@@ -2,7 +2,7 @@
 /**
  * 復元／インポートエンジン（段階実行）。
  *
- * 復元前バックアップ → zip展開 → DB復元 → ファイル展開 → URL置換
+ * 復元前バックアップ → zip展開 → ファイル展開 → DB復元 → URL置換
  * の順に少しずつ進める。
  */
 
@@ -16,9 +16,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param string $source_path バックアップzipのパス。
  * @param bool   $is_import   アップロードされたファイルか。
  * @param string $target_url  移行先URL（空欄なら現在のサイトURL）。
+ * @param bool   $keep_admin  現在の管理者アカウントを復元後も保持するか。
  * @return array|WP_Error ジョブ状態。job_token は継続実行用の秘密トークン。
  */
-function weblock_backup_migration_restore_start( $source_path, $is_import = false, $target_url = '' ) {
+function weblock_backup_migration_restore_start( $source_path, $is_import = false, $target_url = '', $keep_admin = true ) {
 	if ( ! class_exists( 'ZipArchive' ) ) {
 		return new WP_Error( 'no_zip', __( 'サーバーに ZipArchive 拡張が無いため、復元できません。', 'weblock-backup-migration' ) );
 	}
@@ -50,6 +51,11 @@ function weblock_backup_migration_restore_start( $source_path, $is_import = fals
 	} else {
 		$target_siteurl = $target_home;
 	}
+
+	// 現在の管理者を控える。DBを上書きするとユーザーは移行元のものに
+	// 置き換わり、復元先の管理者が消えてログインできなくなるため、
+	// 保持が有効なら復元後にこのアカウントを復活させる。
+	$keep_admin_snapshot = $keep_admin ? weblock_backup_migration_snapshot_current_admin() : null;
 
 	weblock_backup_migration_ensure_backup_dir();
 	// 小文字のみのIDにする（sanitize_key で小文字化されて戻るため）。
@@ -104,12 +110,213 @@ function weblock_backup_migration_restore_start( $source_path, $is_import = fals
 		'url_pks'         => array(),
 		'url_replacements' => 0,
 		'url_rows'        => 0,
+		'keep_admin'      => $keep_admin_snapshot,
+		'kept_admin'      => null,
+		'theme_warning'   => '',
+		'db_table'        => '',
 		'errors'          => array(),
 		'started'         => time(),
 	);
 	weblock_backup_migration_job_save( $job_id, $state );
 	$state['job_token'] = $job_token;
 	return $state;
+}
+
+/**
+ * 現在ログイン中の管理者アカウントを控える（復元後の復活に使う）。
+ *
+ * @return array|null user 行と usermeta 行。取得できなければ null。
+ */
+function weblock_backup_migration_snapshot_current_admin() {
+	global $wpdb;
+	$user_id = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
+	if ( $user_id <= 0 ) {
+		return null;
+	}
+	$user = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->users} WHERE ID = %d", $user_id ), ARRAY_A ); // phpcs:ignore
+	if ( ! is_array( $user ) || empty( $user['user_login'] ) ) {
+		return null;
+	}
+	$meta = $wpdb->get_results( $wpdb->prepare( "SELECT meta_key, meta_value FROM {$wpdb->usermeta} WHERE user_id = %d", $user_id ), ARRAY_A ); // phpcs:ignore
+	return array(
+		'user' => $user,
+		'meta' => is_array( $meta ) ? $meta : array(),
+	);
+}
+
+/**
+ * 控えた管理者アカウントを復元後のDBへ復活させる。
+ *
+ * 同じログイン名が移行元にもある場合は、その行のパスワード等を
+ * 復元先管理者のものへ上書きする（ログインできなくなるのを防ぐ）。
+ * IDが別ユーザーに使われている場合は新しいIDで作成する。
+ * 権限は管理者（administrator）を保証する。
+ *
+ * @param array|null $snapshot snapshot_current_admin() の戻り値。
+ * @return array|null login / id / action。対象が無ければ null。
+ */
+function weblock_backup_migration_restore_kept_admin( $snapshot ) {
+	global $wpdb;
+	if ( ! is_array( $snapshot ) || empty( $snapshot['user']['user_login'] ) ) {
+		return null;
+	}
+	$user  = $snapshot['user'];
+	$login = (string) $user['user_login'];
+	unset( $user['ID'] );
+
+	$existing_id = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE user_login = %s LIMIT 1", $login ) ); // phpcs:ignore
+	if ( $existing_id ) {
+		$user_id = (int) $existing_id;
+		$wpdb->update( $wpdb->users, $user, array( 'ID' => $user_id ) ); // phpcs:ignore
+		$action = 'updated';
+	} else {
+		$snapshot_id = (int) ( $snapshot['user']['ID'] ?? 0 );
+		$id_taken    = $snapshot_id > 0
+			? $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE ID = %d LIMIT 1", $snapshot_id ) ) // phpcs:ignore
+			: null;
+		if ( $snapshot_id > 0 && ! $id_taken ) {
+			$user['ID'] = $snapshot_id;
+		}
+		$wpdb->insert( $wpdb->users, $user ); // phpcs:ignore
+		$user_id = (int) $wpdb->insert_id;
+		if ( $user_id <= 0 ) {
+			return null;
+		}
+		$action = 'created';
+	}
+
+	// usermeta を復元先管理者のものへ置き換える（セッション含む）。
+	$wpdb->delete( $wpdb->usermeta, array( 'user_id' => $user_id ) ); // phpcs:ignore
+	$has_capabilities = false;
+	foreach ( (array) ( $snapshot['meta'] ?? array() ) as $row ) {
+		if ( ! is_array( $row ) || ! isset( $row['meta_key'] ) ) {
+			continue;
+		}
+		$key = (string) $row['meta_key'];
+		if ( $wpdb->prefix . 'capabilities' === $key ) {
+			$has_capabilities = true;
+		}
+		$wpdb->insert( // phpcs:ignore
+			$wpdb->usermeta,
+			array(
+				'user_id'    => $user_id,
+				'meta_key'   => $key,
+				'meta_value' => $row['meta_value'] ?? '',
+			)
+		);
+	}
+	if ( ! $has_capabilities ) {
+		$wpdb->insert( // phpcs:ignore
+			$wpdb->usermeta,
+			array(
+				'user_id'    => $user_id,
+				'meta_key'   => $wpdb->prefix . 'capabilities',
+				'meta_value' => serialize( array( 'administrator' => true ) ), // phpcs:ignore
+			)
+		);
+		$wpdb->insert( // phpcs:ignore
+			$wpdb->usermeta,
+			array(
+				'user_id'    => $user_id,
+				'meta_key'   => $wpdb->prefix . 'user_level',
+				'meta_value' => '10',
+			)
+		);
+	}
+	wp_cache_flush();
+	return array(
+		'login'  => $login,
+		'id'     => $user_id,
+		'action' => $action,
+	);
+}
+
+/**
+ * テーマフォルダが有効か（style.css があり、子テーマなら親も存在するか）。
+ *
+ * @param string $slug テーマフォルダ名。
+ * @return bool
+ */
+function weblock_backup_migration_theme_dir_is_valid( $slug ) {
+	$slug = trim( (string) $slug, '/' );
+	if ( '' === $slug || false !== strpos( $slug, '..' ) ) {
+		return false;
+	}
+	$style = trailingslashit( WP_CONTENT_DIR ) . 'themes/' . $slug . '/style.css';
+	if ( ! is_file( $style ) ) {
+		return false;
+	}
+	$head = (string) @file_get_contents( $style, false, null, 0, 8192 ); // phpcs:ignore
+	if ( preg_match( '/^[ \t\/*#@]*Template\s*:\s*(\S+)/mi', $head, $m ) ) {
+		$parent = trim( $m[1], '/' );
+		if ( '' !== $parent && $parent !== $slug ) {
+			return is_file( trailingslashit( WP_CONTENT_DIR ) . 'themes/' . $parent . '/style.css' );
+		}
+	}
+	return true;
+}
+
+/**
+ * 復元後のテーマ整合を確認し、壊れていれば利用可能なテーマへ切り替える。
+ *
+ * テーマが入っていない／子テーマの親が無い状態で放置するとサイトが
+ * 表示できなくなるため、存在する有効なテーマへフォールバックし、
+ * その旨を警告として返す。
+ *
+ * @return string 警告文。問題なければ空文字。
+ */
+function weblock_backup_migration_restore_fix_theme() {
+	global $wpdb;
+	$read_option = static function ( $name ) use ( $wpdb ) {
+		return (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", $name ) ); // phpcs:ignore
+	};
+	$stylesheet = $read_option( 'stylesheet' );
+	$template   = $read_option( 'template' );
+	if ( '' !== $stylesheet && weblock_backup_migration_theme_dir_is_valid( $stylesheet )
+		&& ( '' === $template || weblock_backup_migration_theme_dir_is_valid( $template ) ) ) {
+		return '';
+	}
+
+	// 利用可能なテーマを探す（子テーマでないものを優先）。
+	$themes_dir = trailingslashit( WP_CONTENT_DIR ) . 'themes/';
+	$candidates = array();
+	$entries    = is_dir( $themes_dir ) ? scandir( $themes_dir ) : array();
+	foreach ( (array) $entries as $entry ) {
+		if ( '.' === $entry || '..' === $entry || ! is_dir( $themes_dir . $entry ) ) {
+			continue;
+		}
+		if ( weblock_backup_migration_theme_dir_is_valid( $entry ) ) {
+			$head         = (string) @file_get_contents( $themes_dir . $entry . '/style.css', false, null, 0, 8192 ); // phpcs:ignore
+			$is_child     = (bool) preg_match( '/^[ \t\/*#@]*Template\s*:/mi', $head );
+			$candidates[] = array(
+				'slug'  => $entry,
+				'child' => $is_child,
+			);
+		}
+	}
+	usort(
+		$candidates,
+		static function ( $a, $b ) {
+			return ( $a['child'] ? 1 : 0 ) <=> ( $b['child'] ? 1 : 0 );
+		}
+	);
+	if ( ! $candidates ) {
+		return sprintf(
+			/* translators: %s: theme slug */
+			__( 'テーマ「%s」が見つかりませんでした。テーマファイルを手動で配置してください。', 'weblock-backup-migration' ),
+			$stylesheet ?: $template
+		);
+	}
+	$fallback = $candidates[0]['slug'];
+	weblock_backup_migration_direct_set_option( 'stylesheet', $fallback );
+	weblock_backup_migration_direct_set_option( 'template', $fallback );
+	wp_cache_flush();
+	return sprintf(
+		/* translators: 1: missing theme slug, 2: fallback theme slug */
+		__( 'テーマ「%1$s」が見つからない（または子テーマの親テーマが無い）ため、テーマを「%2$s」に切り替えました。元のテーマファイルを配置し直してから、テーマを選び直してください。', 'weblock-backup-migration' ),
+		$stylesheet ?: $template,
+		$fallback
+	);
 }
 
 /**
@@ -150,6 +357,9 @@ function weblock_backup_migration_restore_step_extract( &$state, $deadline ) {
 
 	while ( $state['extract_index'] < $zip->numFiles && microtime( true ) < $deadline ) {
 		$name = $zip->getNameIndex( $state['extract_index'] );
+		if ( is_string( $name ) ) {
+			$name = str_replace( '\\', '/', $name );
+		}
 		$state['extract_index']++;
 		if ( false === $name || '/' === substr( $name, -1 ) ) {
 			continue;
@@ -166,19 +376,48 @@ function weblock_backup_migration_restore_step_extract( &$state, $deadline ) {
 		wp_mkdir_p( dirname( $dest ) );
 		$in = $zip->getStream( $name );
 		if ( ! $in ) {
+			$state['errors'][] = sprintf(
+				/* translators: %s: file name */
+				__( 'zip内のファイルを読み取れませんでした: %s', 'weblock-backup-migration' ),
+				$name
+			);
 			continue;
 		}
 		$out = fopen( $dest, 'wb' ); // phpcs:ignore
-		if ( $out ) {
-			stream_copy_to_stream( $in, $out );
-			fclose( $out ); // phpcs:ignore
+		if ( ! $out ) {
+			$state['errors'][] = sprintf(
+				/* translators: %s: file name */
+				__( '展開先ファイルを作成できませんでした（書き込み権限・ディスク容量を確認してください）: %s', 'weblock-backup-migration' ),
+				$name
+			);
+			fclose( $in ); // phpcs:ignore
+			continue;
 		}
+		$copied_bytes = stream_copy_to_stream( $in, $out );
+		fclose( $out ); // phpcs:ignore
 		fclose( $in ); // phpcs:ignore
+		$stat = $zip->statIndex( $state['extract_index'] - 1 );
+		if ( is_array( $stat ) && isset( $stat['size'] ) && (int) $stat['size'] !== (int) $copied_bytes ) {
+			$state['errors'][] = sprintf(
+				/* translators: %s: file name */
+				__( '展開したファイルのサイズが一致しません（ディスク容量不足の可能性があります）: %s', 'weblock-backup-migration' ),
+				$name
+			);
+		}
 	}
 	$zip->close();
 
 	if ( $state['extract_index'] >= $state['extract_total'] ) {
-		$state['phase'] = ! empty( $state['manifest']['include_db'] ) ? 'db' : 'files';
+		// ファイルを先に展開する。DBを先に上書きすると、テーマ／プラグイン
+		// ファイルが無い状態で次のリクエストが起動し、途中で止まった際に
+		// テーマが壊れた中途半端なサイトが残るため。
+		if ( ! empty( $state['manifest']['include_files'] ) ) {
+			$state['phase'] = 'files';
+		} elseif ( ! empty( $state['manifest']['include_db'] ) ) {
+			$state['phase'] = 'db';
+		} else {
+			$state['phase'] = 'url';
+		}
 	}
 	return true;
 }
@@ -276,6 +515,9 @@ function weblock_backup_migration_restore_step_db( &$state, $deadline ) {
 			$state['sql_buffer'] .= $chunk;
 			continue;
 		}
+		if ( preg_match( '/-- Table: `([^`]+)`/', $statement, $table_match ) ) {
+			$state['db_table'] = $table_match[1];
+		}
 		$trimmed = trim( preg_replace( '/\A(--[^\n]*\n)+/', '', trim( $statement ) ) );
 		if ( '' === $trimmed ) {
 			continue;
@@ -290,8 +532,10 @@ function weblock_backup_migration_restore_step_db( &$state, $deadline ) {
 			return new WP_Error(
 				'sql_error',
 				sprintf(
-					/* translators: %s: database error */
-					__( 'データベース復元中にエラーが発生しました: %s', 'weblock-backup-migration' ),
+					/* translators: 1: table name, 2: statement count, 3: database error */
+					__( 'データベース復元中にエラーが発生しました（テーブル: %1$s / %2$s 件目）: %3$s', 'weblock-backup-migration' ),
+					$state['db_table'] ?: '-',
+					number_format_i18n( $state['sql_statements'] + 1 ),
 					$wpdb->last_error
 				)
 			);
@@ -302,9 +546,14 @@ function weblock_backup_migration_restore_step_db( &$state, $deadline ) {
 	$done                = feof( $handle ) && '' === trim( $state['sql_buffer'] );
 	fclose( $handle ); // phpcs:ignore
 
+	// DB復元の途中でも、移行先URLとこのプラグインの有効化を毎回固定し直す。
+	// options が移行元の内容に置き換わった直後のリクエストで、ドメインが
+	// 変わったりプラグインが読み込まれなくなったりして継続不能になるのを防ぐ。
+	weblock_backup_migration_restore_keepalive( $state );
+
 	if ( $done ) {
 		weblock_backup_migration_restore_fix_after_db( $state );
-		$state['phase'] = ! empty( $state['manifest']['include_files'] ) ? 'files' : 'url';
+		$state['phase'] = 'url';
 	}
 	return true;
 }
@@ -338,11 +587,42 @@ function weblock_backup_migration_direct_set_option( $name, $value ) {
 }
 
 /**
+ * DB復元の途中でも継続できるよう、移行先URLと自プラグイン有効化を固定する。
+ *
+ * options テーブルがまだ無い（DROP直後）場合は何もしない。
+ *
+ * @param array $state 状態。
+ */
+function weblock_backup_migration_restore_keepalive( $state ) {
+	global $wpdb;
+	$has_options = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->options ) ); // phpcs:ignore
+	if ( ! $has_options ) {
+		return;
+	}
+	if ( ! empty( $state['target_siteurl'] ) ) {
+		weblock_backup_migration_direct_set_option( 'siteurl', $state['target_siteurl'] );
+	}
+	if ( ! empty( $state['target_home'] ) ) {
+		weblock_backup_migration_direct_set_option( 'home', $state['target_home'] );
+	}
+	$active_raw = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = 'active_plugins' LIMIT 1" ) ); // phpcs:ignore
+	$active     = $active_raw ? @unserialize( $active_raw ) : array(); // phpcs:ignore
+	if ( ! is_array( $active ) ) {
+		$active = array();
+	}
+	$self = plugin_basename( WEBLOCK_BACKUP_MIGRATION_FILE );
+	if ( ! in_array( $self, $active, true ) ) {
+		$active[] = $self;
+		weblock_backup_migration_direct_set_option( 'active_plugins', $active );
+	}
+}
+
+/**
  * DB復元直後の整合性修正（URL・接頭辞キー・このプラグインの有効化維持）。
  *
  * @param array $state 状態。
  */
-function weblock_backup_migration_restore_fix_after_db( $state ) {
+function weblock_backup_migration_restore_fix_after_db( &$state ) {
 	global $wpdb;
 
 	// 復元前のキャッシュを捨てる（update_option の同値判定による書き込み漏れ防止）。
@@ -394,6 +674,11 @@ function weblock_backup_migration_restore_fix_after_db( $state ) {
 		)
 	);
 
+	// 現在の管理者を復活させる（保持が有効な場合）。
+	if ( ! empty( $state['keep_admin'] ) ) {
+		$state['kept_admin'] = weblock_backup_migration_restore_kept_admin( $state['keep_admin'] );
+	}
+
 	// このプラグインの有効化を維持する（値はDBから直接読む）。
 	$active_raw = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = 'active_plugins' LIMIT 1" ) ); // phpcs:ignore
 	$active     = $active_raw ? @unserialize( $active_raw ) : array(); // phpcs:ignore
@@ -420,8 +705,9 @@ function weblock_backup_migration_restore_step_files( &$state, $deadline ) {
 	$copied    = 0;
 
 	if ( ! is_dir( $src_base ) ) {
+		$state['errors'][]    = __( 'バックアップ内に wp-content が見つかりませんでした。ファイルは復元されていません。', 'weblock-backup-migration' );
 		$state['files_queue'] = array();
-		$state['phase']       = 'url';
+		$state['phase']       = ! empty( $state['manifest']['include_db'] ) ? 'db' : 'url';
 		return;
 	}
 
@@ -437,7 +723,10 @@ function weblock_backup_migration_restore_step_files( &$state, $deadline ) {
 			}
 			$relative = ( '' === $relative_dir ? $entry : $relative_dir . '/' . $entry );
 			// 自プラグインとバックアップ保存先・キャッシュは上書きしない。
-			if ( preg_match( '#\A(plugins/weblock-backup-migration|uploads/weblock-backups|cache|upgrade)(/|\z)#', $relative ) ) {
+			// 自プラグインのフォルダ名はインストール方法で変わり得るため動的に判定する。
+			$self_dir = 'plugins/' . dirname( plugin_basename( WEBLOCK_BACKUP_MIGRATION_FILE ) );
+			if ( $relative === $self_dir || 0 === strpos( $relative, $self_dir . '/' )
+				|| preg_match( '#\A(plugins/weblock-backup-migration|uploads/weblock-backups|cache|upgrade)(/|\z)#', $relative ) ) {
 				continue;
 			}
 			$src = $src_base . $relative;
@@ -461,7 +750,7 @@ function weblock_backup_migration_restore_step_files( &$state, $deadline ) {
 	}
 
 	if ( ! $state['files_queue'] ) {
-		$state['phase'] = 'url';
+		$state['phase'] = ! empty( $state['manifest']['include_db'] ) ? 'db' : 'url';
 	}
 }
 
@@ -650,6 +939,8 @@ function weblock_backup_migration_restore_step( $state ) {
 			}
 			$state['prebackup'] = $pre;
 			if ( 'done' === $pre['phase'] ) {
+				// 内側ジョブの状態を残すと「中断したバックアップ」と誤表示されるため消す。
+				weblock_backup_migration_job_delete( $pre['job_id'] );
 				$state['prebackup_file'] = $pre['result']['file'] ?? '';
 				$state['prebackup']      = null;
 				$state['phase']          = 'extract';
@@ -683,6 +974,17 @@ function weblock_backup_migration_restore_step( $state ) {
 					weblock_backup_migration_direct_set_option( 'home', $state['target_home'] );
 				}
 			}
+			// テーマ整合を確認し、壊れていれば利用可能なテーマへ切り替える。
+			if ( ! empty( $state['manifest']['include_db'] ) ) {
+				$state['theme_warning'] = weblock_backup_migration_restore_fix_theme();
+				if ( '' !== $state['theme_warning'] ) {
+					$state['errors'][] = $state['theme_warning'];
+				}
+				// URL置換後も管理者保持を最終確定する。
+				if ( ! empty( $state['keep_admin'] ) && empty( $state['kept_admin'] ) ) {
+					$state['kept_admin'] = weblock_backup_migration_restore_kept_admin( $state['keep_admin'] );
+				}
+			}
 			wp_cache_flush();
 			flush_rewrite_rules( false );
 			wp_cache_flush();
@@ -698,6 +1000,8 @@ function weblock_backup_migration_restore_step( $state ) {
 				'target_siteurl'   => $state['target_siteurl'] ?? '',
 				'url_replacements' => (int) ( $state['url_replacements'] ?? 0 ),
 				'url_rows'         => (int) ( $state['url_rows'] ?? 0 ),
+				'kept_admin'       => $state['kept_admin'] ?? null,
+				'theme_warning'    => $state['theme_warning'] ?? '',
 				'errors'           => array_slice( $state['errors'], 0, 20 ),
 			);
 			break;
@@ -728,12 +1032,12 @@ function weblock_backup_migration_restore_progress( $state ) {
 		case 'extract':
 			$total = max( 1, (int) $state['extract_total'] );
 			return array(
-				'progress' => 25 + (int) ( 15 * $state['extract_index'] / $total ),
+				'progress' => 25 + (int) ( 10 * $state['extract_index'] / $total ),
 				'label'    => __( 'バックアップを展開しています…', 'weblock-backup-migration' ),
 			);
 		case 'db':
 			return array(
-				'progress' => 50,
+				'progress' => 70,
 				'label'    => sprintf(
 					/* translators: %s: statement count */
 					__( 'データベースを復元しています（%s 件実行）', 'weblock-backup-migration' ),
@@ -742,7 +1046,7 @@ function weblock_backup_migration_restore_progress( $state ) {
 			);
 		case 'files':
 			return array(
-				'progress' => 75,
+				'progress' => 50,
 				'label'    => sprintf(
 					/* translators: %s: file count */
 					__( 'ファイルを展開しています（%s 件）', 'weblock-backup-migration' ),

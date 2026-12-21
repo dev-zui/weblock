@@ -101,6 +101,8 @@ function weblock_backup_migration_backup_start( $origin = 'manual', $skip_lock =
 			'php_version'  => PHP_VERSION,
 			'db_prefix'    => $wpdb->prefix,
 			'tables'       => wp_list_pluck( $tables, 'name' ),
+			'template'     => get_option( 'template' ),
+			'stylesheet'   => get_option( 'stylesheet' ),
 			'include_db'   => (bool) $settings['include_db'],
 			'include_files' => (bool) $settings['include_files'],
 			'exclude_media' => (bool) $settings['exclude_media'],
