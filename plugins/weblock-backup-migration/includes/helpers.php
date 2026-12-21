@@ -294,36 +294,279 @@ function weblock_backup_migration_rmdir_recursive( $dir ) {
 }
 
 /**
- * シリアライズを壊さずに文字列内の URL を置換する。
+ * URLを比較・置換用の基準形（末尾スラッシュなし）に正規化する。
  *
- * @param mixed  $data 値。
- * @param string $from 旧URL。
- * @param string $to   新URL。
+ * @param string $url URL。
+ * @return string 正規化したURL。不正な場合は空文字。
+ */
+function weblock_backup_migration_normalize_url_base( $url ) {
+	$url   = trim( (string) $url );
+	$parts = parse_url( $url );
+	if ( ! $parts || empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
+		return '';
+	}
+	$scheme = strtolower( $parts['scheme'] );
+	if ( ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
+		return '';
+	}
+	$host = strtolower( $parts['host'] );
+	$port = isset( $parts['port'] ) ? ':' . (int) $parts['port'] : '';
+	$path = isset( $parts['path'] ) ? rtrim( $parts['path'], '/' ) : '';
+	return $scheme . '://' . $host . $port . $path;
+}
+
+/**
+ * URL置換ペア（表記ゆれ込み）を組み立てる。
+ *
+ * http/https・www有無・プロトコル相対・エスケープ形式（https:\/\/）の
+ * 各表記を、移行先URLの表記へ寄せる。長い旧URLから先に置換できるよう
+ * 旧URLの長い順に並べる。
+ *
+ * @param array $map 旧URL => 新URL の対応表。
+ * @return array[] 各要素: from, to, pattern（境界チェック付き正規表現）, needle（ホスト名）
+ */
+function weblock_backup_migration_build_url_pairs( $map ) {
+	$pairs = array();
+	$seen  = array();
+	foreach ( (array) $map as $old => $new ) {
+		$old = weblock_backup_migration_normalize_url_base( $old );
+		$new = weblock_backup_migration_normalize_url_base( $new );
+		if ( '' === $old || '' === $new || $old === $new ) {
+			continue;
+		}
+		$old_parts = parse_url( $old );
+		$new_parts = parse_url( $new );
+		$old_path  = $old_parts['path'] ?? '';
+		$old_port  = isset( $old_parts['port'] ) ? ':' . (int) $old_parts['port'] : '';
+
+		$hosts = array( $old_parts['host'] );
+		if ( 0 === strpos( $old_parts['host'], 'www.' ) ) {
+			$hosts[] = substr( $old_parts['host'], 4 );
+		} else {
+			$hosts[] = 'www.' . $old_parts['host'];
+		}
+
+		// [旧表記の接頭辞, 新表記の接頭辞, 旧パス, 新パス] の組み合わせ。
+		$variants = array();
+		foreach ( array( 'http', 'https' ) as $scheme ) {
+			foreach ( $hosts as $host ) {
+				$variants[] = array( $scheme . '://' . $host . $old_port, $new, $old_path, '' );
+			}
+		}
+		$new_authority = '//' . $new_parts['host'] . ( isset( $new_parts['port'] ) ? ':' . (int) $new_parts['port'] : '' ) . ( $new_parts['path'] ?? '' );
+		foreach ( $hosts as $host ) {
+			$variants[] = array( '//' . $host . $old_port, $new_authority, $old_path, '' );
+		}
+
+		foreach ( $variants as $variant ) {
+			list( $from_prefix, $to, $from_path ) = $variant;
+			$from = $from_prefix . $from_path;
+			// 通常表記とエスケープ表記（JSON等）の両方を用意する。
+			foreach ( array( false, true ) as $escaped ) {
+				$f = $escaped ? str_replace( '/', '\\/', $from ) : $from;
+				$t = $escaped ? str_replace( '/', '\\/', $to ) : $to;
+				if ( isset( $seen[ $f ] ) ) {
+					continue;
+				}
+				$seen[ $f ] = true;
+				// スキームとホストは大文字小文字を区別せず、パスは区別する。
+				$prefix = $escaped ? str_replace( '/', '\\/', $from_prefix ) : $from_prefix;
+				$path   = $escaped ? str_replace( '/', '\\/', $from_path ) : $from_path;
+				// 直後が別ホスト・別パスの続き（. - _ 英数字 @ : % 等）なら置換しない。
+				$pattern = '/' . preg_quote( $prefix, '/' ) . '(?-i:' . preg_quote( $path, '/' ) . ')(?![A-Za-z0-9._~%:@-])/i';
+				$pairs[] = array(
+					'from'    => $f,
+					'to'      => $t,
+					'pattern' => $pattern,
+					// www有無どちらの表記でも事前判定に引っかかるよう、wwwなしを針にする。
+					'needle'  => 0 === strpos( $old_parts['host'], 'www.' ) ? substr( $old_parts['host'], 4 ) : $old_parts['host'],
+				);
+			}
+		}
+	}
+	usort(
+		$pairs,
+		static function ( $a, $b ) {
+			return strlen( $b['from'] ) <=> strlen( $a['from'] );
+		}
+	);
+	return $pairs;
+}
+
+/**
+ * 文字列が旧URLのホスト名を含むか（置換対象の事前判定）。
+ *
+ * @param string $value 値。
+ * @param array  $pairs 置換ペア。
+ * @return bool
+ */
+function weblock_backup_migration_value_contains_old_host( $value, $pairs ) {
+	foreach ( $pairs as $pair ) {
+		if ( false !== stripos( $value, $pair['needle'] ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * プレーンな文字列内のURLを置換ペアで置き換える。
+ *
+ * @param string   $value 文字列。
+ * @param array    $pairs 置換ペア。
+ * @param int|null $count 置換件数（参照渡し、加算される）。
+ * @return string
+ */
+function weblock_backup_migration_replace_url_in_string( $value, $pairs, &$count = null ) {
+	foreach ( $pairs as $pair ) {
+		$replaced = 0;
+		$value    = preg_replace_callback(
+			$pair['pattern'],
+			static function () use ( $pair ) {
+				return $pair['to'];
+			},
+			$value,
+			-1,
+			$replaced
+		);
+		if ( null !== $count ) {
+			$count += $replaced;
+		}
+	}
+	return $value;
+}
+
+/**
+ * 文字列がシリアライズ形式に見えるか判定する。
+ *
+ * @param string $value 文字列。
+ * @return bool
+ */
+function weblock_backup_migration_looks_serialized( $value ) {
+	$value = trim( $value );
+	if ( 'N;' === $value ) {
+		return true;
+	}
+	if ( strlen( $value ) < 4 || ':' !== $value[1] ) {
+		return false;
+	}
+	$token = $value[0];
+	if ( 's' === $token ) {
+		return (bool) preg_match( '/\As:[0-9]+:".*";\z/s', $value );
+	}
+	if ( in_array( $token, array( 'a', 'O', 'E' ), true ) ) {
+		return (bool) preg_match( '/\A' . $token . ':[0-9]+:.*[;}]\z/s', $value );
+	}
+	if ( in_array( $token, array( 'b', 'i', 'd' ), true ) ) {
+		return (bool) preg_match( '/\A' . $token . ':[0-9.E+-]+;\z/', $value );
+	}
+	return false;
+}
+
+/**
+ * シリアライズを壊さずに値内の URL を置換する（ペア指定版）。
+ *
+ * シリアライズされた配列・オブジェクト（private/protectedプロパティ含む）・
+ * 二重シリアライズまで再帰処理する。壊れたシリアライズデータは変更しない。
+ *
+ * @param mixed    $data  値。
+ * @param array    $pairs 置換ペア。
+ * @param int|null $count 置換件数（参照渡し、加算される）。
+ * @param int      $depth 再帰の深さ。
+ * @param array    $seen  処理済みオブジェクトID。
  * @return mixed
  */
-function weblock_backup_migration_replace_url_value( $data, $from, $to ) {
+function weblock_backup_migration_replace_url_pairs_value( $data, $pairs, &$count = null, $depth = 0, &$seen = array() ) {
+	if ( ! $pairs || $depth > 64 ) {
+		return $data;
+	}
 	if ( is_string( $data ) ) {
-		$unserialized = @unserialize( trim( $data ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.PHP.DiscouragedPHPFunctions
-		if ( false !== $unserialized || 'b:0;' === trim( $data ) ) {
-			return serialize( weblock_backup_migration_replace_url_value( $unserialized, $from, $to ) ); // phpcs:ignore
+		if ( ! weblock_backup_migration_value_contains_old_host( $data, $pairs ) ) {
+			return $data;
 		}
-		return str_replace( $from, $to, $data );
+		if ( weblock_backup_migration_looks_serialized( $data ) ) {
+			$unserialized = @unserialize( trim( $data ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.PHP.DiscouragedPHPFunctions
+			if ( false === $unserialized && 'b:0;' !== trim( $data ) ) {
+				// 壊れたシリアライズは文字列長を壊す恐れがあるため触らない。
+				return $data;
+			}
+			return serialize( weblock_backup_migration_replace_url_pairs_value( $unserialized, $pairs, $count, $depth + 1, $seen ) ); // phpcs:ignore
+		}
+		return weblock_backup_migration_replace_url_in_string( $data, $pairs, $count );
 	}
 	if ( is_array( $data ) ) {
 		$out = array();
 		foreach ( $data as $key => $value ) {
-			$new_key         = is_string( $key ) ? str_replace( $from, $to, $key ) : $key;
-			$out[ $new_key ] = weblock_backup_migration_replace_url_value( $value, $from, $to );
+			$new_key         = is_string( $key ) ? weblock_backup_migration_replace_url_in_string( $key, $pairs, $count ) : $key;
+			$out[ $new_key ] = weblock_backup_migration_replace_url_pairs_value( $value, $pairs, $count, $depth + 1, $seen );
 		}
 		return $out;
 	}
 	if ( is_object( $data ) ) {
+		if ( $data instanceof UnitEnum ) {
+			return $data;
+		}
+		$id = spl_object_id( $data );
+		if ( isset( $seen[ $id ] ) ) {
+			return $data;
+		}
+		$seen[ $id ] = true;
+		if ( $data instanceof __PHP_Incomplete_Class ) {
+			// 未定義クラスのオブジェクトはプロパティを直接書き換えられないため、
+			// シリアライズ表現を組み立て直して置換する（クラス名は保持）。
+			$props      = (array) $data;
+			$class_name = $props['__PHP_Incomplete_Class_Name'] ?? '__PHP_Incomplete_Class';
+			unset( $props['__PHP_Incomplete_Class_Name'] );
+			$body = '';
+			foreach ( $props as $key => $value ) {
+				$body .= serialize( (string) $key ); // phpcs:ignore
+				$body .= serialize( weblock_backup_migration_replace_url_pairs_value( $value, $pairs, $count, $depth + 1, $seen ) ); // phpcs:ignore
+			}
+			$rebuilt = @unserialize( 'O:' . strlen( $class_name ) . ':"' . $class_name . '":' . count( $props ) . ':{' . $body . '}' ); // phpcs:ignore
+			return false === $rebuilt ? $data : $rebuilt;
+		}
+		if ( $data instanceof ArrayObject || $data instanceof ArrayIterator ) {
+			$data->exchangeArray( weblock_backup_migration_replace_url_pairs_value( $data->getArrayCopy(), $pairs, $count, $depth + 1, $seen ) );
+		}
+		$reflection = new ReflectionObject( $data );
+		foreach ( $reflection->getProperties() as $prop ) {
+			if ( $prop->isStatic() ) {
+				continue;
+			}
+			$prop->setAccessible( true );
+			if ( method_exists( $prop, 'isInitialized' ) && ! $prop->isInitialized( $data ) ) {
+				continue;
+			}
+			$value = $prop->getValue( $data );
+			$new   = weblock_backup_migration_replace_url_pairs_value( $value, $pairs, $count, $depth + 1, $seen );
+			if ( $new !== $value && ! ( method_exists( $prop, 'isReadOnly' ) && $prop->isReadOnly() ) ) {
+				$prop->setValue( $data, $new );
+			}
+		}
+		// __PHP_Incomplete_Class など Reflection で拾えない公開プロパティ。
 		foreach ( get_object_vars( $data ) as $key => $value ) {
-			$data->$key = weblock_backup_migration_replace_url_value( $value, $from, $to );
+			if ( ! $reflection->hasProperty( $key ) ) {
+				$data->$key = weblock_backup_migration_replace_url_pairs_value( $value, $pairs, $count, $depth + 1, $seen );
+			}
 		}
 		return $data;
 	}
 	return $data;
+}
+
+/**
+ * シリアライズを壊さずに文字列内の URL を置換する。
+ *
+ * @param mixed    $data  値。
+ * @param string   $from  旧URL。
+ * @param string   $to    新URL。
+ * @param int|null $count 置換件数（参照渡し、加算される）。
+ * @return mixed
+ */
+function weblock_backup_migration_replace_url_value( $data, $from, $to, &$count = null ) {
+	$pairs = weblock_backup_migration_build_url_pairs( array( $from => $to ) );
+	$seen  = array();
+	return weblock_backup_migration_replace_url_pairs_value( $data, $pairs, $count, 0, $seen );
 }
 
 /**

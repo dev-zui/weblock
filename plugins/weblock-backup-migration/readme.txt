@@ -4,7 +4,7 @@ Tags: backup, restore, migration, database
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.2
+Stable tag: 0.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,7 +18,7 @@ WeBlock Backup & Migration は、データベースと wp-content（uploads / th
 
 * ワンクリックでバックアップ作成（大きなサイトでも段階実行＋進捗バー表示）
 * バックアップ一覧からダウンロード・復元・削除
-* zipアップロードによるインポート・移行（URLは自動で置換、シリアライズデータ対応）
+* zipアップロードによるインポート・移行（移行先URLを指定でき、URLは自動で置換、シリアライズデータ対応）
 * 復元前に現在の状態のバックアップを自動作成
 * 毎日・毎週・毎月の自動バックアップ（WP-Cron）と保持数の自動整理
 * 除外フォルダ・除外テーブル・メディア除外の設定
@@ -44,12 +44,16 @@ WeBlock Backup & Migration は、データベースと wp-content（uploads / th
 wp-content/uploads/weblock-backups/ です。.htaccess 等で直接アクセスを遮断し、ダウンロードは管理画面（管理者権限）経由のみ可能です。
 
 = 別ドメインへ移行できますか？ =
-できます。移行先にこのプラグインを入れてzipをインポートすると、データベース内の旧URLが移行先URLに自動置換されます（シリアライズされたデータにも対応）。
+できます。移行先にこのプラグインを入れてzipをインポートし、復元確認画面で「移行先URL」を指定すると、データベース内の旧URL（siteurl/homeを含む）が移行先URLに自動置換されます。http/https・www有無・エスケープ形式の表記ゆれや、シリアライズされたデータにも対応します。投稿のguidは恒久識別子のため変更しません。
 
 = 自動バックアップが実行されません =
 WP-Cron はサイトへのアクセスで動作します。アクセスの少ないサイトでは実行が遅れる場合があります。サーバーの cron で wp-cron.php を定期実行すると確実です。
 
 == 変更履歴 ==
+
+= 0.0.3 =
+* 別サイトへインポートした際にドメインまで変わってしまう不具合を修正しました。復元確認画面で「移行先URL」を指定できるようにし、siteurl/homeを含むデータベース内の旧URLを移行先URLへ置換します（http/https・www有無・エスケープ形式、シリアライズデータ対応。guidは変更しません）。
+* DB復元でユーザーが入れ替わっても復元処理を最後まで継続できるようにしました。
 
 = 0.0.1 =
 * ベータ版リリースです。

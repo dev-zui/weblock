@@ -120,6 +120,16 @@ function weblock_backup_migration_render_restore_confirm() {
 			</p>
 		</div>
 		<dl class="wbm-manifest" id="wbm-confirm-manifest"></dl>
+		<div class="wbm-target-field">
+			<label class="wbm-file-label" for="wbm-target-url"><?php esc_html_e( '移行先URL', 'weblock-backup-migration' ); ?></label>
+			<input type="url" id="wbm-target-url" class="wbm-input wbm-target-url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com">
+			<p class="wbm-muted wbm-target-desc">
+				<?php esc_html_e( 'バックアップ元のURLは、このURLに置換して復元します。別ドメインへ移行・検証用サイトを構築する場合は、移行先のURLを指定してください。通常は現在のサイトURLのままで問題ありません。', 'weblock-backup-migration' ); ?>
+			</p>
+			<p class="wbm-target-note" id="wbm-target-note" hidden>
+				<?php esc_html_e( '現在のサイトとは異なるURLが指定されています。復元後は、指定したURLでサイトにアクセスしてください（この管理画面のURLも変わります）。', 'weblock-backup-migration' ); ?>
+			</p>
+		</div>
 		<label class="wbm-confirm__check">
 			<input type="checkbox" id="wbm-confirm-check">
 			<?php esc_html_e( '現在のサイトが上書きされることを理解しました', 'weblock-backup-migration' ); ?>
@@ -464,15 +474,38 @@ function weblock_backup_migration_ajax_start_backup() {
 add_action( 'wp_ajax_weblock_backup_migration_start_backup', 'weblock_backup_migration_ajax_start_backup' );
 
 /**
- * AJAX: ジョブを1ステップ進める（バックアップ／復元共通）。
+ * ジョブ継続リクエストを認可し、ジョブ状態を返す。
+ *
+ * 復元ではDB上書きでユーザーが入れ替わり、ログイン／nonceが無効になることがある。
+ * そのため復元開始時に発行した秘密トークン（状態にはハッシュのみ保存）でも
+ * 継続を認可する。トークンが無い場合は通常の管理者権限＋nonceチェック。
+ *
+ * @param string $job_id ジョブID。
+ * @return array ジョブ状態（失敗時はJSONエラーで終了）。
  */
-function weblock_backup_migration_ajax_job_step() {
+function weblock_backup_migration_job_authorize( $job_id ) {
+	$token = isset( $_POST['job_token'] ) ? sanitize_text_field( wp_unslash( $_POST['job_token'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	if ( '' !== $token ) {
+		$state = weblock_backup_migration_job_get( $job_id );
+		if ( $state && ! empty( $state['job_token_hash'] ) && hash_equals( (string) $state['job_token_hash'], hash( 'sha256', $token ) ) ) {
+			return $state;
+		}
+		wp_send_json_error( array( 'message' => __( 'ジョブが見つかりません。最初からやり直してください。', 'weblock-backup-migration' ) ), 403 );
+	}
 	weblock_backup_migration_ajax_guard();
-	$job_id = isset( $_POST['job_id'] ) ? sanitize_key( wp_unslash( $_POST['job_id'] ) ) : '';
-	$state  = weblock_backup_migration_job_get( $job_id );
+	$state = weblock_backup_migration_job_get( $job_id );
 	if ( ! $state ) {
 		wp_send_json_error( array( 'message' => __( 'ジョブが見つかりません。最初からやり直してください。', 'weblock-backup-migration' ) ) );
 	}
+	return $state;
+}
+
+/**
+ * AJAX: ジョブを1ステップ進める（バックアップ／復元共通）。
+ */
+function weblock_backup_migration_ajax_job_step() {
+	$job_id = isset( $_POST['job_id'] ) ? sanitize_key( wp_unslash( $_POST['job_id'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	$state  = weblock_backup_migration_job_authorize( $job_id );
 	// ロックの生存確認を更新する。
 	$lock = get_option( 'weblock_backup_migration_job_lock' );
 	if ( is_array( $lock ) && ( $lock['job'] ?? '' ) === $job_id ) {
@@ -509,12 +542,8 @@ add_action( 'wp_ajax_weblock_backup_migration_job_step', 'weblock_backup_migrati
  * AJAX: ジョブ中止。
  */
 function weblock_backup_migration_ajax_job_cancel() {
-	weblock_backup_migration_ajax_guard();
-	$job_id = isset( $_POST['job_id'] ) ? sanitize_key( wp_unslash( $_POST['job_id'] ) ) : '';
-	$state  = weblock_backup_migration_job_get( $job_id );
-	if ( ! $state ) {
-		wp_send_json_success();
-	}
+	$job_id = isset( $_POST['job_id'] ) ? sanitize_key( wp_unslash( $_POST['job_id'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	$state  = weblock_backup_migration_job_authorize( $job_id );
 	if ( 'restore' === $state['kind'] && ! in_array( $state['phase'], array( 'prebackup', 'extract' ), true ) ) {
 		wp_send_json_error( array( 'message' => __( '復元の上書きが始まっているため中止できません。完了までお待ちください。', 'weblock-backup-migration' ) ) );
 	}
@@ -555,6 +584,10 @@ add_action( 'wp_ajax_weblock_backup_migration_delete_backup', 'weblock_backup_mi
 function weblock_backup_migration_manifest_summary( $manifest ) {
 	return array(
 		'site_url'    => $manifest['site_url'] ?? '-',
+		'source_home_url'  => weblock_backup_migration_normalize_url_base( $manifest['home'] ?? $manifest['home_url'] ?? $manifest['site_url'] ?? '' ),
+		'source_siteurl'   => weblock_backup_migration_normalize_url_base( $manifest['siteurl'] ?? '' ),
+		'current_home_url' => weblock_backup_migration_normalize_url_base( get_option( 'home' ) ),
+		'current_siteurl'  => weblock_backup_migration_normalize_url_base( get_option( 'siteurl' ) ),
 		'created_at'  => isset( $manifest['created_at'] ) ? wp_date( 'Y-m-d H:i', strtotime( $manifest['created_at'] ) ) : '-',
 		'wp_version'  => $manifest['wp_version'] ?? '-',
 		'php_version' => $manifest['php_version'] ?? '-',
@@ -628,18 +661,20 @@ function weblock_backup_migration_ajax_start_restore() {
 	if ( ! weblock_backup_migration_is_backup_filename( $file ) ) {
 		wp_send_json_error( array( 'message' => __( '不正なファイル名です。', 'weblock-backup-migration' ) ) );
 	}
-	$path  = weblock_backup_migration_backup_dir() . $file;
-	$state = weblock_backup_migration_restore_start( $path, 0 === strpos( $file, 'weblock-import-' ) );
+	$target_url = isset( $_POST['target_url'] ) ? esc_url_raw( wp_unslash( $_POST['target_url'] ) ) : '';
+	$path       = weblock_backup_migration_backup_dir() . $file;
+	$state      = weblock_backup_migration_restore_start( $path, 0 === strpos( $file, 'weblock-import-' ), $target_url );
 	if ( is_wp_error( $state ) ) {
 		wp_send_json_error( array( 'message' => $state->get_error_message() ) );
 	}
 	$progress = weblock_backup_migration_restore_progress( $state );
 	wp_send_json_success(
 		array(
-			'job_id'   => $state['job_id'],
-			'progress' => $progress['progress'],
-			'label'    => $progress['label'],
-			'done'     => false,
+			'job_id'    => $state['job_id'],
+			'job_token' => $state['job_token'] ?? '',
+			'progress'  => $progress['progress'],
+			'label'     => $progress['label'],
+			'done'      => false,
 		)
 	);
 }
