@@ -4,7 +4,7 @@ Tags: blocks, pricing table, testimonials, comparison table, ranking, faq, cta
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.8
+Stable tag: 0.0.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,6 +60,9 @@ WeBlock Block Library は、どのWordPressテーマでも使えるブロック�
 完全無料で全機能を使えます。サポートはWeBlockフォーラムで受け付けています。
 
 == Changelog ==
+
+= 0.0.9 =
+* 比較表の一番上の見出し行が改行されないようにしました（スマホの横スクロール時も見出しが1行で表示されます。保存形式に変更はありません）。
 
 = 0.0.8 =
 * 比較表の評価記号の色を意味に合わせて変更しました（◎・○は青、△は緑、×は赤。保存形式に変更はありません）。
