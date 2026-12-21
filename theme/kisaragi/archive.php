@@ -61,7 +61,11 @@ do_action( 'kisaragi_before_main' );
  * @param string $title   文言。
  * @param int    $term_id タームID。
  */
-echo esc_html( apply_filters( 'kisaragi_archive_title', get_the_archive_title(), $ksg_term_id ) );
+$ksg_archive_title = wp_strip_all_tags( get_the_archive_title() );
+if ( is_category() || is_tag() || is_tax() || is_author() ) {
+	$ksg_archive_title = preg_replace( '/^[^:：]+[:：]\s*/u', '', $ksg_archive_title );
+}
+echo esc_html( apply_filters( 'kisaragi_archive_title', $ksg_archive_title, $ksg_term_id ) );
 ?></h1>
 					<?php if ( $ksg_desc_html && 'below' !== $ksg_desc_pos && 'hide' !== $ksg_desc_pos ) : ?>
 						<div class="ksg-page-head__desc"><?php echo $ksg_desc_html; // phpcs:ignore -- archive description (term description, filtered). ?></div>
