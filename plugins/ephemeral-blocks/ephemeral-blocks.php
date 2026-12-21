@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       テーマ不問。料金表・口コミ・比較表・ランキング・FAQ・CTA・ボタン・アイコンボックスのオリジナルブロックを、インストールだけで追加できます。文字はブロック上で直接編集でき、色や文字サイズは右側パネルで設定できます。
  * Update URI:        https://weblock.works
- * Version:           0.0.6
+ * Version:           0.0.7
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EPHEMERAL_BLOCKS_VERSION', '0.0.6' );
+define( 'EPHEMERAL_BLOCKS_VERSION', '0.0.7' );
 define( 'EPHEMERAL_BLOCKS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'EPHEMERAL_BLOCKS_URL', plugin_dir_url( __FILE__ ) );
 
