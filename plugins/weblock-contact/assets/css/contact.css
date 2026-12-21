@@ -48,3 +48,5 @@ input, select, textarea { font-size: max(16px, 1em); }
 
 /* Conditional display: .wbc-field is display:grid, which would override [hidden]. */
 .wbc-field[hidden] { display: none !important; }
+/* Linked options: choice labels are display:flex, same [hidden] guard. */
+.wbc-choices label[hidden] { display: none !important; }

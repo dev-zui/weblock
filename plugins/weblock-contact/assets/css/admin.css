@@ -111,6 +111,7 @@ body.wbc-admin-screen .wp-list-table .column-wbc_shortcode { width: 28%; }
 }
 .wbc-field-panel[hidden], .wbc-setting[hidden],
 .wbc-field-head__required[hidden], .wbc-field-head__cond[hidden],
+.wbc-field-head__link[hidden], .wbc-link-hints[hidden],
 .wbc-field-head__name[hidden] { display: none !important; }
 .wbc-field-grid {
 	display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -130,6 +131,13 @@ body.wbc-admin-screen .wp-list-table .column-wbc_shortcode { width: 28%; }
 .wbc-detail-item select { width: auto; flex: 1 1 220px; max-width: 420px; }
 .wbc-param-examples { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .wbc-param-examples code {
+	font-size: 12px; background: var(--wb-ui-bg-soft);
+	border: 1px solid var(--wb-ui-border-soft); border-radius: 6px; padding: 2px 8px;
+	word-break: break-all;
+}
+.wbc-link-hints { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 0; }
+.wbc-link-hint-list { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.wbc-link-hint-list code {
 	font-size: 12px; background: var(--wb-ui-bg-soft);
 	border: 1px solid var(--wb-ui-border-soft); border-radius: 6px; padding: 2px 8px;
 	word-break: break-all;

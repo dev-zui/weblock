@@ -140,6 +140,7 @@ function weblock_contact_field_row( $index, $field, $all_fields = array() ) {
 	$type       = $field['type'] ?? 'text';
 	$cond_field = $field['cond_field'] ?? '';
 	$cond_value = $field['cond_value'] ?? '';
+	$link_field = $field['link_field'] ?? '';
 	// Condition source candidates: other select/radio/checkbox fields.
 	$sources = array();
 	foreach ( $all_fields as $other ) {
@@ -167,6 +168,7 @@ function weblock_contact_field_row( $index, $field, $all_fields = array() ) {
 				<span class="wb-ui-badge wbc-field-head__type"><?php echo esc_html( $types[ $type ] ?? $type ); ?></span>
 				<span class="wb-ui-badge wb-ui-badge--accent wbc-field-head__required"<?php echo empty( $field['required'] ) ? ' hidden' : ''; ?>><?php esc_html_e( '必須', 'weblock-contact' ); ?></span>
 				<span class="wb-ui-badge wbc-field-head__cond"<?php echo '' === $cond_field ? ' hidden' : ''; ?>><?php esc_html_e( '条件付き表示', 'weblock-contact' ); ?></span>
+				<span class="wb-ui-badge wbc-field-head__link"<?php echo '' === $link_field ? ' hidden' : ''; ?>><?php esc_html_e( '選択肢連動', 'weblock-contact' ); ?></span>
 				<span class="wbc-field-head__chevron" aria-hidden="true"></span>
 			</button>
 			<span class="wbc-field-head__actions">
@@ -205,7 +207,7 @@ function weblock_contact_field_row( $index, $field, $all_fields = array() ) {
 				<div class="wbc-setting wbc-setting--wide wbc-setting--options">
 					<label class="wbc-setting__label"><?php esc_html_e( '選択肢', 'weblock-contact' ); ?></label>
 					<textarea name="<?php echo esc_attr( $prefix ); ?>[options]" rows="6" placeholder="<?php esc_attr_e( '選択肢を1行に1つ入力してください', 'weblock-contact' ); ?>"><?php echo esc_textarea( $field['options'] ?? '' ); ?></textarea>
-					<p class="description"><?php esc_html_e( '1行に1つ入力してください。', 'weblock-contact' ); ?></p>
+					<p class="description"><?php esc_html_e( '1行に1つ入力してください。「選択肢の連動」を使う場合は「条件値 | 選択肢」の形式で入力します。', 'weblock-contact' ); ?></p>
 				</div>
 				<div class="wbc-setting wbc-setting--wide">
 					<span class="wbc-setting__label"><?php esc_html_e( '表示条件', 'weblock-contact' ); ?></span>
@@ -226,6 +228,23 @@ function weblock_contact_field_row( $index, $field, $all_fields = array() ) {
 						<span class="wbc-detail-text"><?php esc_html_e( 'のときだけ表示', 'weblock-contact' ); ?></span>
 					</div>
 					<p class="description"><?php esc_html_e( '条件を設定すると、条件元の選択項目が指定の値のときだけこのフィールドを表示します（非表示の間は必須チェック・送信の対象外）。', 'weblock-contact' ); ?></p>
+				</div>
+				<div class="wbc-setting wbc-setting--wide wbc-setting--link"<?php echo in_array( $type, array( 'select', 'radio', 'checkbox' ), true ) ? '' : ' hidden'; ?>>
+					<span class="wbc-setting__label"><?php esc_html_e( '選択肢の連動', 'weblock-contact' ); ?></span>
+					<div class="wbc-detail-item">
+						<select name="<?php echo esc_attr( $prefix ); ?>[link_field]" class="wbc-link-field">
+							<option value=""><?php esc_html_e( '連動しない', 'weblock-contact' ); ?></option>
+							<?php foreach ( $sources as $source ) : ?>
+								<option value="<?php echo esc_attr( $source['name'] ); ?>" <?php selected( $link_field, $source['name'] ); ?>><?php echo esc_html( $source['label'] ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<span class="wbc-detail-text"><?php esc_html_e( 'の選択によって選択肢を切り替える', 'weblock-contact' ); ?></span>
+					</div>
+					<p class="description"><?php esc_html_e( '連動元を選ぶと、選択肢を「条件値 | 選択肢」の形式で書けます。条件値が連動元の現在の値と一致する選択肢だけが表示され、「|」のない行はどの値でも表示される共通選択肢になります。表示できる選択肢がないとき（連動元が未選択、またはその値の選択肢が未設定）は、このフィールド自体が非表示になります（必須チェック・送信の対象外）。', 'weblock-contact' ); ?></p>
+					<p class="wbc-link-hints" hidden>
+						<span class="wbc-detail-text"><?php esc_html_e( '条件値の書き方:', 'weblock-contact' ); ?></span>
+						<span class="wbc-link-hint-list"></span>
+					</p>
 				</div>
 				<div class="wbc-setting wbc-setting--wide wbc-param-info">
 					<span class="wbc-setting__label"><?php esc_html_e( '初期値パラメータ', 'weblock-contact' ); ?></span>
@@ -364,9 +383,13 @@ function weblock_contact_save_form( $post_id ) {
 			'options'     => sanitize_textarea_field( $row['options'] ?? '' ),
 			'cond_field'  => sanitize_key( $row['cond_field'] ?? '' ),
 			'cond_value'  => sanitize_text_field( $row['cond_value'] ?? '' ),
+			'link_field'  => sanitize_key( $row['link_field'] ?? '' ),
 		);
 	}
 	// Validate display conditions against the final field list.
+	// Normalize link sources first so option values used below match
+	// what the runtime will see.
+	$fields  = weblock_contact_normalize_fields( $fields );
 	$by_name = array();
 	foreach ( $fields as $field ) {
 		$by_name[ $field['name'] ] = $field;
@@ -378,6 +401,15 @@ function weblock_contact_save_form( $post_id ) {
 			|| ! in_array( $field['cond_value'], weblock_contact_field_options( $source ), true ) ) {
 			$fields[ $i ]['cond_field'] = '';
 			$fields[ $i ]['cond_value'] = '';
+		}
+		// Validate the linked-options source the same way. Option lines
+		// keep their "condition | option" notation as entered; a
+		// condition value that matches nothing simply never shows.
+		$link_source = $by_name[ $field['link_field'] ] ?? null;
+		if ( ! in_array( $field['type'], array( 'select', 'radio', 'checkbox' ), true )
+			|| ! $link_source || $field['link_field'] === $field['name']
+			|| ! in_array( $link_source['type'], array( 'select', 'radio', 'checkbox' ), true ) ) {
+			$fields[ $i ]['link_field'] = '';
 		}
 	}
 	update_post_meta( $post_id, '_wbc_fields', $fields );

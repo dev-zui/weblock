@@ -106,7 +106,8 @@ return array(
 
 function weblock_contact_form_fields( $form_id) {
 $fields = get_post_meta( $form_id, '_wbc_fields', true);
-return is_array( $fields) && $fields? $fields: weblock_contact_default_fields();
+$fields = is_array( $fields) && $fields? $fields: weblock_contact_default_fields();
+return weblock_contact_normalize_fields( $fields);
 }
 
 function weblock_contact_form_settings( $form_id) {
@@ -115,9 +116,11 @@ return wp_parse_args( is_array( $saved)? $saved: array(), weblock_contact_defaul
 }
 
 function weblock_contact_field_options( $field) {
-$raw = isset( $field['options'])? (string) $field['options']: '';
-$lines = array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', $raw)));
-return array_values( $lines);
+$values = array();
+foreach ( weblock_contact_field_option_items( $field) as $item) {
+$values[] = $item['value'];
+}
+return $values;
 }
 
 function weblock_contact_allowed_extensions() {
@@ -209,6 +212,42 @@ function weblock_contact_initial_values( $fields ) {
 		}
 		$values[ $name ] = mb_substr( $value, 0, 2000 );
 	}
+	// Linked options: keep a pre-selected value only when it belongs to
+	// the group for the current source value and the field is visible.
+	// Repeat so chained links (type -> category -> plan) settle.
+	for ( $i = 0; $i <= count( $fields ); $i++ ) {
+		$visible = weblock_contact_visibility( $fields, $values );
+		$changed = false;
+		foreach ( $fields as $field ) {
+			$name = $field['name'];
+			if ( '' === weblock_contact_link_field_name( $field ) || ! isset( $values[ $name ] ) ) {
+				continue;
+			}
+			if ( empty( $visible[ $name ] ) ) {
+				unset( $values[ $name ] );
+				$changed = true;
+				continue;
+			}
+			$allowed = weblock_contact_linked_options( $field, $values );
+			if ( is_array( $values[ $name ] ) ) {
+				$kept = array_values( array_intersect( $values[ $name ], $allowed ) );
+				if ( $kept !== $values[ $name ] ) {
+					if ( $kept ) {
+						$values[ $name ] = $kept;
+					} else {
+						unset( $values[ $name ] );
+					}
+					$changed = true;
+				}
+			} elseif ( ! in_array( $values[ $name ], $allowed, true ) ) {
+				unset( $values[ $name ] );
+				$changed = true;
+			}
+		}
+		if ( ! $changed ) {
+			break;
+		}
+	}
 	return $values;
 }
 
@@ -230,9 +269,27 @@ function weblock_contact_condition_met( $field, $values ) {
 }
 
 /**
+ * Values with hidden fields emptied, for evaluating conditions/links
+ * and for server-side validation of linked options.
+ */
+function weblock_contact_effective_values( $fields, $values, $visible ) {
+	$effective = $values;
+	foreach ( $fields as $field ) {
+		if ( empty( $visible[ $field['name'] ] ) ) {
+			$effective[ $field['name'] ] = 'checkbox' === $field['type'] ? array() : '';
+		}
+	}
+	return $effective;
+}
+
+/**
  * Visibility map (field name => bool) for the given values.
  * Hidden fields count as empty when evaluating other fields' conditions,
  * so chained conditions collapse together. Iterates until stable.
+ *
+ * A field with linked options is also hidden when its link source is
+ * hidden, or when no option is available for the current source value
+ * (e.g. the source is unselected, or a value with no option group).
  */
 function weblock_contact_visibility( $fields, $values ) {
 	$visible = array();
@@ -240,15 +297,20 @@ function weblock_contact_visibility( $fields, $values ) {
 		$visible[ $field['name'] ] = true;
 	}
 	for ( $i = 0; $i <= count( $fields ); $i++ ) {
-		$effective = $values;
-		foreach ( $fields as $field ) {
-			if ( empty( $visible[ $field['name'] ] ) ) {
-				$effective[ $field['name'] ] = 'checkbox' === $field['type'] ? array() : '';
-			}
-		}
+		$effective = weblock_contact_effective_values( $fields, $values, $visible );
 		$changed = false;
 		foreach ( $fields as $field ) {
 			$met = weblock_contact_condition_met( $field, $effective );
+			if ( $met ) {
+				$link = weblock_contact_link_field_name( $field );
+				if ( '' !== $link ) {
+					if ( isset( $visible[ $link ] ) && empty( $visible[ $link ] ) ) {
+						$met = false;
+					} elseif ( ! weblock_contact_linked_options( $field, $effective ) ) {
+						$met = false;
+					}
+				}
+			}
 			if ( $met !== $visible[ $field['name'] ] ) {
 				$visible[ $field['name'] ] = $met;
 				$changed = true;
@@ -259,4 +321,131 @@ function weblock_contact_visibility( $fields, $values ) {
 		}
 	}
 	return $visible;
+}
+
+/* -------------------------------------------------------------------------
+ * Linked options: option choices that change with another field's value
+ *
+ * A select/radio/checkbox field may name a link source field
+ * ('link_field'). Each option line may then be written as
+ * "condition value | option", meaning the option is shown only while
+ * the source field holds that value. Lines without "|" are common
+ * options shown for every source value. When no option is available
+ * for the current source value, the field itself is hidden.
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Drop link settings that point at a missing/self/non-choice field so
+ * the runtime never has to guess. Existing saved fields without a
+ * 'link_field' key simply get an empty one (no linkage).
+ */
+function weblock_contact_normalize_fields( $fields ) {
+	$by_name = array();
+	foreach ( $fields as $field ) {
+		if ( isset( $field['name'] ) ) {
+			$by_name[ $field['name'] ] = $field;
+		}
+	}
+	foreach ( $fields as $i => $field ) {
+		$link = isset( $field['link_field'] ) ? (string) $field['link_field'] : '';
+		$source = '' !== $link && isset( $by_name[ $link ] ) ? $by_name[ $link ] : null;
+		if ( '' === $link
+			|| ! in_array( $field['type'] ?? '', array( 'select', 'radio', 'checkbox' ), true )
+			|| ! $source
+			|| $link === ( $field['name'] ?? '' )
+			|| ! in_array( $source['type'] ?? '', array( 'select', 'radio', 'checkbox' ), true ) ) {
+			$link = '';
+		}
+		$fields[ $i ]['link_field'] = $link;
+	}
+	return $fields;
+}
+
+/**
+ * Link source field name for a field, or '' when linkage is inactive.
+ */
+function weblock_contact_link_field_name( $field ) {
+	$link = isset( $field['link_field'] ) ? (string) $field['link_field'] : '';
+	if ( '' === $link
+		|| $link === ( $field['name'] ?? '' )
+		|| ! in_array( $field['type'] ?? '', array( 'select', 'radio', 'checkbox' ), true ) ) {
+		return '';
+	}
+	return $link;
+}
+
+/**
+ * Option lines parsed into value + condition value (null = common).
+ * The "condition | option" notation is only interpreted when the field
+ * has an active link source; otherwise lines stay literal, so existing
+ * forms keep working unchanged.
+ */
+function weblock_contact_field_option_items( $field ) {
+	$raw = isset( $field['options'] ) ? (string) $field['options'] : '';
+	$lines = array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', $raw ) ) );
+	$linked = '' !== weblock_contact_link_field_name( $field );
+	$items = array();
+	foreach ( $lines as $line ) {
+		$cond = null;
+		$value = $line;
+		if ( $linked && false !== strpos( $line, '|' ) ) {
+			$parts = explode( '|', $line, 2 );
+			$cond = trim( $parts[0] );
+			$value = trim( $parts[1] );
+			if ( '' === $cond ) {
+				$cond = null;
+			}
+			if ( '' === $value ) {
+				continue;
+			}
+		}
+		$items[] = array(
+			'value' => $value,
+			'cond'  => $cond,
+		);
+	}
+	return $items;
+}
+
+/**
+ * Current values of a link source field as a list of strings.
+ */
+function weblock_contact_source_values( $field, $values ) {
+	$link = weblock_contact_link_field_name( $field );
+	if ( '' === $link || ! isset( $values[ $link ] ) ) {
+		return array();
+	}
+	$source = $values[ $link ];
+	if ( ! is_array( $source ) ) {
+		$source = '' === (string) $source ? array() : array( (string) $source );
+	}
+	return array_values( array_filter( array_map( 'strval', $source ), 'strlen' ) );
+}
+
+/**
+ * Whether one parsed option item is available for the source values.
+ */
+function weblock_contact_option_available( $item, $source_values ) {
+	return null === $item['cond'] || in_array( $item['cond'], $source_values, true );
+}
+
+/**
+ * Option values available for the given form values. Without linkage
+ * this is every option (duplicates kept, as before); with linkage it
+ * is the common options plus the current source value's group,
+ * de-duplicated in display order.
+ */
+function weblock_contact_linked_options( $field, $values ) {
+	if ( '' === weblock_contact_link_field_name( $field ) ) {
+		return weblock_contact_field_options( $field );
+	}
+	$source_values = weblock_contact_source_values( $field, $values );
+	$options = array();
+	foreach ( weblock_contact_field_option_items( $field ) as $item ) {
+		if ( weblock_contact_option_available( $item, $source_values )
+			&& ! in_array( $item['value'], $options, true ) ) {
+			$options[] = $item['value'];
+		}
+	}
+	return $options;
 }
