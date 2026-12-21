@@ -44,7 +44,12 @@ function kisaragi_metabox_select_fields() {
 	);
 }
 
-function kisaragi_add_metabox() {
+function kisaragi_add_metabox( $post_type, $post ) {
+	// ブロックエディタではネイティブパネル（editor-panel.js）を使うため、
+	// メタボックスはクラシックエディタ時のフォールバックとしてのみ出す。
+	if ( $post && function_exists( 'use_block_editor_for_post' ) && use_block_editor_for_post( $post ) ) {
+		return;
+	}
 	foreach ( array( 'post', 'page', kisaragi_news_post_type() ) as $screen ) {
 		add_meta_box(
 			'kisaragi-settings',
@@ -56,7 +61,7 @@ function kisaragi_add_metabox() {
 		);
 	}
 }
-add_action( 'add_meta_boxes', 'kisaragi_add_metabox' );
+add_action( 'add_meta_boxes', 'kisaragi_add_metabox', 10, 2 );
 
 function kisaragi_metabox_html( $post ) {
 	wp_nonce_field( 'kisaragi_metabox', 'kisaragi_metabox_nonce' );
@@ -64,29 +69,29 @@ function kisaragi_metabox_html( $post ) {
 	foreach ( kisaragi_metabox_select_fields() as $key => $field ) {
 		$value = get_post_meta( $post->ID, $key, true );
 		echo '<p><label for="' . esc_attr( $key ) . '"><strong>' . esc_html( $field[0] ) . '</strong></label><br>';
-		echo '<select id="' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '" style="width:100%">';
+		echo '<select id="' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '" style="width:100%;max-width:100%;box-sizing:border-box;font-size:16px">';
 		foreach ( $field[1] as $choice_value => $choice_label ) {
 			echo '<option value="' . esc_attr( $choice_value ) . '"' . selected( $value, $choice_value, false ) . '>' . esc_html( $choice_label ) . '</option>';
 		}
 		echo '</select></p>';
 	}
 	echo '<p><label for="_ksg_youtube_url"><strong>' . esc_html__( 'YouTubeサムネイル（URL）', 'kisaragi' ) . '</strong></label><br>';
-	echo '<input type="url" id="_ksg_youtube_url" name="_ksg_youtube_url" style="width:100%;font-size:16px" value="' . esc_url( get_post_meta( $post->ID, '_ksg_youtube_url', true ) ) . '" placeholder="https://www.youtube.com/watch?v=...">';
+	echo '<input type="url" id="_ksg_youtube_url" name="_ksg_youtube_url" style="width:100%;max-width:100%;box-sizing:border-box;font-size:16px" value="' . esc_url( get_post_meta( $post->ID, '_ksg_youtube_url', true ) ) . '" placeholder="https://www.youtube.com/watch?v=...">';
 	echo '<span class="description">' . esc_html__( '設定すると一覧のサムネイルが動画サムネイルになり、記事詳細のアイキャッチ位置に埋め込みプレイヤーが表示されます（アイキャッチより優先）。', 'kisaragi' ) . '</span></p>';
 	$yt_pip_checked = get_post_meta( $post->ID, '_ksg_youtube_pip', true ) ? ' checked' : '';
 	echo '<p><label><input type="checkbox" name="_ksg_youtube_pip" value="1"' . $yt_pip_checked . '> ' . esc_html__( '記事内でスクロール追従（PiP）', 'kisaragi' ) . '</label></p>'; // phpcs:ignore -- checked is static.
 	echo '<p><label for="_ksg_pr_text"><strong>' . esc_html__( 'PR表記の文言（上書き）', 'kisaragi' ) . '</strong></label><br>';
-	echo '<input type="text" id="_ksg_pr_text" name="_ksg_pr_text" style="width:100%" value="' . esc_attr( get_post_meta( $post->ID, '_ksg_pr_text', true ) ) . '" placeholder="' . esc_attr( kisaragi_mod( 'pr_text' ) ) . '"></p>';
+	echo '<input type="text" id="_ksg_pr_text" name="_ksg_pr_text" style="width:100%;max-width:100%;box-sizing:border-box;font-size:16px" value="' . esc_attr( get_post_meta( $post->ID, '_ksg_pr_text', true ) ) . '" placeholder="' . esc_attr( kisaragi_mod( 'pr_text' ) ) . '"></p>';
 	foreach ( kisaragi_metabox_fields() as $key => $label ) {
 		$checked = get_post_meta( $post->ID, $key, true ) ? ' checked' : '';
 		echo '<p><label><input type="checkbox" name="' . esc_attr( $key ) . '" value="1"' . $checked . '> ' . esc_html( $label ) . '</label></p>'; // phpcs:ignore -- checked is static.
 	}
 	echo '<p><label for="_ksg_redirect_url"><strong>' . esc_html__( 'リダイレクトURL（任意）', 'kisaragi' ) . '</strong></label><br>';
-	echo '<input type="url" id="_ksg_redirect_url" name="_ksg_redirect_url" style="width:100%" value="' . esc_url( get_post_meta( $post->ID, '_ksg_redirect_url', true ) ) . '" placeholder="https://">';
+	echo '<input type="url" id="_ksg_redirect_url" name="_ksg_redirect_url" style="width:100%;max-width:100%;box-sizing:border-box;font-size:16px" value="' . esc_url( get_post_meta( $post->ID, '_ksg_redirect_url', true ) ) . '" placeholder="https://">';
 	echo '<span class="description">' . esc_html__( '設定すると、この記事を開いた訪問者をそのURLへ転送します（プレビュー時は転送しません）。', 'kisaragi' ) . '</span></p>';
 	if ( current_user_can( 'unfiltered_html' ) ) {
 		echo '<p><label for="_ksg_custom_css"><strong>' . esc_html__( 'カスタムCSS（この記事のみ）', 'kisaragi' ) . '</strong></label><br>';
-		echo '<textarea id="_ksg_custom_css" name="_ksg_custom_css" rows="5" style="width:100%" class="code">' . esc_textarea( get_post_meta( $post->ID, '_ksg_custom_css', true ) ) . '</textarea>';
+		echo '<textarea id="_ksg_custom_css" name="_ksg_custom_css" rows="5" style="width:100%;max-width:100%;box-sizing:border-box;font-size:16px" class="code">' . esc_textarea( get_post_meta( $post->ID, '_ksg_custom_css', true ) ) . '</textarea>';
 		echo '<span class="description">' . esc_html__( '管理者（unfiltered_html権限）のみ保存できます。', 'kisaragi' ) . '</span></p>';
 	}
 	echo '<p class="description">' . esc_html__( '固定ページはテンプレート「ブロック全幅」も使えます。', 'kisaragi' ) . '</p>';
@@ -157,6 +162,142 @@ function kisaragi_save_metabox( $post_id ) {
 	}
 }
 add_action( 'save_post', 'kisaragi_save_metabox' );
+
+
+/* -------------------------------------------------------------------------
+ * Gutenbergネイティブパネル（サイドバー固定）
+ * ---------------------------------------------------------------------- */
+/** パネル対象の投稿タイプ。 */
+function kisaragi_panel_post_types() {
+	/**
+	 * 「KISARAGI 記事設定」パネルを表示する投稿タイプを変更する。
+	 *
+	 * @param array $post_types 投稿タイプ一覧。
+	 */
+	return apply_filters( 'kisaragi_panel_post_types', array( 'post', 'page', kisaragi_news_post_type() ) );
+}
+
+/** 記事設定メタをREST公開する（ブロックエディタパネル用）。 */
+function kisaragi_register_panel_meta() {
+	$auth = function ( $allowed, $meta_key, $post_id ) {
+		return current_user_can( 'edit_post', $post_id );
+	};
+	$auth_css = function ( $allowed, $meta_key, $post_id ) {
+		// カスタムCSSは管理者相当（unfiltered_html）権限者のみ読み書き可。
+		return current_user_can( 'edit_post', $post_id ) && current_user_can( 'unfiltered_html' );
+	};
+	$string = array(
+		'type'          => 'string',
+		'single'        => true,
+		'show_in_rest'  => true,
+		'default'       => '',
+		'auth_callback' => $auth,
+	);
+	$boolean = array(
+		'type'              => 'boolean',
+		'single'            => true,
+		'show_in_rest'      => true,
+		'default'           => false,
+		'auth_callback'     => $auth,
+		'sanitize_callback' => 'rest_sanitize_boolean',
+	);
+	$defs = array();
+	foreach ( kisaragi_metabox_select_fields() as $key => $field ) {
+		$choices = array_keys( $field[1] );
+		$defs[ $key ] = array_merge( $string, array(
+			'sanitize_callback' => function ( $value ) use ( $choices ) {
+				$value = sanitize_key( (string) $value );
+				return in_array( $value, $choices, true ) ? $value : '';
+			},
+		) );
+	}
+	foreach ( array_keys( kisaragi_metabox_fields() ) as $key ) {
+		$defs[ $key ] = $boolean;
+	}
+	$defs['_ksg_youtube_pip']  = $boolean;
+	$defs['_ksg_youtube_url']  = array_merge( $string, array( 'sanitize_callback' => 'esc_url_raw' ) );
+	$defs['_ksg_youtube_id']   = array_merge( $string, array( 'sanitize_callback' => 'sanitize_key' ) );
+	$defs['_ksg_redirect_url'] = array_merge( $string, array( 'sanitize_callback' => 'esc_url_raw' ) );
+	$defs['_ksg_pr_text']      = array_merge( $string, array( 'sanitize_callback' => 'sanitize_text_field' ) );
+	$defs['_ksg_custom_css']   = array_merge( $string, array(
+		'auth_callback'     => $auth_css,
+		'sanitize_callback' => function ( $value ) {
+			return str_ireplace( array( '</style', '<style' ), '', (string) $value );
+		},
+	) );
+	foreach ( kisaragi_panel_post_types() as $post_type ) {
+		foreach ( $defs as $key => $args ) {
+			register_post_meta( $post_type, $key, $args );
+		}
+	}
+}
+add_action( 'init', 'kisaragi_register_panel_meta', 20 );
+
+/**
+ * YouTube URL変更時に動画IDを同期する（REST保存・クラシック保存共通）。
+ * URLが無効ならIDとPiPを消す。
+ */
+function kisaragi_sync_youtube_meta( $meta_id, $post_id, $meta_key, $meta_value ) {
+	if ( '_ksg_youtube_url' === $meta_key ) {
+		$youtube_id = kisaragi_youtube_extract_id( (string) $meta_value );
+		if ( '' === $youtube_id ) {
+			delete_post_meta( $post_id, '_ksg_youtube_id' );
+			delete_post_meta( $post_id, '_ksg_youtube_pip' );
+		} elseif ( get_post_meta( $post_id, '_ksg_youtube_id', true ) !== $youtube_id ) {
+			update_post_meta( $post_id, '_ksg_youtube_id', $youtube_id );
+		}
+	} elseif ( '_ksg_youtube_pip' === $meta_key && $meta_value ) {
+		if ( '' === kisaragi_youtube_extract_id( (string) get_post_meta( $post_id, '_ksg_youtube_url', true ) ) ) {
+			delete_post_meta( $post_id, '_ksg_youtube_pip' );
+		}
+	}
+}
+add_action( 'added_post_meta', 'kisaragi_sync_youtube_meta', 10, 4 );
+add_action( 'updated_post_meta', 'kisaragi_sync_youtube_meta', 10, 4 );
+
+/** 記事設定パネルJSを読み込む。 */
+function kisaragi_enqueue_editor_panel() {
+	wp_enqueue_script(
+		'kisaragi-editor-panel',
+		KISARAGI_URI . '/assets/js/editor-panel.js',
+		array( 'wp-plugins', 'wp-edit-post', 'wp-element', 'wp-components', 'wp-data' ),
+		KISARAGI_VERSION,
+		true
+	);
+	$selects = array();
+	foreach ( kisaragi_metabox_select_fields() as $key => $field ) {
+		$options = array();
+		foreach ( $field[1] as $value => $label ) {
+			$options[] = array( 'value' => $value, 'label' => $label );
+		}
+		$selects[] = array( 'key' => $key, 'label' => $field[0], 'options' => $options );
+	}
+	$checkboxes = array();
+	foreach ( kisaragi_metabox_fields() as $key => $label ) {
+		$checkboxes[] = array( 'key' => $key, 'label' => $label );
+	}
+	wp_localize_script( 'kisaragi-editor-panel', 'kisaragiPanel', array(
+		'postTypes'         => kisaragi_panel_post_types(),
+		'logoMark'          => KISARAGI_URI . '/assets/img/logo-mark.png',
+		'selects'           => $selects,
+		'checkboxes'        => $checkboxes,
+		'canCustomCss'      => current_user_can( 'unfiltered_html' ),
+		'prTextPlaceholder' => kisaragi_mod( 'pr_text' ),
+		'labels'            => array(
+			'title'         => __( 'KISARAGI 記事設定', 'kisaragi' ),
+			'youtubeUrl'    => __( 'YouTubeサムネイル（URL）', 'kisaragi' ),
+			'youtubeHelp'   => __( '設定すると一覧のサムネイルが動画サムネイルになり、記事詳細のアイキャッチ位置に埋め込みプレイヤーが表示されます（アイキャッチより優先）。', 'kisaragi' ),
+			'youtubePip'    => __( '記事内でスクロール追従（PiP）', 'kisaragi' ),
+			'prText'        => __( 'PR表記の文言（上書き）', 'kisaragi' ),
+			'redirectUrl'   => __( 'リダイレクトURL（任意）', 'kisaragi' ),
+			'redirectHelp'  => __( '設定すると、この記事を開いた訪問者をそのURLへ転送します（プレビュー時は転送しません）。', 'kisaragi' ),
+			'customCss'     => __( 'カスタムCSS（この記事のみ）', 'kisaragi' ),
+			'customCssHelp' => __( '管理者（unfiltered_html権限）のみ保存できます。', 'kisaragi' ),
+			'note'          => __( '固定ページはテンプレート「ブロック全幅」も使えます。', 'kisaragi' ),
+		),
+	) );
+}
+add_action( 'enqueue_block_editor_assets', 'kisaragi_enqueue_editor_panel' );
 
 /* -------------------------------------------------------------------------
  * 上書き判定ヘルパー
