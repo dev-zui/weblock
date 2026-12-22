@@ -71,6 +71,74 @@ function weblock_cf_new_key() {
 }
 
 /**
+ * Sanitise conditional logic: list of OR groups, each a list of AND
+ * rules { field (target field name or key), operator, value }.
+ *
+ * @param mixed $logic Raw conditional logic.
+ * @return array
+ */
+function weblock_cf_sanitize_conditional_logic( $logic ) {
+	$out       = array();
+	$operators = array( '==', '!=', 'empty', 'not_empty', '>', '<' );
+	if ( ! is_array( $logic ) ) {
+		return $out;
+	}
+	foreach ( $logic as $group ) {
+		if ( ! is_array( $group ) ) {
+			continue;
+		}
+		$clean_group = array();
+		foreach ( $group as $rule ) {
+			if ( ! is_array( $rule ) || empty( $rule['field'] ) ) {
+				continue;
+			}
+			$clean_group[] = array(
+				'field'    => sanitize_key( $rule['field'] ),
+				'operator' => isset( $rule['operator'] ) && in_array( $rule['operator'], $operators, true ) ? $rule['operator'] : '==',
+				'value'    => isset( $rule['value'] ) ? sanitize_text_field( $rule['value'] ) : '',
+			);
+		}
+		if ( $clean_group ) {
+			$out[] = $clean_group;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Sanitise a wrapper definition { width (%), class, id }.
+ *
+ * @param mixed $wrapper Raw wrapper.
+ * @return array
+ */
+function weblock_cf_sanitize_wrapper( $wrapper ) {
+	$wrapper = is_array( $wrapper ) ? $wrapper : array();
+	$width   = isset( $wrapper['width'] ) ? absint( $wrapper['width'] ) : 0;
+	if ( $width > 100 ) {
+		$width = 100;
+	}
+	return array(
+		'width' => $width,
+		'class' => isset( $wrapper['class'] ) ? sanitize_text_field( $wrapper['class'] ) : '',
+		'id'    => isset( $wrapper['id'] ) ? sanitize_text_field( $wrapper['id'] ) : '',
+	);
+}
+
+/**
+ * Sanitise a numeric-or-empty setting (min / max / step). Keeps the
+ * string form so "0" stays distinguishable from "not set".
+ *
+ * @param mixed $value Raw value.
+ * @return string
+ */
+function weblock_cf_sanitize_number_setting( $value ) {
+	if ( ! isset( $value ) || '' === $value || ! is_numeric( $value ) ) {
+		return '';
+	}
+	return (string) ( $value + 0 );
+}
+
+/**
  * Sanitise one field definition (recursive).
  *
  * @param array $field Raw field.
@@ -101,6 +169,13 @@ function weblock_cf_sanitize_field( $field ) {
 		'clone_group'  => isset( $field['clone_group'] ) ? absint( $field['clone_group'] ) : 0,
 		'button_label' => isset( $field['button_label'] ) ? sanitize_text_field( $field['button_label'] ) : '',
 		'message'      => isset( $field['message'] ) ? sanitize_textarea_field( $field['message'] ) : '',
+		'wrapper'      => weblock_cf_sanitize_wrapper( isset( $field['wrapper'] ) ? $field['wrapper'] : array() ),
+		'conditional_logic' => weblock_cf_sanitize_conditional_logic( isset( $field['conditional_logic'] ) ? $field['conditional_logic'] : array() ),
+		'maxlength'    => isset( $field['maxlength'] ) ? absint( $field['maxlength'] ) : 0,
+		'min'          => weblock_cf_sanitize_number_setting( isset( $field['min'] ) ? $field['min'] : '' ),
+		'max'          => weblock_cf_sanitize_number_setting( isset( $field['max'] ) ? $field['max'] : '' ),
+		'step'         => weblock_cf_sanitize_number_setting( isset( $field['step'] ) ? $field['step'] : '' ),
+		'pattern'      => isset( $field['pattern'] ) ? sanitize_text_field( $field['pattern'] ) : '',
 		'sub_fields'   => array(),
 		'layouts'      => array(),
 	);
@@ -591,6 +666,254 @@ function weblock_cf_sanitize_value( $field, $value ) {
 		default:
 			return sanitize_text_field( (string) $value );
 	}
+}
+
+/**
+ * Normalise a value for conditional logic comparison.
+ *
+ * Returns a list of string values (multi-value fields give several).
+ * true_false collapses to '1' / '' so "empty" means OFF.
+ *
+ * @param array $field Target field definition.
+ * @param mixed $value Raw value.
+ * @return array
+ */
+function weblock_cf_condition_values( $field, $value ) {
+	if ( 'true_false' === ( isset( $field['type'] ) ? $field['type'] : '' ) ) {
+		return array( ! empty( $value ) ? '1' : '' );
+	}
+	if ( is_array( $value ) ) {
+		// Link-like values compare by URL.
+		if ( isset( $value['url'] ) ) {
+			return array( (string) $value['url'] );
+		}
+		$out = array();
+		foreach ( $value as $item ) {
+			if ( is_scalar( $item ) ) {
+				$out[] = (string) $item;
+			}
+		}
+		return $out;
+	}
+	if ( null === $value ) {
+		return array( '' );
+	}
+	return array( (string) $value );
+}
+
+/**
+ * Evaluate one conditional logic rule.
+ *
+ * @param array $rule Rule { field, operator, value }.
+ * @param array $target_field Target field definition.
+ * @param mixed $target_value Target field's current value.
+ * @return bool
+ */
+function weblock_cf_condition_rule_matches( $rule, $target_field, $target_value ) {
+	$operator = isset( $rule['operator'] ) ? $rule['operator'] : '==';
+	$expected = isset( $rule['value'] ) ? (string) $rule['value'] : '';
+	$values   = weblock_cf_condition_values( $target_field, $target_value );
+	$is_empty = true;
+	foreach ( $values as $candidate ) {
+		if ( '' !== $candidate ) {
+			$is_empty = false;
+			break;
+		}
+	}
+	switch ( $operator ) {
+		case 'empty':
+			return $is_empty;
+		case 'not_empty':
+			return ! $is_empty;
+		case '==':
+			return in_array( $expected, $values, true );
+		case '!=':
+			return ! in_array( $expected, $values, true );
+		case '>':
+		case '<':
+			foreach ( $values as $candidate ) {
+				if ( is_numeric( $candidate ) && is_numeric( $expected ) ) {
+					return '>' === $operator ? (float) $candidate > (float) $expected : (float) $candidate < (float) $expected;
+				}
+			}
+			return false;
+	}
+	return true;
+}
+
+/**
+ * Whether a field is visible under its conditional logic.
+ *
+ * Rules reference sibling fields by name (or key). Values come from
+ * $values (keyed by field name), falling back to each field's default.
+ * Fields without conditional logic are always visible.
+ *
+ * @param array $field Field definition.
+ * @param array $siblings Field definitions in the same list.
+ * @param array $values Current values keyed by field name.
+ * @return bool
+ */
+function weblock_cf_field_is_visible( $field, $siblings, $values ) {
+	if ( empty( $field['conditional_logic'] ) || ! is_array( $field['conditional_logic'] ) ) {
+		return true;
+	}
+	$by_name = array();
+	$by_key  = array();
+	foreach ( (array) $siblings as $sibling ) {
+		if ( ! empty( $sibling['name'] ) ) {
+			$by_name[ $sibling['name'] ] = $sibling;
+		}
+		if ( ! empty( $sibling['key'] ) ) {
+			$by_key[ $sibling['key'] ] = $sibling;
+		}
+	}
+	foreach ( $field['conditional_logic'] as $group ) {
+		$all = true;
+		foreach ( (array) $group as $rule ) {
+			$target_ref = isset( $rule['field'] ) ? $rule['field'] : '';
+			$target     = null;
+			if ( isset( $by_name[ $target_ref ] ) ) {
+				$target = $by_name[ $target_ref ];
+			} elseif ( isset( $by_key[ $target_ref ] ) ) {
+				$target = $by_key[ $target_ref ];
+			}
+			if ( ! $target ) {
+				// Unknown target: do not hide the field.
+				continue;
+			}
+			$target_value = array_key_exists( $target['name'], (array) $values )
+				? $values[ $target['name'] ]
+				: ( isset( $target['default'] ) ? $target['default'] : '' );
+			if ( ! weblock_cf_condition_rule_matches( $rule, $target, $target_value ) ) {
+				$all = false;
+				break;
+			}
+		}
+		if ( $all ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * Validate one field value against its validation settings.
+ *
+ * Only the settings introduced in 0.0.10 are checked here (maxlength,
+ * min/max/step, pattern); empty values always pass.
+ *
+ * @param array $field Field definition.
+ * @param mixed $value Sanitised value.
+ * @return string Error message, or '' when valid.
+ */
+function weblock_cf_validate_value( $field, $value ) {
+	$type  = isset( $field['type'] ) ? $field['type'] : 'text';
+	$label = ! empty( $field['label'] ) ? $field['label'] : ( isset( $field['name'] ) ? $field['name'] : '' );
+
+	if ( 'number' === $type ) {
+		if ( '' === $value || null === $value || ! is_numeric( $value ) ) {
+			return '';
+		}
+		$number = (float) $value;
+		if ( isset( $field['min'] ) && '' !== $field['min'] && is_numeric( $field['min'] ) && $number < (float) $field['min'] ) {
+			return sprintf(
+				/* translators: 1: field label, 2: minimum value. */
+				__( '「%1$s」は %2$s 以上で入力してください。', 'weblock-custom-fields' ),
+				$label,
+				$field['min']
+			);
+		}
+		if ( isset( $field['max'] ) && '' !== $field['max'] && is_numeric( $field['max'] ) && $number > (float) $field['max'] ) {
+			return sprintf(
+				/* translators: 1: field label, 2: maximum value. */
+				__( '「%1$s」は %2$s 以下で入力してください。', 'weblock-custom-fields' ),
+				$label,
+				$field['max']
+			);
+		}
+		if ( isset( $field['step'] ) && '' !== $field['step'] && is_numeric( $field['step'] ) && 0.0 !== (float) $field['step'] ) {
+			$base  = isset( $field['min'] ) && '' !== $field['min'] && is_numeric( $field['min'] ) ? (float) $field['min'] : 0.0;
+			$steps = ( $number - $base ) / (float) $field['step'];
+			if ( abs( $steps - round( $steps ) ) > 0.000001 ) {
+				return sprintf(
+					/* translators: 1: field label, 2: step value. */
+					__( '「%1$s」は %2$s 刻みで入力してください。', 'weblock-custom-fields' ),
+					$label,
+					$field['step']
+				);
+			}
+		}
+		return '';
+	}
+
+	if ( in_array( $type, array( 'text', 'textarea', 'email', 'url', 'password' ), true ) ) {
+		$text = is_scalar( $value ) ? (string) $value : '';
+		if ( '' === $text ) {
+			return '';
+		}
+		if ( ! empty( $field['maxlength'] ) && mb_strlen( $text ) > (int) $field['maxlength'] ) {
+			return sprintf(
+				/* translators: 1: field label, 2: maximum length. */
+				__( '「%1$s」は %2$d 文字以内で入力してください。', 'weblock-custom-fields' ),
+				$label,
+				(int) $field['maxlength']
+			);
+		}
+		if ( ! empty( $field['pattern'] ) ) {
+			$regex = '/' . str_replace( '/', '\\/', $field['pattern'] ) . '/u';
+			// An invalid pattern disables the check instead of erroring.
+			if ( false !== @preg_match( $regex, '' ) && ! preg_match( $regex, $text ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- validity probe.
+				return sprintf(
+					/* translators: %s: field label. */
+					__( '「%s」の形式が正しくありません。', 'weblock-custom-fields' ),
+					$label
+				);
+			}
+		}
+	}
+	return '';
+}
+
+/**
+ * Validate a list of fields against submitted values (recursive for
+ * group / clone / repeater / flexible content).
+ *
+ * @param array $fields Field definitions.
+ * @param array $values Sanitised values keyed by field name.
+ * @return array List of error messages.
+ */
+function weblock_cf_validate_fields( $fields, $values ) {
+	$errors = array();
+	foreach ( (array) $fields as $field ) {
+		if ( in_array( $field['type'], array( 'tab', 'message' ), true ) ) {
+			continue;
+		}
+		$value = is_array( $values ) && array_key_exists( $field['name'], $values ) ? $values[ $field['name'] ] : null;
+		$error = weblock_cf_validate_value( $field, $value );
+		if ( '' !== $error ) {
+			$errors[] = $error;
+		}
+		if ( 'group' === $field['type'] || 'clone' === $field['type'] ) {
+			$errors = array_merge( $errors, weblock_cf_validate_fields( weblock_cf_clone_sub_fields( $field ), is_array( $value ) ? $value : array() ) );
+		} elseif ( 'repeater' === $field['type'] ) {
+			foreach ( (array) $value as $row ) {
+				if ( is_array( $row ) ) {
+					$errors = array_merge( $errors, weblock_cf_validate_fields( (array) $field['sub_fields'], $row ) );
+				}
+			}
+		} elseif ( 'flexible_content' === $field['type'] ) {
+			$layouts = array();
+			foreach ( (array) $field['layouts'] as $layout ) {
+				$layouts[ $layout['name'] ] = $layout;
+			}
+			foreach ( (array) $value as $row ) {
+				if ( is_array( $row ) && ! empty( $row['acf_fc_layout'] ) && isset( $layouts[ $row['acf_fc_layout'] ] ) ) {
+					$errors = array_merge( $errors, weblock_cf_validate_fields( (array) $layouts[ $row['acf_fc_layout'] ]['sub_fields'], $row ) );
+				}
+			}
+		}
+	}
+	return $errors;
 }
 
 /**

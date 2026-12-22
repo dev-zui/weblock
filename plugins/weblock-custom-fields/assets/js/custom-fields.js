@@ -36,6 +36,7 @@
 			rows.appendChild(template.content.cloneNode(true));
 			reindexRows(rows, '.wbcf-repeater__row');
 			initColorPickers(rows);
+			wbcfRefreshAll(rows);
 			return;
 		}
 
@@ -49,6 +50,7 @@
 				flexRows.appendChild(flexTemplate.content.cloneNode(true));
 				reindexRows(flexRows, '.wbcf-flex__row');
 				initColorPickers(flexRows);
+				wbcfRefreshAll(flexRows);
 			}
 			return;
 		}
@@ -69,6 +71,7 @@
 				parent.insertBefore(row.nextElementSibling, row);
 			}
 			reindexRows(parent, '.wbcf-repeater__row, .wbcf-flex__row');
+			wbcfRefreshAll(parent);
 			return;
 		}
 
@@ -155,6 +158,111 @@
 	});
 
 	/* ---------------------------------------------------------------
+	 * Conditional logic (0.0.10): show/hide fields in real time.
+	 * Hidden fields keep their inputs in the DOM, so their values
+	 * are still submitted and preserved on save (same as ACF).
+	 * ------------------------------------------------------------ */
+	function wbcfFieldRow(el) {
+		return el.closest('.wbcf-repeater__row, .wbcf-flex__row');
+	}
+	function wbcfFindSiblingField(container, ref, subject) {
+		var found = null;
+		var subjectRow = wbcfFieldRow(subject);
+		container.querySelectorAll('[data-wbcf-name]').forEach(function (el) {
+			if (found || el === subject) { return; }
+			if (el.closest('.wbcf-fields') !== container) { return; }
+			if (wbcfFieldRow(el) !== subjectRow) { return; }
+			if (el.getAttribute('data-wbcf-name') === ref || el.getAttribute('data-wbcf-key') === ref) {
+				found = el;
+			}
+		});
+		return found;
+	}
+	function wbcfReadFieldValue(wrapper) {
+		if (!wrapper) { return ''; }
+		var select = wrapper.querySelector('select');
+		if (select) {
+			if (select.multiple) {
+				return Array.prototype.map.call(select.selectedOptions, function (o) { return o.value; });
+			}
+			return select.value;
+		}
+		var checks = wrapper.querySelectorAll('input[type="checkbox"]');
+		if (checks.length) {
+			var grouped = false;
+			checks.forEach(function (c) { if (/\[\]$/.test(c.name)) { grouped = true; } });
+			if (grouped) {
+				var vals = [];
+				checks.forEach(function (c) { if (c.checked) { vals.push(c.value); } });
+				return vals;
+			}
+			return checks[0].checked ? checks[0].value : '';
+		}
+		if (wrapper.querySelector('input[type="radio"]')) {
+			var checkedRadio = wrapper.querySelector('input[type="radio"]:checked');
+			return checkedRadio ? checkedRadio.value : '';
+		}
+		var input = wrapper.querySelector('input, textarea');
+		return input ? input.value : '';
+	}
+	function wbcfRuleMatches(rule, rawValue) {
+		var values = Array.isArray(rawValue)
+			? rawValue.map(function (v) { return String(v); })
+			: [rawValue == null ? '' : String(rawValue)];
+		var expected = rule.value == null ? '' : String(rule.value);
+		var isEmpty = values.every(function (v) { return v === ''; });
+		switch (rule.operator) {
+			case 'empty': return isEmpty;
+			case 'not_empty': return !isEmpty;
+			case '==': return values.indexOf(expected) !== -1;
+			case '!=': return values.indexOf(expected) === -1;
+			case '>':
+			case '<':
+				for (var i = 0; i < values.length; i++) {
+					var num = parseFloat(values[i]);
+					var exp = parseFloat(expected);
+					if (values[i] !== '' && !isNaN(num) && !isNaN(exp)) {
+						return rule.operator === '>' ? num > exp : num < exp;
+					}
+				}
+				return false;
+		}
+		return true;
+	}
+	function wbcfRefreshConditions(container) {
+		if (!container) { return; }
+		container.querySelectorAll('[data-wbcf-conditions]').forEach(function (el) {
+			if (el.closest('.wbcf-fields') !== container) { return; }
+			var groups;
+			try {
+				groups = JSON.parse(el.getAttribute('data-wbcf-conditions'));
+			} catch (err) {
+				return;
+			}
+			var visible = groups.some(function (group) {
+				return group.every(function (rule) {
+					var target = wbcfFindSiblingField(container, rule.field, el);
+					if (!target) { return true; }
+					return wbcfRuleMatches(rule, wbcfReadFieldValue(target));
+				});
+			});
+			el.hidden = !visible;
+		});
+	}
+	function wbcfRefreshAll(scope) {
+		(scope || document).querySelectorAll('.wbcf-fields').forEach(function (container) {
+			wbcfRefreshConditions(container);
+		});
+	}
+	wbcfRefreshAll(document);
+	function wbcfConditionEvent(e) {
+		var container = e.target && e.target.closest ? e.target.closest('.wbcf-fields') : null;
+		if (container) { wbcfRefreshConditions(container); }
+	}
+	document.addEventListener('change', wbcfConditionEvent);
+	document.addEventListener('input', wbcfConditionEvent);
+
+	/* ---------------------------------------------------------------
 	 * Field group builder
 	 * ------------------------------------------------------------ */
 	var builderEl = document.getElementById('wbcf-builder');
@@ -174,7 +282,9 @@
 			key: newKey(), label: '', name: '', type: 'text', required: 0,
 			instructions: '', default: '', placeholder: '', choices: '',
 			post_type: '', return_format: '', clone_group: 0, button_label: '',
-			message: '', sub_fields: [], layouts: []
+			message: '', sub_fields: [], layouts: [],
+			wrapper: { width: '', class: '', id: '' }, conditional_logic: [],
+			maxlength: '', min: '', max: '', step: '', pattern: ''
 		};
 	}
 	function esc(s) {
@@ -195,6 +305,90 @@
 		return html;
 	}
 
+	/* Conditional logic editor helpers */
+	function siblingFields(path) {
+		try {
+			var list = getByPath(path.slice(0, -1));
+			return Array.isArray(list) ? list : [];
+		} catch (e) {
+			return [];
+		}
+	}
+	function findSibling(field, path, ref) {
+		var found = null;
+		siblingFields(path).forEach(function (sib) {
+			if (sib.name === ref || sib.key === ref) { found = sib; }
+		});
+		return found;
+	}
+	function parseChoicesText(text) {
+		var out = [];
+		String(text || '').split(/\r?\n/).forEach(function (line) {
+			line = line.trim();
+			if (!line) { return; }
+			var idx = line.indexOf(':');
+			if (idx !== -1) {
+				out.push({ value: line.slice(0, idx).trim(), label: line.slice(idx + 1).trim() });
+			} else {
+				out.push({ value: line, label: line });
+			}
+		});
+		return out;
+	}
+	function condTargetOptions(field, path, selected) {
+		var html = '<option value="">— 対象フィールド —</option>';
+		siblingFields(path).forEach(function (sib) {
+			if (sib.key === field.key || sib.type === 'tab' || sib.type === 'message') { return; }
+			var val = sib.name || sib.key;
+			html += '<option value="' + esc(val) + '"' + (String(val) === String(selected) ? ' selected' : '') + '>' + esc(sib.label || val) + '</option>';
+		});
+		return html;
+	}
+	function condValueHtml(field, path, rule) {
+		var target = rule.field ? findSibling(field, path, rule.field) : null;
+		if (target && ['select', 'radio', 'checkbox'].indexOf(target.type) !== -1) {
+			var html = '<select data-cond-value><option value=""></option>';
+			parseChoicesText(target.choices).forEach(function (choice) {
+				html += '<option value="' + esc(choice.value) + '"' + (String(choice.value) === String(rule.value) ? ' selected' : '') + '>' + esc(choice.label) + '</option>';
+			});
+			return html + '</select>';
+		}
+		if (target && target.type === 'true_false') {
+			return '<select data-cond-value>' +
+				'<option value="1"' + (String(rule.value) === '1' ? ' selected' : '') + '>有効（ON）</option>' +
+				'<option value=""' + (String(rule.value) === '1' ? '' : ' selected') + '>無効（OFF）</option></select>';
+		}
+		return '<input type="text" data-cond-value value="' + esc(rule.value || '') + '" placeholder="値">';
+	}
+	var condOperators = [
+		['==', '等しい'], ['!=', '等しくない'], ['empty', '空である'],
+		['not_empty', '空でない'], ['>', 'より大きい'], ['<', 'より小さい']
+	];
+	function condHtml(field, path) {
+		var html = '<div class="wbcf-builder-cond">';
+		html += '<p class="wbcf-builder-cond__title">条件付きロジック（条件を満たすときだけ表示）</p>';
+		(field.conditional_logic || []).forEach(function (group, gi) {
+			html += '<div class="wbcf-builder-cond__group" data-gi="' + gi + '">';
+			if (gi > 0) { html += '<p class="wbcf-builder-cond__or">または</p>'; }
+			(group || []).forEach(function (rule, ri) {
+				html += '<div class="wbcf-builder-cond__rule" data-ri="' + ri + '">';
+				html += '<select data-cond-field>' + condTargetOptions(field, path, rule.field) + '</select>';
+				html += '<select data-cond-op>' + condOperators.map(function (op) {
+					return '<option value="' + op[0] + '"' + (rule.operator === op[0] ? ' selected' : '') + '>' + op[1] + '</option>';
+				}).join('') + '</select>';
+				html += '<span class="wbcf-builder-cond__value">' + condValueHtml(field, path, rule) + '</span>';
+				html += '<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--danger wb-ui-btn--sm" data-cond-act="del-rule">削除</button>';
+				html += '</div>';
+			});
+			html += '<button type="button" class="wb-ui-btn wb-ui-btn--sm" data-cond-act="add-rule">＋ ルールを追加</button> ';
+			html += '<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--danger wb-ui-btn--sm" data-cond-act="del-group">グループを削除</button>';
+			html += '</div>';
+		});
+		html += '<button type="button" class="wb-ui-btn wb-ui-btn--sm" data-cond-act="add-group">＋ 条件グループを追加</button>';
+		html += '</div>';
+		return html;
+	}
+
 	// Render one field editor. path = array of keys into state.fields.
 	function fieldHtml(field, path) {
 		var p = path.join('.');
@@ -203,6 +397,7 @@
 		html += '<strong class="wbcf-builder-field__title">' + esc(field.label || '（無題）') + '</strong>';
 		html += '<span class="wbcf-builder-field__type">' + esc(data.types[field.type] || field.type) + '</span>';
 		html += '<span class="wbcf-builder-field__name"><code>' + esc(field.name) + '</code></span>';
+		html += '<span class="wbcf-builder-field__key">キー: <code>' + esc(field.key) + '</code></span>';
 		html += '<span class="wbcf-builder-field__actions">';
 		html += '<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--sm" data-act="toggle">編集</button>';
 		html += '<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--sm" data-act="up">↑</button>';
@@ -245,7 +440,26 @@
 		if (field.type === 'clone') {
 			html += '<label>クローン元グループ<select data-prop="clone_group">' + listOptions(data.groups, field.clone_group, '— 選択 —') + '</select></label>';
 		}
+		if (['text', 'textarea', 'email', 'url', 'password'].indexOf(field.type) !== -1) {
+			html += '<label>最大文字数<input type="number" min="0" data-prop="maxlength" value="' + esc(field.maxlength || '') + '" placeholder="空なら無制限"></label>';
+		}
+		if (['text', 'email', 'url', 'password'].indexOf(field.type) !== -1) {
+			html += '<label>パターン（正規表現）<input type="text" data-prop="pattern" value="' + esc(field.pattern || '') + '" placeholder="例: [0-9]{4}"></label>';
+		}
+		if (field.type === 'number') {
+			html += '<label>最小値<input type="number" step="any" data-prop="min" value="' + esc(field.min || '') + '"></label>';
+			html += '<label>最大値<input type="number" step="any" data-prop="max" value="' + esc(field.max || '') + '"></label>';
+			html += '<label>ステップ<input type="number" step="any" data-prop="step" value="' + esc(field.step || '') + '"></label>';
+		}
 		html += '</div>';
+
+		var w = field.wrapper || {};
+		html += '<div class="wbcf-builder-grid wbcf-builder-extra">';
+		html += '<label>ラッパー幅（%）<input type="number" min="0" max="100" data-wprop="width" value="' + esc(w.width || '') + '" placeholder="空なら100%"></label>';
+		html += '<label>ラッパー CSS class<input type="text" data-wprop="class" value="' + esc(w.class || '') + '"></label>';
+		html += '<label>ラッパー ID<input type="text" data-wprop="id" value="' + esc(w.id || '') + '"></label>';
+		html += '</div>';
+		html += condHtml(field, path);
 
 		if (['repeater', 'group'].indexOf(field.type) !== -1) {
 			html += '<div class="wbcf-builder-sub">';
@@ -302,9 +516,40 @@
 	}
 	renderBuilder();
 
+	function condContext(el) {
+		var path = parsePath(el);
+		var groupEl = el.closest('[data-gi]');
+		var ruleEl = el.closest('[data-ri]');
+		return {
+			path: path,
+			field: getByPath(path),
+			gi: groupEl ? parseInt(groupEl.getAttribute('data-gi'), 10) : -1,
+			ri: ruleEl ? parseInt(ruleEl.getAttribute('data-ri'), 10) : -1
+		};
+	}
+	function openFieldChain(path) {
+		for (var i = 2; i <= path.length; i += 2) {
+			openField(path.slice(0, i));
+		}
+	}
+
 	builderEl.addEventListener('input', function (e) {
 		var prop = e.target.getAttribute('data-prop');
 		var layoutProp = e.target.getAttribute('data-layout-prop');
+		var wprop = e.target.getAttribute('data-wprop');
+		if (wprop) {
+			var wfield = getByPath(parsePath(e.target));
+			if (!wfield.wrapper) { wfield.wrapper = { width: '', class: '', id: '' }; }
+			wfield.wrapper[wprop] = e.target.value;
+			return;
+		}
+		if (e.target.hasAttribute('data-cond-value')) {
+			var vctx = condContext(e.target);
+			if (vctx.gi >= 0 && vctx.ri >= 0 && vctx.field.conditional_logic) {
+				vctx.field.conditional_logic[vctx.gi][vctx.ri].value = e.target.value;
+			}
+			return;
+		}
 		if (prop) {
 			var field = getByPath(parsePath(e.target));
 			field[prop] = e.target.type === 'checkbox' ? (e.target.checked ? 1 : 0) : e.target.value;
@@ -319,6 +564,24 @@
 		}
 	});
 	builderEl.addEventListener('change', function (e) {
+		if (e.target.hasAttribute('data-cond-field') || e.target.hasAttribute('data-cond-op') || e.target.hasAttribute('data-cond-value')) {
+			var cctx = condContext(e.target);
+			if (cctx.gi >= 0 && cctx.ri >= 0 && cctx.field.conditional_logic) {
+				var rule = cctx.field.conditional_logic[cctx.gi][cctx.ri];
+				if (e.target.hasAttribute('data-cond-field')) {
+					rule.field = e.target.value;
+					rule.value = '';
+					// The value control depends on the target type: re-render.
+					renderBuilder();
+					openFieldChain(cctx.path);
+				} else if (e.target.hasAttribute('data-cond-op')) {
+					rule.operator = e.target.value;
+				} else {
+					rule.value = e.target.value;
+				}
+			}
+			return;
+		}
 		if (e.target.getAttribute('data-prop') === 'type') {
 			var path = parsePath(e.target);
 			var field = getByPath(path);
@@ -336,6 +599,28 @@
 	}
 
 	builderEl.addEventListener('click', function (e) {
+		var condBtn = e.target.closest('[data-cond-act]');
+		if (condBtn) {
+			var actCtx = condContext(condBtn);
+			var cfield = actCtx.field;
+			if (!Array.isArray(cfield.conditional_logic)) { cfield.conditional_logic = []; }
+			var condAct = condBtn.getAttribute('data-cond-act');
+			if (condAct === 'add-group') {
+				cfield.conditional_logic.push([{ field: '', operator: '==', value: '' }]);
+			} else if (condAct === 'add-rule' && actCtx.gi >= 0) {
+				cfield.conditional_logic[actCtx.gi].push({ field: '', operator: '==', value: '' });
+			} else if (condAct === 'del-rule' && actCtx.gi >= 0 && actCtx.ri >= 0) {
+				cfield.conditional_logic[actCtx.gi].splice(actCtx.ri, 1);
+				if (!cfield.conditional_logic[actCtx.gi].length) {
+					cfield.conditional_logic.splice(actCtx.gi, 1);
+				}
+			} else if (condAct === 'del-group' && actCtx.gi >= 0) {
+				cfield.conditional_logic.splice(actCtx.gi, 1);
+			}
+			renderBuilder();
+			openFieldChain(actCtx.path);
+			return;
+		}
 		var btn = e.target.closest('[data-act]');
 		if (!btn) { return; }
 		var act = btn.getAttribute('data-act');

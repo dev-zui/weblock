@@ -27,7 +27,7 @@ function weblock_cf_render_fields( $fields, $values, $prefix = 'wbcf' ) {
 			continue;
 		}
 		$value = isset( $values[ $field['name'] ] ) ? $values[ $field['name'] ] : ( isset( $field['default'] ) ? $field['default'] : '' );
-		weblock_cf_render_field( $field, $value, $prefix . '[' . $field['name'] . ']' );
+		weblock_cf_render_field( $field, $value, $prefix . '[' . $field['name'] . ']', $fields, $values );
 	}
 	if ( $tab_open ) {
 		echo '</div>';
@@ -58,18 +58,62 @@ function weblock_cf_render_tabs_nav( $fields ) {
 }
 
 /**
+ * Validation / maxlength attributes shared by text-like inputs.
+ *
+ * @param array $field Field.
+ * @return string Escaped attribute string (leading space included).
+ */
+function weblock_cf_text_attrs( $field ) {
+	$attrs = '';
+	if ( ! empty( $field['maxlength'] ) ) {
+		$attrs .= ' maxlength="' . esc_attr( (int) $field['maxlength'] ) . '"';
+	}
+	if ( ! empty( $field['pattern'] ) ) {
+		$attrs .= ' pattern="' . esc_attr( $field['pattern'] ) . '"';
+	}
+	return $attrs;
+}
+
+/**
  * Render one field input.
  *
  * @param array  $field Field.
  * @param mixed  $value Value.
  * @param string $name Input name.
+ * @param array  $siblings Field definitions in the same list (for
+ *                         conditional logic initial state).
+ * @param array  $values Current values keyed by field name.
  */
-function weblock_cf_render_field( $field, $value, $name ) {
+function weblock_cf_render_field( $field, $value, $name, $siblings = array(), $values = array() ) {
 	$type  = $field['type'];
 	$id    = 'wbcf-' . sanitize_html_class( str_replace( array( '[', ']' ), '-', $name ) );
 	$label = isset( $field['label'] ) ? $field['label'] : $field['name'];
 
-	echo '<div class="wbcf-field wbcf-field--' . esc_attr( $type ) . '">';
+	$wrapper    = isset( $field['wrapper'] ) && is_array( $field['wrapper'] ) ? $field['wrapper'] : array();
+	$classes    = 'wbcf-field wbcf-field--' . $type;
+	if ( ! empty( $wrapper['class'] ) ) {
+		foreach ( preg_split( '/\s+/', trim( $wrapper['class'] ) ) as $extra_class ) {
+			if ( '' !== $extra_class ) {
+				$classes .= ' ' . sanitize_html_class( $extra_class );
+			}
+		}
+	}
+	$open = '<div class="' . esc_attr( $classes ) . '"';
+	if ( ! empty( $wrapper['id'] ) ) {
+		$open .= ' id="' . esc_attr( $wrapper['id'] ) . '"';
+	}
+	if ( ! empty( $wrapper['width'] ) ) {
+		$open .= ' style="width:' . esc_attr( min( 100, absint( $wrapper['width'] ) ) ) . '%"';
+	}
+	$open .= ' data-wbcf-name="' . esc_attr( $field['name'] ) . '" data-wbcf-key="' . esc_attr( isset( $field['key'] ) ? $field['key'] : '' ) . '"';
+	if ( ! empty( $field['conditional_logic'] ) ) {
+		$open .= ' data-wbcf-conditions="' . esc_attr( wp_json_encode( $field['conditional_logic'] ) ) . '"';
+		if ( ! weblock_cf_field_is_visible( $field, $siblings, $values ) ) {
+			$open .= ' hidden';
+		}
+	}
+	$open .= '>';
+	echo $open; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- assembled from escaped parts above.
 	if ( 'message' !== $type ) {
 		echo '<label class="wbcf-field__label" for="' . esc_attr( $id ) . '">' . esc_html( $label );
 		if ( ! empty( $field['required'] ) ) {
@@ -83,7 +127,7 @@ function weblock_cf_render_field( $field, $value, $name ) {
 
 	switch ( $type ) {
 		case 'textarea':
-			echo '<textarea id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" rows="5" class="large-text" placeholder="' . esc_attr( $field['placeholder'] ) . '">' . esc_textarea( (string) $value ) . '</textarea>';
+			echo '<textarea id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" rows="5" class="large-text" placeholder="' . esc_attr( $field['placeholder'] ) . '"' . weblock_cf_text_attrs( $field ) . '>' . esc_textarea( (string) $value ) . '</textarea>';
 			break;
 
 		case 'wysiwyg':
@@ -103,13 +147,21 @@ function weblock_cf_render_field( $field, $value, $name ) {
 			break;
 
 		case 'number':
-			echo '<input type="number" step="any" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '" placeholder="' . esc_attr( $field['placeholder'] ) . '">';
+			$number_attrs = '';
+			if ( isset( $field['min'] ) && '' !== $field['min'] ) {
+				$number_attrs .= ' min="' . esc_attr( $field['min'] ) . '"';
+			}
+			if ( isset( $field['max'] ) && '' !== $field['max'] ) {
+				$number_attrs .= ' max="' . esc_attr( $field['max'] ) . '"';
+			}
+			$number_attrs .= ' step="' . esc_attr( isset( $field['step'] ) && '' !== $field['step'] ? $field['step'] : 'any' ) . '"';
+			echo '<input type="number" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '" placeholder="' . esc_attr( $field['placeholder'] ) . '"' . $number_attrs . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $number_attrs is built from escaped parts.
 			break;
 
 		case 'email':
 		case 'url':
 		case 'password':
-			echo '<input type="' . esc_attr( $type ) . '" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '" class="regular-text" placeholder="' . esc_attr( $field['placeholder'] ) . '">';
+			echo '<input type="' . esc_attr( $type ) . '" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '" class="regular-text" placeholder="' . esc_attr( $field['placeholder'] ) . '"' . weblock_cf_text_attrs( $field ) . '>';
 			break;
 
 		case 'date_picker':
@@ -270,7 +322,7 @@ function weblock_cf_render_field( $field, $value, $name ) {
 			break;
 
 		default:
-			echo '<input type="text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '" class="regular-text" placeholder="' . esc_attr( $field['placeholder'] ) . '">';
+			echo '<input type="text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '" class="regular-text" placeholder="' . esc_attr( $field['placeholder'] ) . '"' . weblock_cf_text_attrs( $field ) . '>';
 			break;
 	}
 	echo '</div>';
@@ -409,13 +461,67 @@ function weblock_cf_save_post( $post_id ) {
 		$submitted = isset( $_POST[ 'wbcf_' . $group_id ] ) && is_array( $_POST[ 'wbcf_' . $group_id ] )
 			? wp_unslash( $_POST[ 'wbcf_' . $group_id ] ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised per field below.
 			: array();
+		$clean  = array();
 		foreach ( $group['fields'] as $field ) {
 			if ( in_array( $field['type'], array( 'tab', 'message' ), true ) ) {
 				continue;
 			}
 			$raw = isset( $submitted[ $field['name'] ] ) ? $submitted[ $field['name'] ] : null;
-			weblock_cf_store_value( $field, weblock_cf_sanitize_value( $field, $raw ), $post_id );
+			$clean[ $field['name'] ] = weblock_cf_sanitize_value( $field, $raw );
+		}
+		// Validation (0.0.10): invalid fields keep their previous value;
+		// the post itself and all valid fields still save.
+		$errors = weblock_cf_validate_fields( $group['fields'], $clean );
+		if ( $errors ) {
+			$invalid = array();
+			foreach ( $group['fields'] as $field ) {
+				if ( in_array( $field['type'], array( 'tab', 'message' ), true ) ) {
+					continue;
+				}
+				$value = array_key_exists( $field['name'], $clean ) ? $clean[ $field['name'] ] : null;
+				if ( '' !== weblock_cf_validate_value( $field, $value ) ) {
+					$invalid[] = $field['name'];
+				}
+			}
+			set_transient( 'wbcf_errors_' . $post_id . '_' . get_current_user_id(), $errors, 5 * MINUTE_IN_SECONDS );
+			foreach ( $group['fields'] as $field ) {
+				if ( in_array( $field['type'], array( 'tab', 'message' ), true ) || in_array( $field['name'], $invalid, true ) ) {
+					continue;
+				}
+				weblock_cf_store_value( $field, $clean[ $field['name'] ], $post_id );
+			}
+			continue;
+		}
+		foreach ( $group['fields'] as $field ) {
+			if ( in_array( $field['type'], array( 'tab', 'message' ), true ) ) {
+				continue;
+			}
+			weblock_cf_store_value( $field, $clean[ $field['name'] ], $post_id );
 		}
 	}
 }
 add_action( 'save_post', 'weblock_cf_save_post' );
+
+/**
+ * Show validation errors saved by weblock_cf_save_post() on the post
+ * edit screen (the save itself redirects back here).
+ */
+function weblock_cf_validation_notices() {
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( ! $screen || 'post' !== $screen->base || empty( $_GET['post'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		return;
+	}
+	$post_id = absint( $_GET['post'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$key     = 'wbcf_errors_' . $post_id . '_' . get_current_user_id();
+	$errors  = get_transient( $key );
+	if ( ! is_array( $errors ) || ! $errors ) {
+		return;
+	}
+	delete_transient( $key );
+	echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'カスタムフィールドの入力エラー', 'weblock-custom-fields' ) . '</strong></p><ul style="list-style:disc;margin-left:20px">';
+	foreach ( $errors as $error ) {
+		echo '<li>' . esc_html( $error ) . '</li>';
+	}
+	echo '</ul><p>' . esc_html__( 'エラーがあったフィールドは保存されず、以前の値のままになっています。', 'weblock-custom-fields' ) . '</p></div>';
+}
+add_action( 'admin_notices', 'weblock_cf_validation_notices' );
