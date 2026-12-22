@@ -1322,6 +1322,13 @@ function kisaragi_breadcrumb() {
 	if ( $show && is_singular() && get_post_meta( get_queried_object_id(), '_ksg_hide_breadcrumb', true ) ) {
 		$show = false;
 	}
+	// アーカイブテンプレート使用時は、テンプレート固定ページ側の非表示指定も見る。
+	if ( $show && ! is_singular() && function_exists( 'kisaragi_archive_template_page_id' ) ) {
+		$template_page_id = kisaragi_archive_template_page_id();
+		if ( $template_page_id && get_post_meta( $template_page_id, '_ksg_hide_breadcrumb', true ) ) {
+			$show = false;
+		}
+	}
 	/**
 	 * パンくずリストを表示するかどうかを変更する。
 	 *
