@@ -92,6 +92,9 @@ function kisaragi_metabox_html( $post ) {
 	$noindex_checked = get_post_meta( $post->ID, '_ksg_noindex', true ) ? ' checked' : '';
 	echo '<p><label><input type="checkbox" name="_ksg_noindex" value="1"' . $noindex_checked . '> ' . esc_html__( 'noindexにする', 'kisaragi' ) . '</label><br>'; // phpcs:ignore -- checked is static.
 	echo '<span class="description">' . esc_html__( '検索エンジンにインデックスさせない（noindex, follow）。KISARAGI設定「機能停止」でSEO出力を停止している場合は出力されません（SEOプラグイン側で設定してください）。', 'kisaragi' ) . '</span></p>';
+	$hide_bc_checked = get_post_meta( $post->ID, '_ksg_hide_breadcrumb', true ) ? ' checked' : '';
+	echo '<p><label><input type="checkbox" name="_ksg_hide_breadcrumb" value="1"' . $hide_bc_checked . '> ' . esc_html__( 'パンくずリストを非表示にする', 'kisaragi' ) . '</label><br>'; // phpcs:ignore -- checked is static.
+	echo '<span class="description">' . esc_html__( 'このページではパンくずリストを表示しません（表示だけの設定で、構造化データのBreadcrumbListはそのまま出力されます）。', 'kisaragi' ) . '</span></p>';
 	echo '<p><label for="_ksg_canonical_url"><strong>' . esc_html__( 'カノニカルURL', 'kisaragi' ) . '</strong></label><br>';
 	echo '<input type="url" id="_ksg_canonical_url" name="_ksg_canonical_url" style="width:100%;max-width:100%;box-sizing:border-box;font-size:16px" value="' . esc_url( get_post_meta( $post->ID, '_ksg_canonical_url', true ) ) . '" placeholder="https://">';
 	echo '<span class="description">' . esc_html__( '空欄なら通常のURLがカノニカルになります。KISARAGI設定「機能停止」でSEO出力を停止している場合は反映されません（SEOプラグイン側で設定してください）。', 'kisaragi' ) . '</span></p>';
@@ -160,6 +163,11 @@ function kisaragi_save_metabox( $post_id ) {
 		update_post_meta( $post_id, '_ksg_noindex', 1 );
 	} else {
 		delete_post_meta( $post_id, '_ksg_noindex' );
+	}
+	if ( isset( $_POST['_ksg_hide_breadcrumb'] ) ) {
+		update_post_meta( $post_id, '_ksg_hide_breadcrumb', 1 );
+	} else {
+		delete_post_meta( $post_id, '_ksg_hide_breadcrumb' );
 	}
 	$canonical = isset( $_POST['_ksg_canonical_url'] ) ? esc_url_raw( wp_unslash( $_POST['_ksg_canonical_url'] ) ) : '';
 	if ( '' === $canonical ) {
@@ -237,6 +245,7 @@ function kisaragi_register_panel_meta() {
 	$defs['_ksg_redirect_url'] = array_merge( $string, array( 'sanitize_callback' => 'esc_url_raw' ) );
 	$defs['_ksg_pr_text']      = array_merge( $string, array( 'sanitize_callback' => 'sanitize_text_field' ) );
 	$defs['_ksg_noindex']      = $boolean;
+	$defs['_ksg_hide_breadcrumb'] = $boolean;
 	$defs['_ksg_canonical_url'] = array_merge( $string, array( 'sanitize_callback' => 'esc_url_raw' ) );
 	$defs['_ksg_custom_css']   = array_merge( $string, array(
 		'auth_callback'     => $auth_css,
@@ -311,6 +320,8 @@ function kisaragi_enqueue_editor_panel() {
 			'redirectUrl'   => __( 'リダイレクトURL（任意）', 'kisaragi' ),
 			'redirectHelp'  => __( '設定すると、この記事を開いた訪問者をそのURLへ転送します（プレビュー時は転送しません）。', 'kisaragi' ),
 			'noindex'       => __( 'noindexにする', 'kisaragi' ),
+			'hideBreadcrumb' => __( 'パンくずリストを非表示にする', 'kisaragi' ),
+			'hideBreadcrumbHelp' => __( '表示だけの設定です。構造化データのBreadcrumbListはそのまま出力されます。', 'kisaragi' ),
 			'noindexHelp'   => __( '検索エンジンにインデックスさせない（noindex, follow）。KISARAGI設定「機能停止」でSEO出力を停止している場合は出力されません（SEOプラグイン側で設定してください）。', 'kisaragi' ),
 			'canonicalUrl'  => __( 'カノニカルURL', 'kisaragi' ),
 			'canonicalHelp' => __( '空欄なら通常のURLがカノニカルになります。KISARAGI設定「機能停止」でSEO出力を停止している場合は反映されません（SEOプラグイン側で設定してください）。', 'kisaragi' ),

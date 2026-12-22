@@ -1257,6 +1257,10 @@ function kisaragi_breadcrumb_items() {
 function kisaragi_breadcrumb() {
 	// 機能停止タブで停止中は、カスタマイザーの表示設定を保持したまま出力だけ止める。
 	$show = ! kisaragi_setting( 'stop_breadcrumb' ) && ! is_front_page() && kisaragi_mod( 'breadcrumb_show' );
+	// ページ単位の非表示（表示のみ。構造化データのBreadcrumbListは対象外）。
+	if ( $show && is_singular() && get_post_meta( get_queried_object_id(), '_ksg_hide_breadcrumb', true ) ) {
+		$show = false;
+	}
 	/**
 	 * パンくずリストを表示するかどうかを変更する。
 	 *
