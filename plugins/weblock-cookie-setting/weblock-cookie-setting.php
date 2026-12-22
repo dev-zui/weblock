@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Cookie Consent
  * Description:       電気通信事業法の外部送信規律・GDPR/ePrivacy・CCPA/CPRA（GPC対応）に配慮したCookie同意バナー。同意前スクリプト遮断、カテゴリ別同意、同意ログ、Google Consent Mode対応。完全無料。
- * Version:           0.0.5
+ * Version:           0.0.6
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/cookie-setting/
@@ -14,7 +14,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WEBLOCK_COOKIE_VERSION', '0.0.5' );
+define( 'WEBLOCK_COOKIE_VERSION', '0.0.6' );
 define( 'WEBLOCK_COOKIE_URL', plugin_dir_url( __FILE__ ) );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
 weblock_cookie_update_checker_init( 'cookie-setting', __FILE__, WEBLOCK_COOKIE_VERSION, 'WeBlock Cookie Consent' );
@@ -474,3 +474,35 @@ function wbcookie_log_page() {
 	</div>
 	<?php
 }
+
+/**
+ * Successor migration notice.
+ *
+ * This plugin was superseded by the new "weblock-cookie-consent"
+ * folder plugin (v0.1.0+). Settings (wbcookie_settings) and the
+ * consent log table are shared with the successor, so they carry over
+ * automatically. Once the successor is active, this old plugin
+ * deactivates itself.
+ */
+function wbcookie_successor_is_active() {
+	$active = (array) get_option( 'active_plugins', array() );
+	return in_array( 'weblock-cookie-consent/weblock-cookie-consent.php', $active, true );
+}
+
+function wbcookie_successor_notice() {
+	if ( ! current_user_can( 'activate_plugins' ) || wbcookie_successor_is_active() ) {
+		return;
+	}
+	echo '<div class="notice notice-warning"><p>';
+	echo esc_html__( 'WeBlock Cookie Consent は新しいプラグイン（フォルダ名: weblock-cookie-consent）へ移行しました。設定と同意ログはそのまま引き継がれます。製品ページから後継プラグインをダウンロードして有効化してください。有効化すると、この旧プラグインは自動的に無効化されます。', 'weblock-cookie-setting' );
+	echo ' <a href="https://weblock.works/products/cookie-consent/" target="_blank" rel="noopener">' . esc_html__( '製品ページを開く', 'weblock-cookie-setting' ) . '</a>';
+	echo '</p></div>';
+}
+add_action( 'admin_notices', 'wbcookie_successor_notice' );
+
+function wbcookie_successor_deactivate() {
+	if ( wbcookie_successor_is_active() ) {
+		deactivate_plugins( plugin_basename( __FILE__ ) );
+	}
+}
+add_action( 'admin_init', 'wbcookie_successor_deactivate' );

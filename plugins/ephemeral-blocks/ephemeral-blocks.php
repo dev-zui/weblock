@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       テーマ不問。料金表・口コミ・比較表・ランキング・FAQ・CTA・ボタン・アイコンボックス・ロゴスライダーのオリジナルブロックを、インストールだけで追加できます。文字はブロック上で直接編集でき、色や文字サイズは右側パネルで設定できます。
  * Update URI:        https://weblock.works
- * Version:           0.0.14
+ * Version:           0.0.15
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EPHEMERAL_BLOCKS_VERSION', '0.0.14' );
+define( 'EPHEMERAL_BLOCKS_VERSION', '0.0.15' );
 define( 'EPHEMERAL_BLOCKS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'EPHEMERAL_BLOCKS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -142,6 +142,39 @@ function ephemeral_blocks_block_category( $categories ) {
 	);
 }
 add_filter( 'block_categories_all', 'ephemeral_blocks_block_category' );
+
+
+/**
+ * Successor migration notice.
+ *
+ * This plugin was superseded by the new "weblock-block-library" folder
+ * plugin (v0.1.0+). Show admins where to get the successor, and
+ * deactivate this old plugin automatically once the successor is
+ * active. Block names and saved content are identical, so nothing is
+ * lost by switching.
+ */
+function ephemeral_blocks_successor_is_active() {
+	$active = (array) get_option( 'active_plugins', array() );
+	return in_array( 'weblock-block-library/weblock-block-library.php', $active, true );
+}
+
+function ephemeral_blocks_successor_notice() {
+	if ( ! current_user_can( 'activate_plugins' ) || ephemeral_blocks_successor_is_active() ) {
+		return;
+	}
+	echo '<div class="notice notice-warning"><p>';
+	echo esc_html__( 'WeBlock Block Library は新しいプラグイン（フォルダ名: weblock-block-library）へ移行しました。ブロック名・保存形式は同一で、既存コンテンツはそのまま引き継がれます。製品ページから後継プラグインをダウンロードして有効化してください。有効化すると、この旧プラグインは自動的に無効化されます。', 'ephemeral-blocks' );
+	echo ' <a href="https://weblock.works/products/block-library/" target="_blank" rel="noopener">' . esc_html__( '製品ページを開く', 'ephemeral-blocks' ) . '</a>';
+	echo '</p></div>';
+}
+add_action( 'admin_notices', 'ephemeral_blocks_successor_notice' );
+
+function ephemeral_blocks_successor_deactivate() {
+	if ( ephemeral_blocks_successor_is_active() ) {
+		deactivate_plugins( plugin_basename( __FILE__ ) );
+	}
+}
+add_action( 'admin_init', 'ephemeral_blocks_successor_deactivate' );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
