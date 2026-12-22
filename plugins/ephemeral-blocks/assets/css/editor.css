@@ -46,3 +46,12 @@
 .eb-comparison .eb-mark-select{background:rgba(255,255,255,.88);border:1px solid #d8dee8;border-radius:999px;color:#5b6472;display:block;font-size:16px;line-height:1.4;margin:8px auto 0;max-width:100%;padding:2px 8px;position:relative;width:auto;z-index:2}
 
 .eb-editor-note{background:#f5f7fb;border:1px dashed #c3cad6;border-radius:12px;color:#5b6472;font-size:13px;margin-top:14px;padding:10px 14px;text-align:center}
+
+/* Logo slider in the editor: no breakout, no scrolling, tools visible */
+.eb-logo-slider{width:auto;max-width:100%;margin-left:0;margin-right:0}
+.eb-logo-slider__track{animation:none!important;flex-wrap:wrap;width:auto}
+.eb-logo-slider__set{flex-wrap:wrap}
+.eb-logo-slider__set[aria-hidden="true"]{display:none}
+.eb-logo-slider__item{position:relative}
+.eb-logo-slider__placeholder{border:1px dashed #c3cad6;border-radius:12px;color:#5b6472;padding:28px 20px;text-align:center}
+.eb-logo-slider__actions{display:flex;justify-content:center;margin-top:14px}

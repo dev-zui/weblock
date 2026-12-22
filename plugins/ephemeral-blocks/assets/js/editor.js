@@ -19,6 +19,8 @@
 	var InspectorControls = wp.blockEditor.InspectorControls;
 	var PanelColorSettings = wp.blockEditor.PanelColorSettings;
 	var RichText = wp.blockEditor.RichText;
+	var MediaUpload = wp.blockEditor.MediaUpload;
+	var MediaUploadCheck = wp.blockEditor.MediaUploadCheck;
 	var useBlockProps = wp.blockEditor.useBlockProps;
 	var PanelBody = wp.components.PanelBody;
 	var TextControl = wp.components.TextControl;
@@ -1233,6 +1235,218 @@
 			if ( style ) { extra.style = style; }
 			var blockProps = useBlockProps && useBlockProps.save ? useBlockProps.save( extra ) : extra;
 			return el( 'div', blockProps, renderIconBox( attrs, null, false ) );
+		}
+	} );
+
+	/* ---------------- Logo slider ---------------- */
+	function logoSliderStyle( attrs ) {
+		return {
+			'--eb-logo-height': ( attrs.height || 80 ) + 'px',
+			'--eb-logo-height-sp': ( attrs.heightSp || 60 ) + 'px',
+			'--eb-logo-gap': ( null == attrs.gap ? 40 : attrs.gap ) + 'px'
+		};
+	}
+
+	function logoSliderClass( attrs ) {
+		return blockClass( 'eb-logo-slider', attrs )
+			+ ' is-direction-' + ( 'right' === attrs.direction ? 'right' : 'left' )
+			+ ( attrs.pauseOnHover ? ' is-pause-hover' : '' );
+	}
+
+	function logoItem( image, key, clone, tools ) {
+		var img = el( 'img', {
+			src: image.url,
+			alt: clone ? '' : ( image.alt || '' ),
+			loading: 'eager',
+			draggable: false
+		} );
+		var inner = image.link
+			? el( 'a', {
+				className: 'eb-logo-slider__link',
+				href: image.link,
+				tabIndex: clone ? -1 : undefined
+			}, img )
+			: img;
+		return el( 'div', { key: key, className: 'eb-logo-slider__item' }, inner, tools || null );
+	}
+
+	/*
+	 * Saved markup holds the logo set twice so the loop already works
+	 * without JavaScript (translateX -50%). The front-end script
+	 * (assets/js/logo-slider.js) clones the set further when one set
+	 * is narrower than the viewport, so the loop never runs dry.
+	 * In the editor the clone set is hidden and items get move/delete
+	 * tools instead of scrolling.
+	 */
+	function renderLogoSlider( attrs, setAttributes, editing ) {
+		var images = attrs.images || [];
+		function setImages( next ) { setAttributes( { images: next } ); }
+
+		if ( ! images.length ) {
+			return editing
+				? el( 'div', { className: 'eb-logo-slider__placeholder' },
+					'ロゴ画像がまだ選択されていません。下のボタンから複数選択できます。' )
+				: null;
+		}
+
+		var set = el( 'div', { key: 'set', className: 'eb-logo-slider__set' },
+			images.map( function ( image, i ) {
+				return logoItem( image, i, false,
+					editing ? itemTools( images, i, setImages ) : null );
+			} ) );
+		var clone = el( 'div', {
+			key: 'clone', className: 'eb-logo-slider__set', 'aria-hidden': 'true'
+		}, images.map( function ( image, i ) {
+			return logoItem( image, i, true, null );
+		} ) );
+
+		return el( 'div', { className: 'eb-logo-slider__viewport' },
+			el( 'div', { className: 'eb-logo-slider__track' }, set, clone ) );
+	}
+
+	registerBlockType( 'ephemeral-blocks/logo-slider', {
+		title: 'ロゴスライダー',
+		description: 'ロゴ画像を画面の端から端まで無限ループで流すスライダーです。テーマのサイト幅・マージンを無視して全幅表示されます。',
+		icon: 'images-alt2',
+		category: 'ephemeral-blocks',
+		keywords: [ 'ロゴ', 'スライダー', '無限ループ', 'フルワイド', '全幅', '取引先', '掲載メディア' ],
+		supports: supports,
+		attributes: {
+			images: { type: 'array', default: [] },
+			direction: { type: 'string', default: 'left' },
+			speed: { type: 'number', default: 60 },
+			height: { type: 'number', default: 80 },
+			heightSp: { type: 'number', default: 60 },
+			gap: { type: 'number', default: 40 },
+			pauseOnHover: { type: 'boolean', default: true },
+			align: { type: 'string', default: 'full' },
+			colorStyle: { type: 'string', default: 'blue' },
+			accentColor: { type: 'string', default: '' },
+			fontSize: { type: 'number', default: 0 },
+			headingFontSize: { type: 'number', default: 0 }
+		},
+		edit: function ( props ) {
+			var attrs = props.attributes;
+			var set = props.setAttributes;
+			var images = attrs.images || [];
+
+			function onSelectMedia( media ) {
+				var list = Array.isArray( media ) ? media : [ media ];
+				set( {
+					images: list.map( function ( m ) {
+						var prev = images.filter( function ( image ) {
+							return image.id === m.id;
+						} )[ 0 ];
+						return {
+							id: m.id,
+							url: m.url,
+							alt: m.alt || '',
+							link: prev ? ( prev.link || '' ) : ''
+						};
+					} )
+				} );
+			}
+
+			var mediaButton = MediaUpload
+				? el( MediaUploadCheck, { key: 'media-check' },
+					el( MediaUpload, {
+						onSelect: onSelectMedia,
+						allowedTypes: [ 'image' ],
+						multiple: true,
+						gallery: false,
+						value: images.map( function ( image ) { return image.id; } ),
+						render: function ( obj ) {
+							return el( Button, {
+								variant: 'primary',
+								onClick: obj.open
+							}, images.length ? 'ロゴ画像を選択／追加' : 'ロゴ画像を選択' );
+						}
+					} ) )
+				: null;
+
+			var linkPanel = images.length
+				? el( PanelBody, { key: 'links', title: 'ロゴのリンクURL（任意）', initialOpen: false },
+					images.map( function ( image, i ) {
+						return el( TextControl, {
+							key: i,
+							label: ( image.alt || ( ( i + 1 ) + '件目のロゴ' ) ) + 'のリンクURL',
+							value: image.link || '',
+							onChange: function ( v ) {
+								var next = cloneItems( images );
+								next[ i ].link = v;
+								set( { images: next } );
+							}
+						} );
+					} ) )
+				: null;
+
+			return editShell( props, [
+				el( PanelBody, { key: 'logo-slider', title: 'ロゴスライダーの設定', initialOpen: true },
+					el( SelectControl, {
+						label: '流れる方向',
+						value: attrs.direction,
+						options: [
+							{ label: '右から左へ', value: 'left' },
+							{ label: '左から右へ', value: 'right' }
+						],
+						onChange: function ( v ) { set( { direction: v } ); }
+					} ),
+					el( RangeControl, {
+						label: '流れる速さ（px/秒）',
+						value: attrs.speed,
+						min: 10,
+						max: 200,
+						step: 5,
+						help: '数値が大きいほど速く流れます。ロゴの数によらず同じ速さになります。',
+						onChange: function ( v ) { set( { speed: v || 60 } ); }
+					} ),
+					el( RangeControl, {
+						label: '画像の高さ・PC（px）',
+						value: attrs.height,
+						min: 24,
+						max: 200,
+						step: 2,
+						onChange: function ( v ) { set( { height: v || 80 } ); }
+					} ),
+					el( RangeControl, {
+						label: '画像の高さ・スマホ（px）',
+						value: attrs.heightSp,
+						min: 20,
+						max: 160,
+						step: 2,
+						onChange: function ( v ) { set( { heightSp: v || 60 } ); }
+					} ),
+					el( RangeControl, {
+						label: '画像と画像の間隔（px）',
+						value: attrs.gap,
+						min: 0,
+						max: 160,
+						step: 2,
+						onChange: function ( v ) { set( { gap: null == v ? 40 : v } ); }
+					} ),
+					el( ToggleControl, {
+						label: 'ホバーで一時停止',
+						checked: !! attrs.pauseOnHover,
+						onChange: function ( v ) { set( { pauseOnHover: v } ); }
+					} )
+				),
+				linkPanel
+			], el( 'div', { className: logoSliderClass( attrs ), style: logoSliderStyle( attrs ) },
+				renderLogoSlider( attrs, set, true ),
+				el( 'div', { className: 'eb-logo-slider__actions' }, mediaButton )
+			) );
+		},
+		save: function ( props ) {
+			var attrs = props.attributes;
+			var extra = {
+				className: logoSliderClass( attrs ),
+				style: logoSliderStyle( attrs ),
+				'data-eb-logo-speed': attrs.speed || 60
+			};
+			var blockProps = useBlockProps && useBlockProps.save
+				? useBlockProps.save( extra )
+				: extra;
+			return el( 'div', blockProps, renderLogoSlider( attrs, null, false ) );
 		}
 	} );
 
