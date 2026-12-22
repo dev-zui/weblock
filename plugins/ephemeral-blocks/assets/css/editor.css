@@ -52,12 +52,24 @@
 
 .eb-editor-note{background:#f5f7fb;border:1px dashed #c3cad6;border-radius:12px;color:#5b6472;font-size:13px;margin-top:14px;padding:10px 14px;text-align:center}
 
-/* Logo slider in the editor: no breakout, no scrolling, tools visible */
-.eb-logo-slider{width:auto;max-width:100%;margin-left:0;margin-right:0}
-.eb-logo-slider__track{animation:none!important;flex-wrap:wrap;width:auto}
-.eb-logo-slider__set{flex-wrap:wrap}
+/* Logo slider in the editor: no breakout, no scrolling, tools visible.
+   The front stylesheet sizes the set to its content (flex:none on the
+   set, width:max-content on the track) and clips the overflow with
+   overflow:hidden on the slider and viewport. That is right for the
+   scrolling front end, but in the editor the set never gets a width
+   to wrap against, so logos past the canvas edge are cut off instead
+   of wrapping. Here the set is forced to the block's width so items
+   really wrap, clipping is switched off, and each logo is capped to
+   its item box (configured height, container width) so the whole
+   logo stays visible. Editor only; the front display is unchanged. */
+.eb-logo-slider{width:auto;max-width:100%;margin-left:0;margin-right:0;overflow:visible}
+.eb-logo-slider__viewport{overflow:visible}
+.eb-logo-slider__track{animation:none!important;flex-wrap:wrap;width:auto;max-width:100%}
+.eb-logo-slider__set{flex:1 1 100%;flex-wrap:wrap;max-width:100%;min-width:0;row-gap:12px;width:100%}
 .eb-logo-slider__set[aria-hidden="true"]{display:none}
-.eb-logo-slider__item{position:relative}
+.eb-logo-slider__item{max-width:100%;position:relative}
+.eb-logo-slider__link{max-width:100%;min-width:0}
+.eb-logo-slider .eb-logo-slider__item img{height:100%;max-width:100%;object-fit:contain;width:auto}
 .eb-logo-slider__placeholder{border:1px dashed #c3cad6;border-radius:12px;color:#5b6472;padding:28px 20px;text-align:center}
 .eb-logo-slider__actions{display:flex;justify-content:center;margin-top:14px}
 /* Logo slider rows in the editor: one framed section per row */
