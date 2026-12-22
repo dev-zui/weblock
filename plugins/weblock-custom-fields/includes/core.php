@@ -575,7 +575,41 @@ function weblock_cf_save_group( $data, $group_id = 0 ) {
 		$key = 'group_' . substr( md5( uniqid( (string) wp_rand(), true ) ), 0, 13 );
 	}
 	update_post_meta( $group_id, '_wbcf_key', $key );
+	/**
+	 * Fires after a field group is saved (used by Local JSON sync).
+	 *
+	 * @param int $group_id Group ID.
+	 */
+	do_action( 'weblock_cf_group_saved', (int) $group_id );
 	return (int) $group_id;
+}
+
+/**
+ * Find a field group by its stored key.
+ *
+ * @param string $key Group key (e.g. group_xxxxxxxxxxxxx).
+ * @return array|null
+ */
+function weblock_cf_find_group_by_key( $key ) {
+	if ( '' === (string) $key ) {
+		return null;
+	}
+	$posts = get_posts(
+		array(
+			'post_type'      => 'wb_field_group',
+			'post_status'    => array( 'publish', 'draft' ),
+			'posts_per_page' => -1,
+			'meta_key'       => '_wbcf_key', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'meta_value'     => $key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+		)
+	);
+	foreach ( (array) $posts as $post ) {
+		$group = weblock_cf_get_group( $post->ID );
+		if ( $group ) {
+			return $group;
+		}
+	}
+	return null;
 }
 
 /**

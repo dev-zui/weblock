@@ -275,7 +275,6 @@ function weblock_cf_groups_page() {
 					<td><span class="wb-ui-badge<?php echo $group['active'] ? ' wb-ui-badge--on' : ''; ?>"><?php echo $group['active'] ? esc_html__( '有効', 'weblock-custom-fields' ) : esc_html__( '無効', 'weblock-custom-fields' ); ?></span></td>
 					<td><span class="wb-ui-actions">
 						<a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-edit&group=' . $group['ID'] ) ); ?>"><?php esc_html_e( '編集', 'weblock-custom-fields' ); ?></a>
-						<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_export_group&group=' . $group['ID'] ), 'wbcf_export_' . $group['ID'] ) ); ?>"><?php esc_html_e( 'JSONエクスポート', 'weblock-custom-fields' ); ?></a>
 						<a class="is-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_group&group=' . $group['ID'] ), 'wbcf_delete_' . $group['ID'] ) ); ?>" onclick="return confirm('<?php echo esc_js( __( '削除しますか？', 'weblock-custom-fields' ) ); ?>');"><?php esc_html_e( '削除', 'weblock-custom-fields' ); ?></a>
 					</span></td>
 				</tr>
@@ -553,6 +552,15 @@ function weblock_cf_edit_page() {
 		);
 	?>
 		<?php weblock_cf_notice(); ?>
+		<?php if ( $group ) : ?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin:0 0 12px">
+				<?php wp_nonce_field( 'wbcf_duplicate_' . $group_id ); ?>
+				<input type="hidden" name="action" value="wbcf_duplicate_group">
+				<input type="hidden" name="group" value="<?php echo esc_attr( $group_id ); ?>">
+				<button type="submit" class="wb-ui-btn"><?php esc_html_e( 'このグループを複製する', 'weblock-custom-fields' ); ?></button>
+				<span class="description"><?php esc_html_e( 'フィールドキーとグループキーは新しいものが割り当てられます。', 'weblock-custom-fields' ); ?></span>
+			</form>
+		<?php endif; ?>
 		<nav class="wb-ui-tabs">
 			<a href="#wbcf-sec-settings"><?php esc_html_e( 'グループ設定', 'weblock-custom-fields' ); ?></a>
 			<a href="#wbcf-sec-fields"><?php esc_html_e( 'フィールド', 'weblock-custom-fields' ); ?></a>
@@ -726,6 +734,38 @@ function weblock_cf_handle_delete_group() {
 add_action( 'admin_post_wbcf_delete_group', 'weblock_cf_handle_delete_group' );
 
 /**
+ * Build the export array for one field group (ACF-compatible shape).
+ * Display settings are written both in ACF's top-level keys (so the
+ * file can go back into ACF) and in our own "settings" key.
+ *
+ * @param array $group Field group.
+ * @return array
+ */
+function weblock_cf_group_export_array( $group ) {
+	$settings     = isset( $group['settings'] ) ? $group['settings'] : weblock_cf_group_settings_defaults();
+	$position_map = array(
+		'normal'      => 'normal',
+		'side'        => 'side',
+		'after_title' => 'acf_after_title',
+	);
+	return array(
+		'key'                   => $group['key'],
+		'title'                 => $group['title'],
+		'fields'                => weblock_cf_export_fields( $group['fields'] ),
+		'location'              => $group['location'],
+		'active'                => $group['active'],
+		'position'              => isset( $position_map[ $settings['position'] ] ) ? $position_map[ $settings['position'] ] : 'normal',
+		'style'                 => isset( $settings['style'] ) ? $settings['style'] : 'default',
+		'label_placement'       => isset( $settings['label_placement'] ) ? $settings['label_placement'] : 'top',
+		'instruction_placement' => isset( $settings['instruction_placement'] ) ? $settings['instruction_placement'] : 'label',
+		'hide_on_screen'        => isset( $settings['hide_on_screen'] ) ? $settings['hide_on_screen'] : array(),
+		'menu_order'            => isset( $settings['menu_order'] ) ? (int) $settings['menu_order'] : 0,
+		'show_in_rest'          => isset( $settings['show_in_rest'] ) ? (int) $settings['show_in_rest'] : 1,
+		'settings'              => $settings,
+	);
+}
+
+/**
  * Export group as ACF-compatible JSON.
  */
 function weblock_cf_handle_export_group() {
@@ -737,22 +777,78 @@ function weblock_cf_handle_export_group() {
 	if ( ! $group ) {
 		wp_die( esc_html__( 'グループが見つかりません。', 'weblock-custom-fields' ) );
 	}
-	$export = array(
-		array(
-			'key'      => $group['key'],
-			'title'    => $group['title'],
-			'fields'   => weblock_cf_export_fields( $group['fields'] ),
-			'location' => $group['location'],
-			'active'   => $group['active'],
-			'settings' => isset( $group['settings'] ) ? $group['settings'] : array(),
-		),
-	);
+	$export = array( weblock_cf_group_export_array( $group ) );
 	header( 'Content-Type: application/json; charset=utf-8' );
 	header( 'Content-Disposition: attachment; filename="weblock-cf-' . $group_id . '.json"' );
 	echo wp_json_encode( $export, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE );
 	exit;
 }
 add_action( 'admin_post_wbcf_export_group', 'weblock_cf_handle_export_group' );
+
+/**
+ * Recursively assign fresh keys to fields (used when duplicating a
+ * group, so the copy never collides with the original's field keys).
+ *
+ * @param array $fields Fields.
+ * @return array
+ */
+function weblock_cf_regenerate_field_keys( $fields ) {
+	$out = array();
+	foreach ( (array) $fields as $field ) {
+		if ( ! is_array( $field ) ) {
+			continue;
+		}
+		$field['key'] = weblock_cf_new_key();
+		if ( ! empty( $field['sub_fields'] ) && is_array( $field['sub_fields'] ) ) {
+			$field['sub_fields'] = weblock_cf_regenerate_field_keys( $field['sub_fields'] );
+		}
+		if ( ! empty( $field['layouts'] ) && is_array( $field['layouts'] ) ) {
+			foreach ( $field['layouts'] as $i => $layout ) {
+				if ( ! is_array( $layout ) ) {
+					continue;
+				}
+				$field['layouts'][ $i ]['key'] = weblock_cf_new_key();
+				if ( ! empty( $layout['sub_fields'] ) && is_array( $layout['sub_fields'] ) ) {
+					$field['layouts'][ $i ]['sub_fields'] = weblock_cf_regenerate_field_keys( $layout['sub_fields'] );
+				}
+			}
+		}
+		$out[] = $field;
+	}
+	return $out;
+}
+
+/**
+ * Duplicate a field group. The entry point lives on the group's edit
+ * screen (a button above the builder form), NOT in the list row
+ * actions — the list rows stay "編集 / 削除" only.
+ */
+function weblock_cf_handle_duplicate_group() {
+	$group_id = isset( $_POST['group'] ) ? absint( $_POST['group'] ) : 0;
+	if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wbcf_duplicate_' . $group_id ) ) {
+		wp_die( esc_html__( '権限がありません。', 'weblock-custom-fields' ) );
+	}
+	$group = weblock_cf_get_group( $group_id );
+	if ( ! $group ) {
+		wp_die( esc_html__( 'グループが見つかりません。', 'weblock-custom-fields' ) );
+	}
+	$new_id = weblock_cf_save_group(
+		array(
+			'title'    => sprintf(
+				/* translators: %s: original group title. */
+				__( '%s（コピー）', 'weblock-custom-fields' ),
+				$group['title']
+			),
+			'active'   => $group['active'],
+			'fields'   => weblock_cf_regenerate_field_keys( $group['fields'] ),
+			'location' => $group['location'],
+			'settings' => isset( $group['settings'] ) ? $group['settings'] : array(),
+		)
+	);
+	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-edit&group=' . $new_id . '&wbcf_notice=saved' ) );
+	exit;
+}
+add_action( 'admin_post_wbcf_duplicate_group', 'weblock_cf_handle_duplicate_group' );
 
 /**
  * Convert fields to ACF JSON shape.
