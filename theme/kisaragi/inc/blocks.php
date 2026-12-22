@@ -2551,7 +2551,7 @@ function kisaragi_block_stars( $rating ) {
  * 画像が無い場合はグラデーションのプレースホルダで成立させる。
  */
 function kisaragi_media_frame( $image, $alt, $frame, $label = '' ) {
-	$frame = kisaragi_block_enum( (string) $frame, array( 'none', 'shadow', 'browser' ), 'shadow' );
+	$frame = kisaragi_block_enum( (string) $frame, array( 'none', 'shadow', 'browser', 'transparent' ), 'shadow' );
 	$image = esc_url( (string) $image );
 	if ( $image ) {
 		$media = '<img src="' . $image . '" alt="' . esc_attr( (string) $alt ) . '" loading="lazy" decoding="async">';

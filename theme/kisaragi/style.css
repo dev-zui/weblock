@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック31種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.79
+Version: 1.10.81
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -1111,7 +1111,7 @@ input, select, textarea { font-size: max(16px, 1em); }
 .ksg-slider__track{display:flex;gap:24px;transition:transform .45s ease}
 .ksg-slider__slide{flex:0 0 calc((100% - 48px)/3);min-width:0}
 .ksg-slider__slide .ksg-card{height:100%}
-.ksg-slider__arrow{position:absolute;top:38%;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid var(--ksg-line);background:#fff;color:var(--ksg-sub);font-size:1.5em;line-height:1;cursor:pointer;box-shadow:var(--ksg-shadow);display:flex;align-items:center;justify-content:center}
+.ksg-slider__arrow{position:absolute;top:38%;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid var(--ksg-line);background:#fff;color:var(--ksg-sub);font-size:1.5em;line-height:1;cursor:pointer;box-shadow:var(--ksg-shadow);display:flex;align-items:center;justify-content:center;padding:0 0 4px}
 .ksg-slider__arrow:hover{background:var(--ksg-main);border-color:var(--ksg-main);color:#fff}
 .ksg-slider__arrow.is-prev{left:-14px}
 .ksg-slider__arrow.is-next{right:-14px}
@@ -1313,6 +1313,8 @@ body.ksg-preset-corporate .ksg-main--front,body.ksg-preset-minimal .ksg-main--fr
 .ksg-frame img{width:100%;height:auto;display:block}
 .ksg-frame--shadow img,.ksg-frame--shadow .ksg-media-placeholder{border-radius:calc(var(--ksg-radius) + 6px);box-shadow:0 24px 56px rgba(0,0,0,.16)}
 .ksg-frame--none img,.ksg-frame--none .ksg-media-placeholder{border-radius:var(--ksg-radius)}
+.ksg-frame--transparent{background:none;border:none;box-shadow:none}
+.ksg-frame--transparent img,.ksg-frame--transparent .ksg-media-placeholder{border-radius:0;box-shadow:none}
 .ksg-frame--browser{background:#fff;border:1px solid var(--ksg-line);border-radius:calc(var(--ksg-radius) + 4px);overflow:hidden;box-shadow:0 24px 56px rgba(0,0,0,.16)}
 .ksg-frame__bar{display:flex;align-items:center;gap:7px;padding:11px 14px;background:#f3f4f6;border-bottom:1px solid var(--ksg-line)}
 .ksg-frame__dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}

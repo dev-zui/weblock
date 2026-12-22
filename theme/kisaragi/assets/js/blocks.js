@@ -514,13 +514,14 @@
         el('span', { className: 'ksg-frame__body' }, media)
       );
     }
-    return el('figure', { className: 'ksg-frame ksg-frame--' + (frame === 'none' ? 'none' : 'shadow') }, media);
+    return el('figure', { className: 'ksg-frame ksg-frame--' + (frame === 'none' || frame === 'transparent' ? frame : 'shadow') }, media);
   }
   function frameSelect(props) {
     return select(props, 'frame', '画像の枠', [
       { label: '影付き', value: 'shadow' },
       { label: 'ブラウザ風フレーム', value: 'browser' },
-      { label: '枠なし', value: 'none' }
+      { label: '枠なし', value: 'none' },
+      { label: '透過画像（装飾なし）', value: 'transparent' }
     ]);
   }
   function blockLines(value) {
