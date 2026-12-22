@@ -196,10 +196,24 @@ function weblock_cf_convert_acf_field( $acf_field ) {
 /**
  * Convert ACF location rules to ours.
  *
+ * Every ACF param is supported since 0.0.14 (see
+ * weblock_cf_location_params()), so in practice nothing is
+ * dropped; third-party params registered via ACF's custom
+ * location types can still appear, though. Those are NOT dropped
+ * silently: each one is counted into $dropped (param => count)
+ * so the import report can say so honestly.
+ *
+ * Note: ACF's post_template is kept as post_template (it targets
+ * any post type, not just pages). Before 0.0.14 it was rewritten
+ * to page_template; both params match identically here, and
+ * groups imported earlier keep working unchanged.
+ *
  * @param mixed $location ACF location.
+ * @param array $dropped  Optional, by reference: param => count of
+ *                        rules that could not be converted.
  * @return array
  */
-function weblock_cf_convert_acf_location( $location ) {
+function weblock_cf_convert_acf_location( $location, &$dropped = null ) {
 	$out = array();
 	if ( ! is_array( $location ) ) {
 		return $out;
@@ -211,10 +225,10 @@ function weblock_cf_convert_acf_location( $location ) {
 				continue;
 			}
 			$param = $rule['param'];
-			if ( 'post_template' === $param ) {
-				$param = 'page_template';
-			}
 			if ( ! in_array( $param, weblock_cf_location_params(), true ) ) {
+				if ( null !== $dropped ) {
+					$dropped[ $param ] = isset( $dropped[ $param ] ) ? $dropped[ $param ] + 1 : 1;
+				}
 				continue;
 			}
 			$clean[] = array(
@@ -236,9 +250,11 @@ function weblock_cf_convert_acf_location( $location ) {
  * @param array $acf_group  ACF group.
  * @param int   $existing_id When > 0, update that group instead of
  *                           creating a new one (Local JSON sync).
+ * @param array $dropped    Optional, by reference: unconvertible
+ *                          location rules (param => count).
  * @return int
  */
-function weblock_cf_import_acf_group_array( $acf_group, $existing_id = 0 ) {
+function weblock_cf_import_acf_group_array( $acf_group, $existing_id = 0, &$dropped = null ) {
 	$fields = array();
 	if ( ! empty( $acf_group['fields'] ) && is_array( $acf_group['fields'] ) ) {
 		foreach ( $acf_group['fields'] as $acf_field ) {
@@ -272,7 +288,7 @@ function weblock_cf_import_acf_group_array( $acf_group, $existing_id = 0 ) {
 			'key'      => isset( $acf_group['key'] ) ? $acf_group['key'] : '',
 			'active'   => ! isset( $acf_group['active'] ) || $acf_group['active'],
 			'fields'   => $fields,
-			'location' => weblock_cf_convert_acf_location( isset( $acf_group['location'] ) ? $acf_group['location'] : array() ),
+			'location' => weblock_cf_convert_acf_location( isset( $acf_group['location'] ) ? $acf_group['location'] : array(), $dropped ),
 			'settings' => $settings,
 		),
 		(int) $existing_id
@@ -959,11 +975,13 @@ function weblock_cf_normalize_import_data( $data ) {
  */
 function weblock_cf_import_report_empty() {
 	return array(
-		'group'        => array( 'registered' => 0, 'skipped' => 0 ),
-		'post_type'    => array( 'registered' => 0, 'skipped' => 0 ),
-		'taxonomy'     => array( 'registered' => 0, 'skipped' => 0 ),
-		'options_page' => array( 'registered' => 0, 'skipped' => 0 ),
-		'unsupported'  => 0,
+		'group'          => array( 'registered' => 0, 'skipped' => 0 ),
+		'post_type'      => array( 'registered' => 0, 'skipped' => 0 ),
+		'taxonomy'       => array( 'registered' => 0, 'skipped' => 0 ),
+		'options_page'   => array( 'registered' => 0, 'skipped' => 0 ),
+		'unsupported'    => 0,
+		'dropped_rules'  => 0,
+		'dropped_params' => array(),
 	);
 }
 
@@ -985,7 +1003,12 @@ function weblock_cf_import_items( $items ) {
 					// Inactive groups are still imported (as drafts),
 					// matching the pre-0.0.13 behaviour.
 				}
-				$id = weblock_cf_import_acf_group_array( $item );
+				$dropped = array();
+				$id      = weblock_cf_import_acf_group_array( $item, 0, $dropped );
+				foreach ( $dropped as $param => $count ) {
+					$report['dropped_rules'] += $count;
+					$report['dropped_params'][ $param ] = isset( $report['dropped_params'][ $param ] ) ? $report['dropped_params'][ $param ] + $count : $count;
+				}
 				$report['group'][ $id ? 'registered' : 'skipped' ]++;
 				break;
 			case 'post_type':
@@ -1071,6 +1094,14 @@ function weblock_cf_import_report_summary( $report ) {
 			/* translators: %d: count of unrecognised items. */
 			__( '対象外（形式を判別できない項目）: %d 件', 'weblock-custom-fields' ),
 			(int) $report['unsupported']
+		);
+	}
+	if ( ! empty( $report['dropped_rules'] ) ) {
+		$parts[] = sprintf(
+			/* translators: 1: count of unconverted location rules, 2: their param names. */
+			__( '表示条件ルール %1$d 件は未対応のため変換されませんでした（%2$s）', 'weblock-custom-fields' ),
+			(int) $report['dropped_rules'],
+			implode( ', ', array_keys( (array) $report['dropped_params'] ) )
 		);
 	}
 	return implode( '、', $parts );
@@ -1355,13 +1386,14 @@ function weblock_cf_handle_import_acf_db() {
 	if ( 'group' === $kind ) {
 		$db_position_map = array( 'acf_after_title' => 'after_title' );
 		$db_position     = isset( $settings['position'] ) ? (string) $settings['position'] : 'normal';
+		$dropped         = array();
 		$new_id = weblock_cf_save_group(
 			array(
 				'title'    => $row->post_title,
 				'key'      => $row->post_name,
 				'active'   => weblock_cf_acf_item_active( $row, $settings ),
 				'fields'   => weblock_cf_acf_db_fields( $row->ID ),
-				'location' => weblock_cf_convert_acf_location( isset( $settings['location'] ) ? $settings['location'] : array() ),
+				'location' => weblock_cf_convert_acf_location( isset( $settings['location'] ) ? $settings['location'] : array(), $dropped ),
 				'settings' => array(
 					'position'              => isset( $db_position_map[ $db_position ] ) ? $db_position_map[ $db_position ] : $db_position,
 					'style'                 => isset( $settings['style'] ) ? $settings['style'] : 'default',
@@ -1373,6 +1405,19 @@ function weblock_cf_handle_import_acf_db() {
 				),
 			)
 		);
+		if ( $new_id && $dropped ) {
+			// The group was imported, but some location rules
+			// could not be converted: say so on the tools page
+			// instead of silently landing on the edit screen.
+			$report['group']['registered']++;
+			foreach ( $dropped as $param => $count ) {
+				$report['dropped_rules'] += $count;
+				$report['dropped_params'][ $param ] = $count;
+			}
+			weblock_cf_stash_import_report( __( 'ACF（データベース）からの移行結果: ', 'weblock-custom-fields' ) . weblock_cf_import_report_summary( $report ) );
+			wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-import' ) );
+			exit;
+		}
 		if ( $new_id ) {
 			wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-edit&group=' . $new_id . '&wbcf_notice=imported' ) );
 			exit;

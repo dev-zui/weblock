@@ -607,10 +607,18 @@
 	}
 
 	// Render one field editor. path = array of keys into state.fields.
+	// 0.0.14: the row works like an accordion — clicking the header
+	// (order number, label, name, type, drag handle) opens and
+	// closes the body, and the body groups its settings into tabs:
+	// general / validation / presentation / conditional logic.
+	// Sub fields and layouts stay below the tabs.
 	function fieldHtml(field, path) {
 		var p = path.join('.');
+		var order = path[path.length - 1] + 1;
 		var html = '<div class="wbcf-builder-field" data-path="' + p + '">';
-		html += '<div class="wbcf-builder-field__head">';
+		html += '<div class="wbcf-builder-field__head" title="クリックで開閉">';
+		html += '<span class="wbcf-builder-field__handle" data-drag-handle title="ドラッグで並び替え">☰</span>';
+		html += '<span class="wbcf-builder-field__order">' + order + '</span>';
 		html += '<strong class="wbcf-builder-field__title">' + esc(field.label || '（無題）') + '</strong>';
 		html += '<span class="wbcf-builder-field__type">' + esc(data.types[field.type] || field.type) + '</span>';
 		html += '<span class="wbcf-builder-field__name"><code>' + esc(field.name) + '</code></span>';
@@ -623,63 +631,62 @@
 		html += '<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--danger wb-ui-btn--sm" data-act="delete">削除</button>';
 		html += '</span></div>';
 
-		html += '<div class="wbcf-builder-field__body" hidden>';
-		html += '<div class="wbcf-builder-grid">';
-		html += '<label>ラベル<input type="text" data-prop="label" value="' + esc(field.label) + '"></label>';
-		html += '<label>名前（半角英数字と _）<input type="text" data-prop="name" value="' + esc(field.name) + '"></label>';
-		html += '<label>タイプ<select data-prop="type">' + typeOptions(field.type) + '</select></label>';
-		html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="required"' + (field.required ? ' checked' : '') + '> 必須</label>';
-		html += '<label>説明<input type="text" data-prop="instructions" value="' + esc(field.instructions) + '"></label>';
-		html += '<label>初期値<input type="text" data-prop="default" value="' + esc(field.default) + '"></label>';
-		html += '<label>プレースホルダー<input type="text" data-prop="placeholder" value="' + esc(field.placeholder) + '"></label>';
-
+		var gen = '';
+		var val = '';
+		var pres = '';
+		gen += '<label>ラベル<input type="text" data-prop="label" value="' + esc(field.label) + '"></label>';
+		gen += '<label>名前（半角英数字と _）<input type="text" data-prop="name" value="' + esc(field.name) + '"></label>';
+		gen += '<label>タイプ<select data-prop="type">' + typeOptions(field.type) + '</select></label>';
+		gen += '<label>説明<input type="text" data-prop="instructions" value="' + esc(field.instructions) + '"></label>';
+		gen += '<label>初期値<input type="text" data-prop="default" value="' + esc(field.default) + '"></label>';
+		gen += '<label>プレースホルダー<input type="text" data-prop="placeholder" value="' + esc(field.placeholder) + '"></label>';
 		if (['select', 'checkbox', 'radio', 'button_group'].indexOf(field.type) !== -1) {
-			html += '<label class="wbcf-builder-wide">選択肢（1行に1つ。「値 : ラベル」形式可）<textarea data-prop="choices" rows="4">' + esc(field.choices) + '</textarea></label>';
+			gen += '<label class="wbcf-builder-wide">選択肢（1行に1つ。「値 : ラベル」形式可）<textarea data-prop="choices" rows="4">' + esc(field.choices) + '</textarea></label>';
 		}
 		if (['post_object', 'relationship'].indexOf(field.type) !== -1) {
-			html += '<label>投稿タイプ<select data-prop="post_type">' + listOptions(data.postTypes, field.post_type || 'post') + '</select></label>';
-			html += '<label>返り値<select data-prop="return_format">' +
+			gen += '<label>投稿タイプ<select data-prop="post_type">' + listOptions(data.postTypes, field.post_type || 'post') + '</select></label>';
+			gen += '<label>返り値<select data-prop="return_format">' +
 				'<option value=""' + (!field.return_format ? ' selected' : '') + '>投稿オブジェクト</option>' +
 				'<option value="id"' + (field.return_format === 'id' ? ' selected' : '') + '>投稿ID</option></select></label>';
-			html += '<label>タクソノミーで絞り込み<select data-prop="taxonomy">' + listOptions(data.taxonomies, field.taxonomy || '', '— 指定なし —') + '</select></label>';
+			gen += '<label>タクソノミーで絞り込み<select data-prop="taxonomy">' + listOptions(data.taxonomies, field.taxonomy || '', '— 指定なし —') + '</select></label>';
 		}
 		if (field.type === 'post_object') {
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="multiple"' + (field.multiple ? ' checked' : '') + '> 複数選択</label>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
-			html += '<label>UIスタイル<select data-prop="ui_style">' +
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="multiple"' + (field.multiple ? ' checked' : '') + '> 複数選択</label>';
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
+			gen += '<label>UIスタイル<select data-prop="ui_style">' +
 				'<option value=""' + (!field.ui_style ? ' selected' : '') + '>通常</option>' +
 				'<option value="enhanced"' + (field.ui_style === 'enhanced' ? ' selected' : '') + '>装飾付き</option></select></label>';
 		}
 		if (field.type === 'relationship') {
-			html += '<label>最小件数<input type="number" min="0" data-prop="min_count" value="' + esc(field.min_count || '') + '"></label>';
-			html += '<label>最大件数<input type="number" min="0" data-prop="max_count" value="' + esc(field.max_count || '') + '"></label>';
-			html += '<div class="wbcf-builder-wide"><span class="wbcf-builder-checklist-label">絞り込みフィルター</span><span class="wbcf-builder-checklist">' +
+			gen += '<label>最小件数<input type="number" min="0" data-prop="min_count" value="' + esc(field.min_count || '') + '"></label>';
+			gen += '<label>最大件数<input type="number" min="0" data-prop="max_count" value="' + esc(field.max_count || '') + '"></label>';
+			gen += '<div class="wbcf-builder-wide"><span class="wbcf-builder-checklist-label">絞り込みフィルター</span><span class="wbcf-builder-checklist">' +
 				[['search', '検索'], ['post_type', '投稿タイプ'], ['taxonomy', 'タクソノミー']].map(function (f) {
 					var on = (field.filters || []).indexOf(f[0]) !== -1;
 					return '<label class="wbcf-builder-check"><input type="checkbox" data-checklist="filters" value="' + f[0] + '"' + (on ? ' checked' : '') + '> ' + f[1] + '</label>';
 				}).join('') + '</span></div>';
-			html += '<div class="wbcf-builder-wide"><span class="wbcf-builder-checklist-label">表示要素</span><span class="wbcf-builder-checklist">' +
+			gen += '<div class="wbcf-builder-wide"><span class="wbcf-builder-checklist-label">表示要素</span><span class="wbcf-builder-checklist">' +
 				[['featured_image', 'アイキャッチ画像']].map(function (f) {
 					var on = (field.elements || []).indexOf(f[0]) !== -1;
 					return '<label class="wbcf-builder-check"><input type="checkbox" data-checklist="elements" value="' + f[0] + '"' + (on ? ' checked' : '') + '> ' + f[1] + '</label>';
 				}).join('') + '</span></div>';
-			html += '<div class="wbcf-builder-wide"><span class="wbcf-builder-checklist-label">対象の投稿タイプ（フィルター「投稿タイプ」用。未選択なら上の投稿タイプ）</span><span class="wbcf-builder-checklist">' +
+			gen += '<div class="wbcf-builder-wide"><span class="wbcf-builder-checklist-label">対象の投稿タイプ（フィルター「投稿タイプ」用。未選択なら上の投稿タイプ）</span><span class="wbcf-builder-checklist">' +
 				(data.postTypes || []).map(function (pt) {
 					var on = (field.post_types || []).map(String).indexOf(String(pt.value)) !== -1;
 					return '<label class="wbcf-builder-check"><input type="checkbox" data-checklist="post_types" value="' + esc(pt.value) + '"' + (on ? ' checked' : '') + '> ' + esc(pt.label) + '</label>';
 				}).join('') + '</span></div>';
 		}
 		if (['image', 'file', 'gallery'].indexOf(field.type) !== -1) {
-			html += '<label>返り値<select data-prop="return_format">' +
+			gen += '<label>返り値<select data-prop="return_format">' +
 				'<option value=""' + (!field.return_format ? ' selected' : '') + '>配列</option>' +
 				'<option value="url"' + (field.return_format === 'url' ? ' selected' : '') + '>URL</option>' +
 				'<option value="id"' + (field.return_format === 'id' ? ' selected' : '') + '>ID</option></select></label>';
 		}
 		if (field.type === 'repeater') {
-			html += '<label>追加ボタン文言<input type="text" data-prop="button_label" value="' + esc(field.button_label) + '" placeholder="行を追加"></label>';
-			html += '<label>最小行数<input type="number" min="0" data-prop="min_count" value="' + esc(field.min_count || '') + '"></label>';
-			html += '<label>最大行数<input type="number" min="0" data-prop="max_count" value="' + esc(field.max_count || '') + '"></label>';
-			html += '<label>レイアウト<select data-prop="layout">' +
+			gen += '<label>追加ボタン文言<input type="text" data-prop="button_label" value="' + esc(field.button_label) + '" placeholder="行を追加"></label>';
+			gen += '<label>最小行数<input type="number" min="0" data-prop="min_count" value="' + esc(field.min_count || '') + '"></label>';
+			gen += '<label>最大行数<input type="number" min="0" data-prop="max_count" value="' + esc(field.max_count || '') + '"></label>';
+			gen += '<label>レイアウト<select data-prop="layout">' +
 				'<option value=""' + (!field.layout || field.layout === 'block' ? ' selected' : '') + '>ブロック</option>' +
 				'<option value="table"' + (field.layout === 'table' ? ' selected' : '') + '>テーブル</option>' +
 				'<option value="row"' + (field.layout === 'row' ? ' selected' : '') + '>行</option></select></label>';
@@ -687,213 +694,217 @@
 				var v = sub.name || sub.key;
 				return '<option value="' + esc(v) + '"' + (String(field.collapsed || '') === String(v) ? ' selected' : '') + '>' + esc(sub.label || v) + '</option>';
 			}).join('');
-			html += '<label>折りたたみ時に表示するフィールド<select data-prop="collapsed">' + subOpts + '</select></label>';
-		}
-		if (field.type === 'group') {
-			html += '<label>レイアウト<select data-prop="layout">' +
-				'<option value=""' + (!field.layout || field.layout === 'block' ? ' selected' : '') + '>ブロック</option>' +
-				'<option value="table"' + (field.layout === 'table' ? ' selected' : '') + '>テーブル</option>' +
-				'<option value="row"' + (field.layout === 'row' ? ' selected' : '') + '>行</option></select></label>';
+			gen += '<label>折りたたみ時に表示するフィールド<select data-prop="collapsed">' + subOpts + '</select></label>';
 		}
 		if (field.type === 'message') {
-			html += '<label class="wbcf-builder-wide">メッセージ<textarea data-prop="message" rows="3">' + esc(field.message) + '</textarea></label>';
+			gen += '<label class="wbcf-builder-wide">メッセージ<textarea data-prop="message" rows="3">' + esc(field.message) + '</textarea></label>';
 		}
 		if (field.type === 'clone') {
-			html += '<label>クローン元グループ<select data-prop="clone_group">' + listOptions(data.groups, field.clone_group, '— 選択 —') + '</select></label>';
-			html += '<label>表示形式<select data-prop="display">' +
+			gen += '<label>クローン元グループ<select data-prop="clone_group">' + listOptions(data.groups, field.clone_group, '— 選択 —') + '</select></label>';
+			gen += '<label>表示形式<select data-prop="display">' +
 				'<option value=""' + (!field.display ? ' selected' : '') + '>シームレス</option>' +
 				'<option value="group"' + (field.display === 'group' ? ' selected' : '') + '>グループ（枠付き）</option></select></label>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="prefix_label"' + (field.prefix_label ? ' checked' : '') + '> ラベルに接頭辞（親ラベル）を付ける</label>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="prefix_name"' + (field.prefix_name ? ' checked' : '') + '> 名前に接頭辞（親の名前_）を付ける</label>';
-		}
-		if (['text', 'textarea', 'email', 'url', 'password'].indexOf(field.type) !== -1) {
-			html += '<label>最大文字数<input type="number" min="0" data-prop="maxlength" value="' + esc(field.maxlength || '') + '" placeholder="空なら無制限"></label>';
-		}
-		if (['text', 'email', 'url', 'password'].indexOf(field.type) !== -1) {
-			html += '<label>パターン（正規表現）<input type="text" data-prop="pattern" value="' + esc(field.pattern || '') + '" placeholder="例: [0-9]{4}"></label>';
-		}
-		if (['number', 'range'].indexOf(field.type) !== -1) {
-			html += '<label>最小値<input type="number" step="any" data-prop="min" value="' + esc(field.min || '') + '"></label>';
-			html += '<label>最大値<input type="number" step="any" data-prop="max" value="' + esc(field.max || '') + '"></label>';
-			html += '<label>ステップ<input type="number" step="any" data-prop="step" value="' + esc(field.step || '') + '"></label>';
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="prefix_label"' + (field.prefix_label ? ' checked' : '') + '> ラベルに接頭辞（親ラベル）を付ける</label>';
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="prefix_name"' + (field.prefix_name ? ' checked' : '') + '> 名前に接頭辞（親の名前_）を付ける</label>';
 		}
 		if (field.type === 'button_group') {
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
-			html += '<label>返り値<select data-prop="return_format">' +
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
+			gen += '<label>返り値<select data-prop="return_format">' +
 				'<option value=""' + (!field.return_format ? ' selected' : '') + '>値</option>' +
 				'<option value="label"' + (field.return_format === 'label' ? ' selected' : '') + '>ラベル</option>' +
 				'<option value="both"' + (field.return_format === 'both' ? ' selected' : '') + '>値とラベル（配列）</option></select></label>';
-			html += '<label>レイアウト<select data-prop="layout">' +
+			gen += '<label>レイアウト<select data-prop="layout">' +
 				'<option value=""' + (!field.layout ? ' selected' : '') + '>横並び</option>' +
 				'<option value="vertical"' + (field.layout === 'vertical' ? ' selected' : '') + '>縦並び</option></select></label>';
 		}
-		if (['date_time_picker', 'time_picker'].indexOf(field.type) !== -1) {
-			html += '<label>表示フォーマット<input type="text" data-prop="display_format" value="' + esc(field.display_format || '') + '" placeholder="例: Y/m/d H:i"></label>';
-			html += '<label>返却フォーマット<input type="text" data-prop="value_format" value="' + esc(field.value_format || '') + '" placeholder="' + (field.type === 'date_time_picker' ? 'Y-m-d H:i:s' : 'H:i:s') + '"></label>';
-		}
 		if (field.type === 'user') {
-			html += '<div class="wbcf-builder-wide"><span class="wbcf-builder-checklist-label">対象ロール（未選択なら全ロール）</span><span class="wbcf-builder-checklist">' +
+			gen += '<div class="wbcf-builder-wide"><span class="wbcf-builder-checklist-label">対象ロール（未選択なら全ロール）</span><span class="wbcf-builder-checklist">' +
 				(data.roles || []).map(function (role) {
 					var on = (field.roles || []).map(String).indexOf(String(role.value)) !== -1;
 					return '<label class="wbcf-builder-check"><input type="checkbox" data-checklist="roles" value="' + esc(role.value) + '"' + (on ? ' checked' : '') + '> ' + esc(role.label) + '</label>';
 				}).join('') + '</span></div>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="multiple"' + (field.multiple ? ' checked' : '') + '> 複数選択</label>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
-			html += '<label>返り値<select data-prop="return_format">' +
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="multiple"' + (field.multiple ? ' checked' : '') + '> 複数選択</label>';
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
+			gen += '<label>返り値<select data-prop="return_format">' +
 				'<option value=""' + (!field.return_format ? ' selected' : '') + '>ユーザー配列</option>' +
 				'<option value="object"' + (field.return_format === 'object' ? ' selected' : '') + '>ユーザーオブジェクト</option>' +
 				'<option value="id"' + (field.return_format === 'id' ? ' selected' : '') + '>ユーザーID</option></select></label>';
 		}
 		if (field.type === 'taxonomy_field') {
-			html += '<label>対象タクソノミー<select data-prop="taxonomy">' + listOptions(data.taxonomies, field.taxonomy || '', '— 選択 —') + '</select></label>';
-			html += '<label>表示形式<select data-prop="taxonomy_ui">' +
+			gen += '<label>対象タクソノミー<select data-prop="taxonomy">' + listOptions(data.taxonomies, field.taxonomy || '', '— 選択 —') + '</select></label>';
+			gen += '<label>表示形式<select data-prop="taxonomy_ui">' +
 				'<option value="checkbox"' + (field.taxonomy_ui === 'checkbox' || !field.taxonomy_ui ? ' selected' : '') + '>チェックボックス</option>' +
 				'<option value="multi_select"' + (field.taxonomy_ui === 'multi_select' ? ' selected' : '') + '>マルチセレクト</option>' +
 				'<option value="radio"' + (field.taxonomy_ui === 'radio' ? ' selected' : '') + '>ラジオボタン</option>' +
 				'<option value="select"' + (field.taxonomy_ui === 'select' ? ' selected' : '') + '>セレクト</option></select></label>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="multiple"' + (field.multiple ? ' checked' : '') + '> 複数選択（表示形式が単一選択系のとき）</label>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="add_term"' + (field.add_term ? ' checked' : '') + '> 新規タームの追加を許可</label>';
-			html += '<label>返り値<select data-prop="return_format">' +
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="multiple"' + (field.multiple ? ' checked' : '') + '> 複数選択（表示形式が単一選択系のとき）</label>';
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="add_term"' + (field.add_term ? ' checked' : '') + '> 新規タームの追加を許可</label>';
+			gen += '<label>返り値<select data-prop="return_format">' +
 				'<option value=""' + (!field.return_format ? ' selected' : '') + '>タームオブジェクト（配列）</option>' +
 				'<option value="id"' + (field.return_format === 'id' ? ' selected' : '') + '>タームID</option></select></label>';
 		}
 		if (field.type === 'page_link') {
-			html += '<div class="wbcf-builder-wide"><span class="wbcf-builder-checklist-label">対象の投稿タイプ（未選択なら投稿と固定ページ）</span><span class="wbcf-builder-checklist">' +
+			gen += '<div class="wbcf-builder-wide"><span class="wbcf-builder-checklist-label">対象の投稿タイプ（未選択なら投稿と固定ページ）</span><span class="wbcf-builder-checklist">' +
 				(data.postTypes || []).map(function (pt) {
 					var on = (field.post_types || []).map(String).indexOf(String(pt.value)) !== -1;
 					return '<label class="wbcf-builder-check"><input type="checkbox" data-checklist="post_types" value="' + esc(pt.value) + '"' + (on ? ' checked' : '') + '> ' + esc(pt.label) + '</label>';
 				}).join('') + '</span></div>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="multiple"' + (field.multiple ? ' checked' : '') + '> 複数選択</label>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="multiple"' + (field.multiple ? ' checked' : '') + '> 複数選択</label>';
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
 		}
 		if (field.type === 'accordion') {
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="open"' + (field.open ? ' checked' : '') + '> 初期状態で開く</label>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="multi_expand"' + (field.multi_expand ? ' checked' : '') + '> 複数のアコーディオンを同時に開ける</label>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="endpoint"' + (field.endpoint ? ' checked' : '') + '> 終端マーカー（ここでアコーディオンを閉じる）</label>';
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="open"' + (field.open ? ' checked' : '') + '> 初期状態で開く</label>';
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="multi_expand"' + (field.multi_expand ? ' checked' : '') + '> 複数のアコーディオンを同時に開ける</label>';
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="endpoint"' + (field.endpoint ? ' checked' : '') + '> 終端マーカー（ここでアコーディオンを閉じる）</label>';
 		}
-		html += '</div>';
-
+		if (field.type === 'select') {
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="multiple"' + (field.multiple ? ' checked' : '') + '> 複数選択</label>';
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
+			gen += '<label>返り値<select data-prop="return_format">' +
+				'<option value=""' + (!field.return_format ? ' selected' : '') + '>値</option>' +
+				'<option value="label"' + (field.return_format === 'label' ? ' selected' : '') + '>ラベル</option>' +
+				'<option value="both"' + (field.return_format === 'both' ? ' selected' : '') + '>値とラベル（配列）</option></select></label>';
+			gen += '<label>UIスタイル<select data-prop="ui_style">' +
+				'<option value=""' + (!field.ui_style ? ' selected' : '') + '>通常</option>' +
+				'<option value="enhanced"' + (field.ui_style === 'enhanced' ? ' selected' : '') + '>装飾付き</option></select></label>';
+		}
+		if (field.type === 'checkbox') {
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="toggle_all"' + (field.toggle_all ? ' checked' : '') + '> 「すべて選択」トグルを表示</label>';
+			gen += '<label>返り値<select data-prop="return_format">' +
+				'<option value=""' + (!field.return_format ? ' selected' : '') + '>値の配列</option>' +
+				'<option value="label"' + (field.return_format === 'label' ? ' selected' : '') + '>ラベルの配列</option>' +
+				'<option value="both"' + (field.return_format === 'both' ? ' selected' : '') + '>値とラベル（配列）</option></select></label>';
+			gen += '<label>レイアウト<select data-prop="layout">' +
+				'<option value=""' + (!field.layout ? ' selected' : '') + '>横並び</option>' +
+				'<option value="vertical"' + (field.layout === 'vertical' ? ' selected' : '') + '>縦並び</option></select></label>';
+		}
+		if (field.type === 'radio') {
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="other_choice"' + (field.other_choice ? ' checked' : '') + '> 「その他」（自由入力）を許可</label>';
+			gen += '<label>返り値<select data-prop="return_format">' +
+				'<option value=""' + (!field.return_format ? ' selected' : '') + '>値</option>' +
+				'<option value="label"' + (field.return_format === 'label' ? ' selected' : '') + '>ラベル</option>' +
+				'<option value="both"' + (field.return_format === 'both' ? ' selected' : '') + '>値とラベル（配列）</option></select></label>';
+			gen += '<label>レイアウト<select data-prop="layout">' +
+				'<option value=""' + (!field.layout ? ' selected' : '') + '>横並び</option>' +
+				'<option value="vertical"' + (field.layout === 'vertical' ? ' selected' : '') + '>縦並び</option></select></label>';
+		}
+		if (field.type === 'color_picker') {
+			gen += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="enable_opacity"' + (field.enable_opacity ? ' checked' : '') + '> 透明度（アルファ）を許可</label>';
+			gen += '<label>返り値<select data-prop="return_format">' +
+				'<option value=""' + (!field.return_format ? ' selected' : '') + '>文字列（Hex / RGBA）</option>' +
+				'<option value="array"' + (field.return_format === 'array' ? ' selected' : '') + '>RGBA配列（透明度ON時）</option></select></label>';
+		}
+		if (field.type === 'link') {
+			gen += '<label>返り値<select data-prop="return_format">' +
+				'<option value=""' + (!field.return_format ? ' selected' : '') + '>配列（URL・テキスト・ターゲット）</option>' +
+				'<option value="url"' + (field.return_format === 'url' ? ' selected' : '') + '>URLのみ</option></select></label>';
+		}
+		val += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="required"' + (field.required ? ' checked' : '') + '> 必須</label>';
+		if (['text', 'textarea', 'email', 'url', 'password'].indexOf(field.type) !== -1) {
+			val += '<label>最大文字数<input type="number" min="0" data-prop="maxlength" value="' + esc(field.maxlength || '') + '" placeholder="空なら無制限"></label>';
+		}
 		if (['text', 'email', 'url', 'password'].indexOf(field.type) !== -1) {
-			html += '<label>前置テキスト<input type="text" data-prop="prepend" value="' + esc(field.prepend || '') + '" placeholder="例: ¥"></label>';
-			html += '<label>後置テキスト<input type="text" data-prop="append" value="' + esc(field.append || '') + '" placeholder="例: 円"></label>';
+			val += '<label>パターン（正規表現）<input type="text" data-prop="pattern" value="' + esc(field.pattern || '') + '" placeholder="例: [0-9]{4}"></label>';
+		}
+		if (['number', 'range'].indexOf(field.type) !== -1) {
+			val += '<label>最小値<input type="number" step="any" data-prop="min" value="' + esc(field.min || '') + '"></label>';
+			val += '<label>最大値<input type="number" step="any" data-prop="max" value="' + esc(field.max || '') + '"></label>';
+			val += '<label>ステップ<input type="number" step="any" data-prop="step" value="' + esc(field.step || '') + '"></label>';
+		}
+		if (['image', 'file', 'gallery'].indexOf(field.type) !== -1) {
+			val += '<label>対応ファイル形式（拡張子、カンマ区切り）<input type="text" data-prop="mime_types" value="' + esc(field.mime_types || '') + '" placeholder="例: jpg,png,pdf"></label>';
+			val += '<label>最小ファイルサイズ（MB）<input type="number" step="any" min="0" data-prop="min_size" value="' + esc(field.min_size || '') + '"></label>';
+			val += '<label>最大ファイルサイズ（MB）<input type="number" step="any" min="0" data-prop="max_size" value="' + esc(field.max_size || '') + '"></label>';
+			val += '<label>プレビューサイズ<input type="text" data-prop="preview_size" value="' + esc(field.preview_size || '') + '" placeholder="thumbnail"></label>';
+			val += '<label>ライブラリ<select data-prop="library">' +
+				'<option value=""' + (!field.library ? ' selected' : '') + '>すべて</option>' +
+				'<option value="uploaded_to"' + (field.library === 'uploaded_to' ? ' selected' : '') + '>この投稿にアップロード済みのみ</option></select></label>';
+		}
+		if (['image', 'gallery'].indexOf(field.type) !== -1) {
+			val += '<label>最小の幅（px）<input type="number" min="0" data-prop="min_width" value="' + esc(field.min_width || '') + '"></label>';
+			val += '<label>最大の幅（px）<input type="number" min="0" data-prop="max_width" value="' + esc(field.max_width || '') + '"></label>';
+			val += '<label>最小の高さ（px）<input type="number" min="0" data-prop="min_height" value="' + esc(field.min_height || '') + '"></label>';
+			val += '<label>最大の高さ（px）<input type="number" min="0" data-prop="max_height" value="' + esc(field.max_height || '') + '"></label>';
+		}
+		if (field.type === 'gallery') {
+			val += '<label>最小枚数<input type="number" min="0" data-prop="min_count" value="' + esc(field.min_count || '') + '"></label>';
+			val += '<label>最大枚数<input type="number" min="0" data-prop="max_count" value="' + esc(field.max_count || '') + '"></label>';
+		}
+		var w = field.wrapper || {};
+		if (field.type === 'group') {
+			pres += '<label>レイアウト<select data-prop="layout">' +
+				'<option value=""' + (!field.layout || field.layout === 'block' ? ' selected' : '') + '>ブロック</option>' +
+				'<option value="table"' + (field.layout === 'table' ? ' selected' : '') + '>テーブル</option>' +
+				'<option value="row"' + (field.layout === 'row' ? ' selected' : '') + '>行</option></select></label>';
+		}
+		if (['date_time_picker', 'time_picker'].indexOf(field.type) !== -1) {
+			pres += '<label>表示フォーマット<input type="text" data-prop="display_format" value="' + esc(field.display_format || '') + '" placeholder="例: Y/m/d H:i"></label>';
+			pres += '<label>返却フォーマット<input type="text" data-prop="value_format" value="' + esc(field.value_format || '') + '" placeholder="' + (field.type === 'date_time_picker' ? 'Y-m-d H:i:s' : 'H:i:s') + '"></label>';
+		}
+		if (['text', 'email', 'url', 'password'].indexOf(field.type) !== -1) {
+			pres += '<label>前置テキスト<input type="text" data-prop="prepend" value="' + esc(field.prepend || '') + '" placeholder="例: ¥"></label>';
+			pres += '<label>後置テキスト<input type="text" data-prop="append" value="' + esc(field.append || '') + '" placeholder="例: 円"></label>';
 		}
 		if (field.type === 'textarea') {
-			html += '<label>行数<input type="number" min="1" data-prop="rows" value="' + esc(field.rows || '') + '" placeholder="5"></label>';
-			html += '<label>改行の処理<select data-prop="new_lines">' +
+			pres += '<label>行数<input type="number" min="1" data-prop="rows" value="' + esc(field.rows || '') + '" placeholder="5"></label>';
+			pres += '<label>改行の処理<select data-prop="new_lines">' +
 				'<option value=""' + (!field.new_lines ? ' selected' : '') + '>そのまま</option>' +
 				'<option value="wpautop"' + (field.new_lines === 'wpautop' ? ' selected' : '') + '>自動で段落（p）に変換</option>' +
 				'<option value="br"' + (field.new_lines === 'br' ? ' selected' : '') + '>改行を &lt;br&gt; に変換</option>' +
 				'<option value="none"' + (field.new_lines === 'none' ? ' selected' : '') + '>変換しない</option></select></label>';
 		}
-		if (field.type === 'select') {
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="multiple"' + (field.multiple ? ' checked' : '') + '> 複数選択</label>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
-			html += '<label>返り値<select data-prop="return_format">' +
-				'<option value=""' + (!field.return_format ? ' selected' : '') + '>値</option>' +
-				'<option value="label"' + (field.return_format === 'label' ? ' selected' : '') + '>ラベル</option>' +
-				'<option value="both"' + (field.return_format === 'both' ? ' selected' : '') + '>値とラベル（配列）</option></select></label>';
-			html += '<label>UIスタイル<select data-prop="ui_style">' +
-				'<option value=""' + (!field.ui_style ? ' selected' : '') + '>通常</option>' +
-				'<option value="enhanced"' + (field.ui_style === 'enhanced' ? ' selected' : '') + '>装飾付き</option></select></label>';
-		}
-		if (field.type === 'checkbox') {
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="toggle_all"' + (field.toggle_all ? ' checked' : '') + '> 「すべて選択」トグルを表示</label>';
-			html += '<label>返り値<select data-prop="return_format">' +
-				'<option value=""' + (!field.return_format ? ' selected' : '') + '>値の配列</option>' +
-				'<option value="label"' + (field.return_format === 'label' ? ' selected' : '') + '>ラベルの配列</option>' +
-				'<option value="both"' + (field.return_format === 'both' ? ' selected' : '') + '>値とラベル（配列）</option></select></label>';
-			html += '<label>レイアウト<select data-prop="layout">' +
-				'<option value=""' + (!field.layout ? ' selected' : '') + '>横並び</option>' +
-				'<option value="vertical"' + (field.layout === 'vertical' ? ' selected' : '') + '>縦並び</option></select></label>';
-		}
-		if (field.type === 'radio') {
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="other_choice"' + (field.other_choice ? ' checked' : '') + '> 「その他」（自由入力）を許可</label>';
-			html += '<label>返り値<select data-prop="return_format">' +
-				'<option value=""' + (!field.return_format ? ' selected' : '') + '>値</option>' +
-				'<option value="label"' + (field.return_format === 'label' ? ' selected' : '') + '>ラベル</option>' +
-				'<option value="both"' + (field.return_format === 'both' ? ' selected' : '') + '>値とラベル（配列）</option></select></label>';
-			html += '<label>レイアウト<select data-prop="layout">' +
-				'<option value=""' + (!field.layout ? ' selected' : '') + '>横並び</option>' +
-				'<option value="vertical"' + (field.layout === 'vertical' ? ' selected' : '') + '>縦並び</option></select></label>';
-		}
-		if (['image', 'file', 'gallery'].indexOf(field.type) !== -1) {
-			html += '<label>対応ファイル形式（拡張子、カンマ区切り）<input type="text" data-prop="mime_types" value="' + esc(field.mime_types || '') + '" placeholder="例: jpg,png,pdf"></label>';
-			html += '<label>最小ファイルサイズ（MB）<input type="number" step="any" min="0" data-prop="min_size" value="' + esc(field.min_size || '') + '"></label>';
-			html += '<label>最大ファイルサイズ（MB）<input type="number" step="any" min="0" data-prop="max_size" value="' + esc(field.max_size || '') + '"></label>';
-			html += '<label>プレビューサイズ<input type="text" data-prop="preview_size" value="' + esc(field.preview_size || '') + '" placeholder="thumbnail"></label>';
-			html += '<label>ライブラリ<select data-prop="library">' +
-				'<option value=""' + (!field.library ? ' selected' : '') + '>すべて</option>' +
-				'<option value="uploaded_to"' + (field.library === 'uploaded_to' ? ' selected' : '') + '>この投稿にアップロード済みのみ</option></select></label>';
-		}
-		if (['image', 'gallery'].indexOf(field.type) !== -1) {
-			html += '<label>最小の幅（px）<input type="number" min="0" data-prop="min_width" value="' + esc(field.min_width || '') + '"></label>';
-			html += '<label>最大の幅（px）<input type="number" min="0" data-prop="max_width" value="' + esc(field.max_width || '') + '"></label>';
-			html += '<label>最小の高さ（px）<input type="number" min="0" data-prop="min_height" value="' + esc(field.min_height || '') + '"></label>';
-			html += '<label>最大の高さ（px）<input type="number" min="0" data-prop="max_height" value="' + esc(field.max_height || '') + '"></label>';
-		}
-		if (field.type === 'gallery') {
-			html += '<label>最小枚数<input type="number" min="0" data-prop="min_count" value="' + esc(field.min_count || '') + '"></label>';
-			html += '<label>最大枚数<input type="number" min="0" data-prop="max_count" value="' + esc(field.max_count || '') + '"></label>';
-		}
 		if (field.type === 'wysiwyg') {
-			html += '<label>ツールバー<select data-prop="toolbar">' +
+			pres += '<label>ツールバー<select data-prop="toolbar">' +
 				'<option value=""' + (!field.toolbar ? ' selected' : '') + '>フル</option>' +
 				'<option value="basic"' + (field.toolbar === 'basic' ? ' selected' : '') + '>ベーシック</option></select></label>';
-			html += '<label>タブ<select data-prop="editor_tabs">' +
+			pres += '<label>タブ<select data-prop="editor_tabs">' +
 				'<option value=""' + (!field.editor_tabs ? ' selected' : '') + '>両方</option>' +
 				'<option value="visual"' + (field.editor_tabs === 'visual' ? ' selected' : '') + '>ビジュアルのみ</option>' +
 				'<option value="text"' + (field.editor_tabs === 'text' ? ' selected' : '') + '>テキストのみ</option></select></label>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="media_upload"' + (field.media_upload === undefined || field.media_upload ? ' checked' : '') + '> メディアアップロードボタンを表示</label>';
+			pres += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="media_upload"' + (field.media_upload === undefined || field.media_upload ? ' checked' : '') + '> メディアアップロードボタンを表示</label>';
 		}
 		if (['date_picker', 'date_time_picker'].indexOf(field.type) !== -1) {
-			html += '<label>表示フォーマット<input type="text" data-prop="display_format" value="' + esc(field.display_format || '') + '" placeholder="例: Y/m/d"></label>';
-			html += '<label>返却フォーマット<input type="text" data-prop="value_format" value="' + esc(field.value_format || '') + '" placeholder="Y-m-d"></label>';
-			html += '<label>週の開始曜日<select data-prop="first_day">' +
+			pres += '<label>表示フォーマット<input type="text" data-prop="display_format" value="' + esc(field.display_format || '') + '" placeholder="例: Y/m/d"></label>';
+			pres += '<label>返却フォーマット<input type="text" data-prop="value_format" value="' + esc(field.value_format || '') + '" placeholder="Y-m-d"></label>';
+			pres += '<label>週の開始曜日<select data-prop="first_day">' +
 				'<option value=""' + (field.first_day === '' || field.first_day === undefined ? ' selected' : '') + '>サイト設定に従う</option>' +
 				'<option value="0"' + (String(field.first_day) === '0' ? ' selected' : '') + '>日曜日</option>' +
 				'<option value="1"' + (String(field.first_day) === '1' ? ' selected' : '') + '>月曜日</option>' +
 				'<option value="6"' + (String(field.first_day) === '6' ? ' selected' : '') + '>土曜日</option></select></label>';
 		}
 		if (field.type === 'time_picker') {
-			html += '<label>表示フォーマット<input type="text" data-prop="display_format" value="' + esc(field.display_format || '') + '" placeholder="例: H:i"></label>';
-			html += '<label>返却フォーマット<input type="text" data-prop="value_format" value="' + esc(field.value_format || '') + '" placeholder="H:i:s"></label>';
+			pres += '<label>表示フォーマット<input type="text" data-prop="display_format" value="' + esc(field.display_format || '') + '" placeholder="例: H:i"></label>';
+			pres += '<label>返却フォーマット<input type="text" data-prop="value_format" value="' + esc(field.value_format || '') + '" placeholder="H:i:s"></label>';
 		}
 		if (field.type === 'true_false') {
-			html += '<label>ONの文言<input type="text" data-prop="ui_on_text" value="' + esc(field.ui_on_text || '') + '" placeholder="有効"></label>';
-			html += '<label>OFFの文言<input type="text" data-prop="ui_off_text" value="' + esc(field.ui_off_text || '') + '" placeholder="無効"></label>';
-			html += '<label>UIスタイル<select data-prop="ui_style">' +
+			pres += '<label>ONの文言<input type="text" data-prop="ui_on_text" value="' + esc(field.ui_on_text || '') + '" placeholder="有効"></label>';
+			pres += '<label>OFFの文言<input type="text" data-prop="ui_off_text" value="' + esc(field.ui_off_text || '') + '" placeholder="無効"></label>';
+			pres += '<label>UIスタイル<select data-prop="ui_style">' +
 				'<option value=""' + (!field.ui_style ? ' selected' : '') + '>スイッチ風トグル</option>' +
 				'<option value="checkbox"' + (field.ui_style === 'checkbox' ? ' selected' : '') + '>チェックボックス</option></select></label>';
-			html += '<label>メッセージ（チェックボックス横）<input type="text" data-prop="message" value="' + esc(field.message || '') + '"></label>';
-		}
-		if (field.type === 'color_picker') {
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="enable_opacity"' + (field.enable_opacity ? ' checked' : '') + '> 透明度（アルファ）を許可</label>';
-			html += '<label>返り値<select data-prop="return_format">' +
-				'<option value=""' + (!field.return_format ? ' selected' : '') + '>文字列（Hex / RGBA）</option>' +
-				'<option value="array"' + (field.return_format === 'array' ? ' selected' : '') + '>RGBA配列（透明度ON時）</option></select></label>';
-		}
-		if (field.type === 'link') {
-			html += '<label>返り値<select data-prop="return_format">' +
-				'<option value=""' + (!field.return_format ? ' selected' : '') + '>配列（URL・テキスト・ターゲット）</option>' +
-				'<option value="url"' + (field.return_format === 'url' ? ' selected' : '') + '>URLのみ</option></select></label>';
+			pres += '<label>メッセージ（チェックボックス横）<input type="text" data-prop="message" value="' + esc(field.message || '') + '"></label>';
 		}
 		if (field.type === 'tab') {
-			html += '<label>配置<select data-prop="layout">' +
+			pres += '<label>配置<select data-prop="layout">' +
 				'<option value=""' + (!field.layout || field.layout === 'top' ? ' selected' : '') + '>上</option>' +
 				'<option value="left"' + (field.layout === 'left' ? ' selected' : '') + '>左</option></select></label>';
-			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="endpoint"' + (field.endpoint ? ' checked' : '') + '> 終端マーカー（ここでタブを閉じる）</label>';
+			pres += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="endpoint"' + (field.endpoint ? ' checked' : '') + '> 終端マーカー（ここでタブを閉じる）</label>';
 		}
-
-		var w = field.wrapper || {};
-		html += '<div class="wbcf-builder-grid wbcf-builder-extra">';
-		html += '<label>ラッパー幅（%）<input type="number" min="0" max="100" data-wprop="width" value="' + esc(w.width || '') + '" placeholder="空なら100%"></label>';
-		html += '<label>ラッパー CSS class<input type="text" data-wprop="class" value="' + esc(w.class || '') + '"></label>';
-		html += '<label>ラッパー ID<input type="text" data-wprop="id" value="' + esc(w.id || '') + '"></label>';
-		html += '</div>';
-		html += condHtml(field, path);
-
+		pres += '<label>ラッパー幅（%）<input type="number" min="0" max="100" data-wprop="width" value="' + esc(w.width || '') + '" placeholder="空なら100%"></label>';
+		pres += '<label>ラッパー CSS class<input type="text" data-wprop="class" value="' + esc(w.class || '') + '"></label>';
+		pres += '<label>ラッパー ID<input type="text" data-wprop="id" value="' + esc(w.id || '') + '"></label>';
+		html += '<div class="wbcf-builder-field__body" hidden>';
+		html += '<div class="wbcf-ftabs" role="tablist">' +
+			'<button type="button" class="wbcf-ftab is-active" data-ftab="general">一般</button>' +
+			'<button type="button" class="wbcf-ftab" data-ftab="validation">バリデーション</button>' +
+			'<button type="button" class="wbcf-ftab" data-ftab="presentation">表示</button>' +
+			'<button type="button" class="wbcf-ftab" data-ftab="conditional">条件付きロジック</button></div>';
+		html += '<div class="wbcf-ftab-panel" data-ftab-panel="general"><div class="wbcf-builder-grid">' + gen + '</div></div>';
+		html += '<div class="wbcf-ftab-panel" data-ftab-panel="validation" hidden><div class="wbcf-builder-grid">' + val + '</div></div>';
+		html += '<div class="wbcf-ftab-panel" data-ftab-panel="presentation" hidden><div class="wbcf-builder-grid">' + pres + '</div></div>';
+		html += '<div class="wbcf-ftab-panel" data-ftab-panel="conditional" hidden>' + condHtml(field, path) + '</div>';
 		if (['repeater', 'group'].indexOf(field.type) !== -1) {
 			html += '<div class="wbcf-builder-sub">';
 			html += '<p class="wbcf-builder-sub__title">サブフィールド</p>';
@@ -1047,6 +1058,89 @@
 		if (el) { el.hidden = false; }
 	}
 
+	// Settings tabs inside an open field (0.0.14).
+	builderEl.addEventListener('click', function (e) {
+		var tab = e.target.closest('[data-ftab]');
+		if (!tab) { return; }
+		var wrap = tab.closest('.wbcf-builder-field');
+		if (!wrap) { return; }
+		var name = tab.getAttribute('data-ftab');
+		wrap.querySelectorAll(':scope > .wbcf-builder-field__body > .wbcf-ftabs > .wbcf-ftab').forEach(function (t) {
+			t.classList.toggle('is-active', t === tab);
+		});
+		wrap.querySelectorAll(':scope > .wbcf-builder-field__body > .wbcf-ftab-panel').forEach(function (panel) {
+			panel.hidden = panel.getAttribute('data-ftab-panel') !== name;
+		});
+	});
+
+	// Accordion: clicking the header (outside its buttons) opens /
+	// closes the field body (0.0.14).
+	builderEl.addEventListener('click', function (e) {
+		if (e.target.closest('[data-act], [data-ftab], [data-drag-handle], button, input, select, textarea, a')) { return; }
+		var head = e.target.closest('.wbcf-builder-field__head');
+		if (!head) { return; }
+		var body = head.parentElement.querySelector(':scope > .wbcf-builder-field__body');
+		if (body) { body.hidden = !body.hidden; }
+	});
+
+	// Drag & drop reordering (0.0.14). Only sibling rows (same
+	// parent list) can be swapped; the ↑↓ buttons keep working.
+	var dragPath = null;
+	builderEl.addEventListener('mousedown', function (e) {
+		var handle = e.target.closest('[data-drag-handle]');
+		if (!handle) { return; }
+		var row = handle.closest('.wbcf-builder-field');
+		if (row) { row.setAttribute('draggable', 'true'); }
+	});
+	builderEl.addEventListener('dragstart', function (e) {
+		var row = e.target.closest('.wbcf-builder-field');
+		if (!row) { return; }
+		dragPath = parsePath(row);
+		if (e.dataTransfer) {
+			e.dataTransfer.effectAllowed = 'move';
+			try { e.dataTransfer.setData('text/plain', row.getAttribute('data-path')); } catch (err) { /* older browsers */ }
+		}
+		row.classList.add('is-dragging');
+	});
+	builderEl.addEventListener('dragover', function (e) {
+		if (!dragPath) { return; }
+		var row = e.target.closest('.wbcf-builder-field');
+		if (!row) { return; }
+		var target = parsePath(row);
+		if (target.length !== dragPath.length || target.slice(0, -1).join('.') !== dragPath.slice(0, -1).join('.')) { return; }
+		e.preventDefault();
+		if (e.dataTransfer) { e.dataTransfer.dropEffect = 'move'; }
+		builderEl.querySelectorAll('.wbcf-builder-field.is-drop-target').forEach(function (r) { r.classList.remove('is-drop-target'); });
+		if (target[target.length - 1] !== dragPath[dragPath.length - 1]) { row.classList.add('is-drop-target'); }
+	});
+	builderEl.addEventListener('drop', function (e) {
+		if (!dragPath) { return; }
+		var row = e.target.closest('.wbcf-builder-field');
+		if (!row) { return; }
+		var target = parsePath(row);
+		if (target.length !== dragPath.length || target.slice(0, -1).join('.') !== dragPath.slice(0, -1).join('.')) { return; }
+		e.preventDefault();
+		var list = getByPath(dragPath.slice(0, -1));
+		var from = dragPath[dragPath.length - 1];
+		var to = target[target.length - 1];
+		var newPath = dragPath.slice(0, -1).concat([to]);
+		if (from !== to) {
+			var moved = list.splice(from, 1)[0];
+			list.splice(to, 0, moved);
+		}
+		dragPath = null;
+		renderBuilder();
+		openFieldChain(newPath);
+	});
+	builderEl.addEventListener('dragend', function () {
+		dragPath = null;
+		builderEl.querySelectorAll('.wbcf-builder-field[draggable]').forEach(function (r) {
+			r.removeAttribute('draggable');
+			r.classList.remove('is-dragging');
+			r.classList.remove('is-drop-target');
+		});
+	});
+
 	builderEl.addEventListener('click', function (e) {
 		var condBtn = e.target.closest('[data-cond-act]');
 		if (condBtn) {
@@ -1139,26 +1233,43 @@
 	/* Location rules */
 	var locationEl = document.getElementById('wbcf-location');
 	var paramLabels = {
-		post_type: '投稿タイプ', page: '固定ページ', page_template: 'ページテンプレート',
-		user_role: 'ユーザーロール', options_page: '設定ページ',
-		post: '個別投稿', post_status: '投稿ステータス', post_format: '投稿フォーマット',
-		post_taxonomy: '投稿タクソノミー', page_type: 'ページタイプ', page_parent: '親ページ',
+		post_type: '投稿タイプ', post_template: '投稿テンプレート', post_status: '投稿ステータス',
+		post_format: '投稿フォーマット', post_category: '投稿カテゴリー', post_taxonomy: '投稿タクソノミー',
+		post: '個別投稿',
+		page: '固定ページ', page_template: 'ページテンプレート', page_type: 'ページタイプ', page_parent: '親ページ',
+		current_user: '現在のユーザー', current_user_role: '現在のユーザーのロール',
+		user_form: 'ユーザーフォーム', user_role: 'ユーザーロール',
 		taxonomy: 'タクソノミー', attachment: 'メディア', comment: 'コメント',
-		widget: 'ウィジェット', nav_menu: 'メニュー'
+		widget: 'ウィジェット', nav_menu: 'メニュー', nav_menu_item: 'メニュー項目',
+		block: 'ブロック', options_page: '設定ページ'
 	};
 	function locationLists() {
 		return {
-			post_type: data.postTypes, page: data.pages, page_template: data.templates,
-			user_role: data.roles, options_page: data.optionsPages,
-			post: data.posts, post_status: data.postStatuses, post_format: data.postFormats,
-			post_taxonomy: data.postTaxonomies, page_type: data.pageTypes, page_parent: data.pages,
-			taxonomy: data.taxonomies, attachment: data.attachments, comment: data.postTypes,
-			widget: data.widgets, nav_menu: data.navMenus
+			post_type: data.postTypes, post_template: data.templates, post_status: data.postStatuses,
+			post_format: data.postFormats, post_category: data.postCategories, post_taxonomy: data.postTaxonomies,
+			post: data.posts,
+			page: data.pages, page_template: data.templates, page_type: data.pageTypes, page_parent: data.pages,
+			current_user: data.currentUserStates, current_user_role: data.roleOptions,
+			user_form: data.userForms, user_role: data.roleOptions,
+			taxonomy: data.locTaxonomies || data.taxonomies, attachment: data.locAttachments || data.attachments,
+			comment: data.postTypes,
+			widget: data.locWidgets || data.widgets, nav_menu: data.locNavMenus || data.navMenus,
+			nav_menu_item: data.locNavMenus || data.navMenus,
+			block: data.blocks, options_page: data.optionsPages
 		};
 	}
 	function valueOptions(param, selected) {
 		var list = locationLists()[param] || [];
 		return listOptions(list, selected);
+	}
+	// Value control: a select when choices exist, a free-text input
+	// otherwise (e.g. block names on a site with no registered list).
+	function valueControl(param, selected) {
+		var list = locationLists()[param];
+		if (list && list.length) {
+			return '<select data-loc="value">' + valueOptions(param, selected) + '</select>';
+		}
+		return '<input type="text" data-loc="value" value="' + esc(selected || '') + '" placeholder="値を入力">';
 	}
 	function renderLocation() {
 		locationEl.innerHTML = state.location.map(function (group, gi) {
@@ -1172,7 +1283,7 @@
 				html += '<select data-loc="operator">' +
 					'<option value="=="' + (rule.operator === '==' ? ' selected' : '') + '>等しい</option>' +
 					'<option value="!="' + (rule.operator === '!=' ? ' selected' : '') + '>等しくない</option></select>';
-				html += '<select data-loc="value">' + valueOptions(rule.param, rule.value) + '</select>';
+				html += valueControl(rule.param, rule.value);
 				html += '<button type="button" class="wb-ui-btn wb-ui-btn--ghost wb-ui-btn--danger wb-ui-btn--sm" data-loc-act="delete-rule">削除</button>';
 				html += '</div>';
 			});

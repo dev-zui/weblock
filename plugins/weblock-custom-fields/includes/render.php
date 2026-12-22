@@ -1337,7 +1337,7 @@ function weblock_cf_user_profile_fields( $user ) {
 	if ( ! $user ) {
 		return;
 	}
-	$groups = weblock_cf_groups_for_context( array( 'user' => $user ) );
+	$groups = weblock_cf_groups_for_context( array( 'user' => $user, 'user_form' => 'edit' ) );
 	if ( ! $groups ) {
 		return;
 	}
@@ -1363,7 +1363,7 @@ function weblock_cf_save_user_profile_fields( $user_id ) {
 	$user = get_userdata( $user_id );
 	$own  = array();
 	foreach ( $groups as $group ) {
-		if ( weblock_cf_location_matches( $group, array( 'user' => $user ) ) ) {
+		if ( weblock_cf_location_matches( $group, array( 'user' => $user, 'user_form' => 'edit' ) ) ) {
 			$own[] = $group;
 		}
 	}
@@ -1371,6 +1371,57 @@ function weblock_cf_save_user_profile_fields( $user_id ) {
 }
 add_action( 'personal_options_update', 'weblock_cf_save_user_profile_fields' );
 add_action( 'edit_user_profile_update', 'weblock_cf_save_user_profile_fields' );
+
+/**
+ * Fields on the "add user" form (admin) — user_form = add.
+ */
+function weblock_cf_user_new_fields() {
+	$groups = weblock_cf_groups_for_context( array( 'user_form' => 'add' ) );
+	if ( ! $groups ) {
+		return;
+	}
+	echo '<h2>' . esc_html__( 'カスタムフィールド', 'weblock-custom-fields' ) . '</h2>';
+	echo '<table class="form-table"><tr><td>';
+	weblock_cf_render_screen_groups( $groups, 'user_0' );
+	echo '</td></tr></table>';
+}
+add_action( 'user_new_form', 'weblock_cf_user_new_fields' );
+
+/**
+ * Fields on the frontend registration form — user_form = register.
+ */
+function weblock_cf_register_form_fields() {
+	$groups = weblock_cf_groups_for_context( array( 'user_form' => 'register' ) );
+	if ( ! $groups ) {
+		return;
+	}
+	weblock_cf_render_screen_groups( $groups, 'user_0' );
+}
+add_action( 'register_form', 'weblock_cf_register_form_fields' );
+
+/**
+ * Save fields submitted from the add / register user forms.
+ * Both forms end in the user_register action; the saved groups
+ * are matched against both form contexts with the new user.
+ *
+ * @param int $user_id New user ID.
+ */
+function weblock_cf_save_user_register_fields( $user_id ) {
+	$groups = weblock_cf_verified_submitted_groups();
+	if ( ! $groups ) {
+		return;
+	}
+	$user = get_userdata( $user_id );
+	$own  = array();
+	foreach ( $groups as $group ) {
+		if ( weblock_cf_location_matches( $group, array( 'user' => $user, 'user_form' => 'add' ) )
+			|| weblock_cf_location_matches( $group, array( 'user' => $user, 'user_form' => 'register' ) ) ) {
+			$own[] = $group;
+		}
+	}
+	weblock_cf_save_groups_to_target( $own, weblock_cf_submitted_by_group( $own ), 'user_' . $user_id );
+}
+add_action( 'user_register', 'weblock_cf_save_user_register_fields' );
 
 /* --- Attachments (media edit screen / modal) --- */
 
@@ -1568,8 +1619,9 @@ add_filter( 'widget_update_callback', 'weblock_cf_widget_update', 10, 4 );
 function weblock_cf_nav_menu_item_fields( $item_id, $item ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- hook signature.
 	global $nav_menu_selected_id;
 	$menu   = $nav_menu_selected_id ? get_term( $nav_menu_selected_id, 'nav_menu' ) : null;
+	$menu   = $menu && ! is_wp_error( $menu ) ? $menu : $nav_menu_selected_id;
 	$post   = get_post( $item_id );
-	$groups = weblock_cf_groups_for_context( array( 'post' => $post, 'nav_menu' => $menu && ! is_wp_error( $menu ) ? $menu : $nav_menu_selected_id ) );
+	$groups = weblock_cf_groups_for_context( array( 'post' => $post, 'nav_menu' => $menu, 'nav_menu_item' => $menu ) );
 	if ( ! $groups ) {
 		return;
 	}

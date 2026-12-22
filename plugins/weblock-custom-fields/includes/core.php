@@ -369,7 +369,52 @@ function weblock_cf_sanitize_fields( $fields ) {
  * @return array
  */
 function weblock_cf_location_params() {
-	return array( 'post_type', 'page', 'page_template', 'user_role', 'options_page', 'post', 'post_status', 'post_format', 'post_taxonomy', 'page_type', 'page_parent', 'taxonomy', 'attachment', 'comment', 'widget', 'nav_menu' );
+	// All 23 location params ACF offers (free + Pro), so an imported
+	// ACF group never loses a rule just because the param is unknown
+	// here. Added in 0.0.14: post_template, post_category,
+	// current_user, current_user_role, user_form, nav_menu_item,
+	// block.
+	return array(
+		'post_type', 'post_template', 'post_status', 'post_format', 'post_category', 'post_taxonomy', 'post',
+		'page', 'page_template', 'page_type', 'page_parent',
+		'current_user', 'current_user_role', 'user_form', 'user_role',
+		'taxonomy', 'attachment', 'comment',
+		'widget', 'nav_menu', 'nav_menu_item',
+		'block', 'options_page',
+	);
+}
+
+/**
+ * Location param labels (builder UI, list summary, import reports).
+ *
+ * @return array param => label.
+ */
+function weblock_cf_location_param_labels() {
+	return array(
+		'post_type'         => __( '投稿タイプ', 'weblock-custom-fields' ),
+		'post_template'     => __( '投稿テンプレート', 'weblock-custom-fields' ),
+		'post_status'       => __( '投稿ステータス', 'weblock-custom-fields' ),
+		'post_format'       => __( '投稿フォーマット', 'weblock-custom-fields' ),
+		'post_category'     => __( '投稿カテゴリー', 'weblock-custom-fields' ),
+		'post_taxonomy'     => __( '投稿タクソノミー', 'weblock-custom-fields' ),
+		'post'              => __( '個別投稿', 'weblock-custom-fields' ),
+		'page'              => __( '固定ページ', 'weblock-custom-fields' ),
+		'page_template'     => __( 'ページテンプレート', 'weblock-custom-fields' ),
+		'page_type'         => __( 'ページタイプ', 'weblock-custom-fields' ),
+		'page_parent'       => __( '親ページ', 'weblock-custom-fields' ),
+		'current_user'      => __( '現在のユーザー', 'weblock-custom-fields' ),
+		'current_user_role' => __( '現在のユーザーのロール', 'weblock-custom-fields' ),
+		'user_form'         => __( 'ユーザーフォーム', 'weblock-custom-fields' ),
+		'user_role'         => __( 'ユーザーロール', 'weblock-custom-fields' ),
+		'taxonomy'          => __( 'タクソノミー', 'weblock-custom-fields' ),
+		'attachment'        => __( 'メディア', 'weblock-custom-fields' ),
+		'comment'           => __( 'コメント', 'weblock-custom-fields' ),
+		'widget'            => __( 'ウィジェット', 'weblock-custom-fields' ),
+		'nav_menu'          => __( 'メニュー', 'weblock-custom-fields' ),
+		'nav_menu_item'     => __( 'メニュー項目', 'weblock-custom-fields' ),
+		'block'             => __( 'ブロック', 'weblock-custom-fields' ),
+		'options_page'      => __( '設定ページ', 'weblock-custom-fields' ),
+	);
 }
 
 function weblock_cf_sanitize_location( $location ) {
@@ -720,6 +765,10 @@ function weblock_cf_rule_matches( $rule, $context ) {
 			}
 			break;
 		case 'page_template':
+		case 'post_template':
+			// ACF has both params (page_template for pages,
+			// post_template for any post type); the template slug
+			// lookup is identical for both.
 			$actual = $post ? (string) get_page_template_slug( $post ) : null;
 			if ( '' === $actual ) {
 				$actual = 'default';
@@ -728,10 +777,41 @@ function weblock_cf_rule_matches( $rule, $context ) {
 		case 'user_role':
 			$user = ! empty( $context['user'] ) && is_object( $context['user'] ) ? $context['user'] : wp_get_current_user();
 			if ( $user && $user->ID ) {
-				$match = in_array( $value, (array) $user->roles, true );
+				$match = 'all' === $value || in_array( $value, (array) $user->roles, true );
 				return '!=' === $operator ? ! $match : $match;
 			}
 			return false;
+		case 'current_user_role':
+			// Always the logged-in user (unlike user_role, which
+			// targets the user being edited when a context user
+			// is given).
+			$current = ! empty( $context['current_user'] ) && is_object( $context['current_user'] ) ? $context['current_user'] : wp_get_current_user();
+			if ( $current && $current->ID ) {
+				$match = 'all' === $value || in_array( $value, (array) $current->roles, true );
+				return '!=' === $operator ? ! $match : $match;
+			}
+			return false;
+		case 'current_user':
+			// ACF values: logged_in / viewing_front / viewing_back.
+			$state = isset( $context['current_user_state'] ) ? (string) $context['current_user_state'] : '';
+			if ( '' === $state ) {
+				if ( 'logged_in' === $value ) {
+					$cu     = wp_get_current_user();
+					$state  = $cu && $cu->ID ? 'logged_in' : '';
+				} else {
+					$state = function_exists( 'is_admin' ) && is_admin() ? 'viewing_back' : 'viewing_front';
+				}
+			}
+			$actual = $state;
+			break;
+		case 'user_form':
+			// ACF values: all / add / edit / register.
+			$form = isset( $context['user_form'] ) ? (string) $context['user_form'] : '';
+			if ( '' === $form ) {
+				return false;
+			}
+			$match = 'all' === $value || $value === $form;
+			return '!=' === $operator ? ! $match : $match;
 		case 'options_page':
 			$actual = isset( $context['options_page'] ) ? (string) $context['options_page'] : null;
 			break;
@@ -753,20 +833,48 @@ function weblock_cf_rule_matches( $rule, $context ) {
 			}
 			break;
 		case 'post_taxonomy':
-			// Value form: "taxonomy:term_slug" (a bare slug searches
-			// every taxonomy attached to the post).
+		case 'post_category':
+			// Value forms seen in the wild:
+			// - post_taxonomy: "taxonomy:term_slug" (older exports
+			//   and hand-written rules) and "taxonomy:term_id"
+			//   (current ACF, whose value list is built from term
+			//   IDs and whose own matcher accepts both). Accept
+			//   both: the post's terms are collected as slugs AND
+			//   IDs and the part after ":" is compared against
+			//   the union.
+			// - post_category: a bare term ID (or slug) of the
+			//   "category" taxonomy.
+			// A bare value searches every taxonomy attached to
+			// the post (post_taxonomy) or just "category"
+			// (post_category).
 			if ( $post ) {
 				$multi = array();
-				if ( false !== strpos( $value, ':' ) ) {
-					list( $tax_name, $term_slug ) = explode( ':', $value, 2 );
-					$terms = function_exists( 'wp_get_post_terms' ) ? wp_get_post_terms( $post->ID, $tax_name, array( 'fields' => 'slugs' ) ) : array();
-					$multi = is_array( $terms ) && ! is_wp_error( $terms ) ? array_map( 'strval', $terms ) : array();
-					$value = $term_slug;
+				if ( 'post_category' === $param ) {
+					$taxonomies = array( 'category' );
+					if ( false !== strpos( $value, ':' ) ) {
+						list( , $value ) = explode( ':', $value, 2 );
+					}
+				} elseif ( false !== strpos( $value, ':' ) ) {
+					list( $tax_name, $value ) = explode( ':', $value, 2 );
+					$taxonomies = array( $tax_name );
 				} else {
-					foreach ( (array) get_object_taxonomies( $post->post_type ) as $tax_name ) {
-						$terms = function_exists( 'wp_get_post_terms' ) ? wp_get_post_terms( $post->ID, $tax_name, array( 'fields' => 'slugs' ) ) : array();
-						if ( is_array( $terms ) && ! is_wp_error( $terms ) ) {
-							$multi = array_merge( $multi, array_map( 'strval', $terms ) );
+					$taxonomies = (array) get_object_taxonomies( $post->post_type );
+				}
+				foreach ( $taxonomies as $tax_name ) {
+					$terms = function_exists( 'wp_get_post_terms' ) ? wp_get_post_terms( $post->ID, $tax_name, array( 'fields' => 'all' ) ) : array();
+					if ( ! is_array( $terms ) || is_wp_error( $terms ) ) {
+						continue;
+					}
+					foreach ( $terms as $term ) {
+						if ( is_object( $term ) ) {
+							if ( isset( $term->slug ) ) {
+								$multi[] = (string) $term->slug;
+							}
+							if ( isset( $term->term_id ) ) {
+								$multi[] = (string) $term->term_id;
+							}
+						} elseif ( is_scalar( $term ) ) {
+							$multi[] = (string) $term;
 						}
 					}
 				}
@@ -813,10 +921,14 @@ function weblock_cf_rule_matches( $rule, $context ) {
 			} elseif ( ! empty( $context['taxonomy'] ) ) {
 				$actual = (string) $context['taxonomy'];
 			}
+			if ( 'all' === $value && null !== $actual ) {
+				return '!=' === $operator ? false : true;
+			}
 			break;
 		case 'attachment':
-			// Value is a media group: image / video / audio /
-			// application / text. Matches the attachment's mime type.
+			// ACF values: "all", a mime group ("image") or a full
+			// mime type ("image/jpeg", also "image/*"). All three
+			// forms are accepted.
 			$attachment = null;
 			if ( ! empty( $context['attachment'] ) && is_object( $context['attachment'] ) ) {
 				$attachment = $context['attachment'];
@@ -824,19 +936,30 @@ function weblock_cf_rule_matches( $rule, $context ) {
 				$attachment = $post;
 			}
 			if ( $attachment ) {
-				$mime   = function_exists( 'get_post_mime_type' ) ? (string) get_post_mime_type( $attachment ) : (string) ( isset( $attachment->post_mime_type ) ? $attachment->post_mime_type : '' );
-				$actual = false !== strpos( $mime, '/' ) ? substr( $mime, 0, strpos( $mime, '/' ) ) : $mime;
+				$mime = function_exists( 'get_post_mime_type' ) ? (string) get_post_mime_type( $attachment ) : (string) ( isset( $attachment->post_mime_type ) ? $attachment->post_mime_type : '' );
+				if ( '' !== $mime ) {
+					$group  = false !== strpos( $mime, '/' ) ? substr( $mime, 0, strpos( $mime, '/' ) ) : $mime;
+					$match  = 'all' === $value || $value === $mime || $value === $group || ( '/*' === substr( $value, -2 ) && substr( $value, 0, -2 ) === $group );
+					return '!=' === $operator ? ! $match : $match;
+				}
 			}
 			break;
 		case 'comment':
-			// Value is the post type the comment belongs to.
+			// Value is the post type the comment belongs to
+			// ("all" matches any comment).
 			if ( ! empty( $context['comment'] ) && is_object( $context['comment'] ) && isset( $context['comment']->comment_post_ID ) ) {
 				$comment_post = get_post( (int) $context['comment']->comment_post_ID );
 				$actual       = $comment_post ? (string) $comment_post->post_type : null;
+				if ( 'all' === $value && null !== $actual ) {
+					return '!=' === $operator ? false : true;
+				}
 			}
 			break;
 		case 'widget':
 			$actual = isset( $context['widget'] ) ? (string) $context['widget'] : null;
+			if ( 'all' === $value && null !== $actual && '' !== $actual ) {
+				return '!=' === $operator ? false : true;
+			}
 			break;
 		case 'nav_menu':
 			if ( isset( $context['nav_menu'] ) ) {
@@ -845,6 +968,38 @@ function weblock_cf_rule_matches( $rule, $context ) {
 				if ( is_numeric( $value ) && is_object( $menu ) && isset( $menu->term_id ) ) {
 					$actual = (string) $menu->term_id;
 				}
+				if ( 'all' === $value && '' !== $actual ) {
+					return '!=' === $operator ? false : true;
+				}
+			}
+			break;
+		case 'nav_menu_item':
+			// Value is the slug (or ID) of the menu the edited
+			// item belongs to, or "all". The render layer passes
+			// the menu in the context.
+			if ( isset( $context['nav_menu_item'] ) ) {
+				$menu_item_menu = $context['nav_menu_item'];
+				$actual         = is_object( $menu_item_menu ) ? (string) $menu_item_menu->slug : (string) $menu_item_menu;
+				if ( is_numeric( $value ) && is_object( $menu_item_menu ) && isset( $menu_item_menu->term_id ) ) {
+					$actual = (string) $menu_item_menu->term_id;
+				}
+			} elseif ( isset( $context['nav_menu'] ) ) {
+				$menu   = $context['nav_menu'];
+				$actual = is_object( $menu ) ? (string) $menu->slug : (string) $menu;
+				if ( is_numeric( $value ) && is_object( $menu ) && isset( $menu->term_id ) ) {
+					$actual = (string) $menu->term_id;
+				}
+			}
+			if ( 'all' === $value && null !== $actual && '' !== $actual ) {
+				return '!=' === $operator ? false : true;
+			}
+			break;
+		case 'block':
+			// Value is a block name (e.g. "acf/testimonial") or
+			// "all". Evaluated when a block context is given.
+			$actual = isset( $context['block'] ) ? (string) $context['block'] : null;
+			if ( 'all' === $value && null !== $actual && '' !== $actual ) {
+				return '!=' === $operator ? false : true;
 			}
 			break;
 	}
