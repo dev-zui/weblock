@@ -131,3 +131,14 @@
     });
   });
 })();
+
+/* レンジコントロール: スライダーと数値入力を相互に同期する */
+( function ( $ ) {
+	$( document ).on( 'input change', '.ksg-range-wrap input[type="range"]', function () {
+		$( this ).closest( '.ksg-range-wrap' ).find( '.ksg-range-num' ).val( $( this ).val() );
+	} );
+	$( document ).on( 'input change', '.ksg-range-num', function () {
+		var $range = $( this ).closest( '.ksg-range-wrap' ).find( 'input[type="range"]' );
+		$range.val( $( this ).val() ).trigger( 'input' ).trigger( 'change' );
+	} );
+} )( jQuery );
