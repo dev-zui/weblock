@@ -10,10 +10,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Register admin menus (incl. dynamic settings pages).
  *
- * Submenu order is: field groups, post types, taxonomies, settings
- * pages, import. The post type / taxonomy menus are registered by
- * weblock_cf_types_admin_menu() at the default priority; the settings
- * page and import menus below use later priorities to keep that order.
+ * Top-level submenu order is: field groups, post types, taxonomies,
+ * その他. Settings pages, import and the plugin settings are grouped
+ * under その他 (the settings page list is its landing page; the pages
+ * themselves are hidden menu entries reached from the header dropdown).
+ * The post type / taxonomy menus are registered by
+ * weblock_cf_types_admin_menu() at the default priority; the menus
+ * below use later priorities to keep that order.
  */
 function weblock_cf_admin_menu() {
 	add_menu_page(
@@ -41,17 +44,19 @@ function weblock_cf_admin_menu() {
 		'weblock-cf-edit',
 		'weblock_cf_edit_page'
 	);
-	foreach ( weblock_cf_options_pages() as $page ) {
-		$capability = ! empty( $page['capability'] ) ? $page['capability'] : 'manage_options';
-		add_menu_page(
-			$page['title'],
-			! empty( $page['menu_title'] ) ? $page['menu_title'] : $page['title'],
-			$capability,
-			'wbcf-' . $page['slug'],
-			'weblock_cf_options_page_render',
-			'dashicons-admin-settings',
-			82
-		);
+	if ( weblock_cf_setting( 'settings_pages_ui' ) ) {
+		foreach ( weblock_cf_options_pages() as $page ) {
+			$capability = ! empty( $page['capability'] ) ? $page['capability'] : 'manage_options';
+			add_menu_page(
+				$page['title'],
+				! empty( $page['menu_title'] ) ? $page['menu_title'] : $page['title'],
+				$capability,
+				'wbcf-' . $page['slug'],
+				'weblock_cf_options_page_render',
+				'dashicons-admin-settings',
+				82
+			);
+		}
 	}
 }
 add_action( 'admin_menu', 'weblock_cf_admin_menu' );
@@ -61,10 +66,27 @@ add_action( 'admin_menu', 'weblock_cf_admin_menu' );
  * taxonomies, before import, to keep the submenu order).
  */
 function weblock_cf_settings_pages_admin_menu() {
+	if ( ! weblock_cf_setting( 'settings_pages_ui' ) ) {
+		// Keep the "その他" sidebar entry even without settings pages:
+		// it lands on the import page (registered here, not by the
+		// import menu function, to avoid a duplicate slug).
+		add_submenu_page(
+			'weblock-cf',
+			__( 'インポート / 移行', 'weblock-custom-fields' ),
+			__( 'その他', 'weblock-custom-fields' ),
+			'manage_options',
+			'weblock-cf-import',
+			'weblock_cf_import_page'
+		);
+		return;
+	}
+	// The settings page list is the landing page of the "その他"
+	// sidebar entry (ACF's "詳細" pattern); 設定ページ / インポート・
+	// 移行 / 設定 are grouped under it via the header dropdown.
 	add_submenu_page(
 		'weblock-cf',
 		__( '設定ページ', 'weblock-custom-fields' ),
-		__( '設定ページ', 'weblock-custom-fields' ),
+		__( 'その他', 'weblock-custom-fields' ),
 		'manage_options',
 		'weblock-cf-settings-pages',
 		'weblock_cf_settings_pages_page'
@@ -85,11 +107,18 @@ function weblock_cf_settings_pages_admin_menu() {
 add_action( 'admin_menu', 'weblock_cf_settings_pages_admin_menu', 11 );
 
 /**
- * Register the import menu (last in the submenu order).
+ * Register the import menu as a hidden page (grouped under the
+ * "その他" sidebar entry; reached from the header dropdown).
+ * When the settings pages UI is off, weblock_cf_settings_pages_admin_menu()
+ * registers the import page as the "その他" landing page instead, so
+ * this function skips it to avoid a duplicate slug.
  */
 function weblock_cf_import_admin_menu() {
+	if ( ! weblock_cf_setting( 'settings_pages_ui' ) ) {
+		return;
+	}
 	add_submenu_page(
-		'weblock-cf',
+		'',
 		__( 'インポート / 移行', 'weblock-custom-fields' ),
 		__( 'インポート / 移行', 'weblock-custom-fields' ),
 		'manage_options',
@@ -122,19 +151,28 @@ function weblock_cf_notice() {
 /**
  * Shared admin header: brand bar with navigation + page title.
  *
- * @param string $active      Active nav key: groups|post-types|taxonomies|settings-pages|import|''.
+ * @param string $active      Active nav key: groups|post-types|taxonomies|settings-pages|import|settings|''.
  * @param string $title       Page title (already translated).
  * @param string $description Optional description under the title.
  * @param array  $action      Optional action button: label, url, primary.
  */
 function weblock_cf_admin_header( $active, $title, $description = '', $action = array() ) {
 	$nav = array(
-		'groups'     => array( __( 'フィールドグループ', 'weblock-custom-fields' ), 'weblock-cf' ),
-		'post-types' => array( __( '投稿タイプ', 'weblock-custom-fields' ), 'weblock-cf-post-types' ),
-		'taxonomies' => array( __( 'タクソノミー', 'weblock-custom-fields' ), 'weblock-cf-taxonomies' ),
-		'settings-pages' => array( __( '設定ページ', 'weblock-custom-fields' ), 'weblock-cf-settings-pages' ),
-		'import'     => array( __( 'インポート・移行', 'weblock-custom-fields' ), 'weblock-cf-import' ),
+		'groups' => array( __( 'フィールドグループ', 'weblock-custom-fields' ), 'weblock-cf' ),
 	);
+	if ( weblock_cf_setting( 'types_ui' ) ) {
+		$nav['post-types'] = array( __( '投稿タイプ', 'weblock-custom-fields' ), 'weblock-cf-post-types' );
+		$nav['taxonomies'] = array( __( 'タクソノミー', 'weblock-custom-fields' ), 'weblock-cf-taxonomies' );
+	}
+	// "その他" dropdown (ACF's "詳細" pattern): settings pages, import
+	// and the plugin settings live inside it instead of top level.
+	$more = array();
+	if ( weblock_cf_setting( 'settings_pages_ui' ) ) {
+		$more['settings-pages'] = array( __( '設定ページ', 'weblock-custom-fields' ), 'weblock-cf-settings-pages' );
+	}
+	$more['import']   = array( __( 'インポート・移行', 'weblock-custom-fields' ), 'weblock-cf-import' );
+	$more['settings'] = array( __( '設定', 'weblock-custom-fields' ), 'weblock-cf-settings' );
+	$more_active      = isset( $more[ $active ] );
 	?>
 	<div class="wb-ui-header">
 		<div class="wb-ui-topbar">
@@ -148,6 +186,14 @@ function weblock_cf_admin_header( $active, $title, $description = '', $action = 
 				<?php foreach ( $nav as $key => $item ) : ?>
 					<a class="wb-ui-nav__link<?php echo $key === $active ? ' is-active' : ''; ?>" href="<?php echo esc_url( admin_url( 'admin.php?page=' . $item[1] ) ); ?>"<?php echo $key === $active ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $item[0] ); ?></a>
 				<?php endforeach; ?>
+				<div class="wb-ui-nav__group">
+					<button type="button" class="wb-ui-nav__link wb-ui-nav__toggle<?php echo $more_active ? ' is-active' : ''; ?>" aria-haspopup="true" aria-expanded="false"><?php esc_html_e( 'その他', 'weblock-custom-fields' ); ?> <span class="wb-ui-nav__caret" aria-hidden="true">▾</span></button>
+					<div class="wb-ui-nav__dropdown">
+						<?php foreach ( $more as $key => $item ) : ?>
+							<a class="wb-ui-nav__sublink<?php echo $key === $active ? ' is-active' : ''; ?>" href="<?php echo esc_url( admin_url( 'admin.php?page=' . $item[1] ) ); ?>"<?php echo $key === $active ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $item[0] ); ?></a>
+						<?php endforeach; ?>
+					</div>
+				</div>
 			</nav>
 		</div>
 		<div class="wb-ui-header__row">
@@ -686,6 +732,9 @@ add_action( 'admin_post_wbcf_delete_options_page', 'weblock_cf_handle_delete_opt
  * Render an options page (assigned groups' fields).
  */
 function weblock_cf_options_page_render() {
+	if ( ! weblock_cf_setting( 'settings_pages_ui' ) ) {
+		return;
+	}
 	$screen_slug = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	$slug        = preg_replace( '/^wbcf-/', '', $screen_slug );
 	$page        = null;
