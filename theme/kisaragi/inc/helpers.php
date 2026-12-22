@@ -682,8 +682,21 @@ function kisaragi_button_presets() {
 			'slug' => 'ksg-btn-' . ( count( $presets ) + 1 ),
 		);
 	}
+	// 旧「ボタン色プリセット」（単一設定）しか無い場合は、それを1件目のプリセットとして扱う。
+	if ( ! $presets ) {
+		$legacy_bg = sanitize_hex_color( (string) kisaragi_setting( 'button_color' ) );
+		if ( $legacy_bg ) {
+			$legacy_text = sanitize_hex_color( (string) kisaragi_setting( 'button_text_color' ) );
+			$presets[]   = array(
+				'name' => __( 'デフォルト', 'kisaragi' ),
+				'bg'   => $legacy_bg,
+				'text' => $legacy_text ? $legacy_text : '#ffffff',
+				'slug' => 'ksg-btn-1',
+			);
+		}
+	}
 	/**
-	 * ボタンプリセット一覧を変更する。
+	 * ボタン色プリセット一覧を変更する。
 	 *
 	 * @param array $presets プリセット一覧。
 	 */
@@ -971,11 +984,19 @@ function kisaragi_css_vars() {
 		'--ksg-marker-sub'    => sanitize_hex_color( (string) kisaragi_setting( 'marker_color_sub' ) ) ? kisaragi_setting( 'marker_color_sub' ) : '#ffc4d6',
 	);
 	// ボタン色プリセット（未設定時はメインカラー／白を使うため変数を出さない）。
+	// 1件目のプリセットが全体のデフォルトになる。単一設定（旧）しか無い場合もそちらを使う。
 	$button_color = sanitize_hex_color( (string) kisaragi_setting( 'button_color' ) );
+	$button_text  = sanitize_hex_color( (string) kisaragi_setting( 'button_text_color' ) );
+	if ( ! $button_color ) {
+		$presets = kisaragi_button_presets();
+		if ( $presets ) {
+			$button_color = $presets[0]['bg'];
+			$button_text  = $presets[0]['text'];
+		}
+	}
 	if ( $button_color ) {
 		$vars['--ksg-btn-bg'] = $button_color;
 	}
-	$button_text = sanitize_hex_color( (string) kisaragi_setting( 'button_text_color' ) );
 	if ( $button_text ) {
 		$vars['--ksg-btn-text'] = $button_text;
 	}
