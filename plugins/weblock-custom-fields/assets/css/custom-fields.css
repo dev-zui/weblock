@@ -111,3 +111,40 @@
 .wbcf-options-group { border: 0; box-shadow: 0 1px 2px rgba(16,18,22,.04), 0 8px 24px rgba(16,18,22,.05); padding: 24px 26px; }
 .wbcf-group, .wbcf-repeater__row, .wbcf-flex__row { border-color: #e7e8ea; border-radius: 12px; }
 .wbcf-tabs { border-bottom-color: #e7e8ea; }
+
+/* --- Icon picker + collapsible sections (0.0.9) --- */
+.wbcf-icon-field { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wbcf-icon-field__preview {
+	display: inline-flex; align-items: center; justify-content: center;
+	width: 40px; height: 40px; border: 1px solid #dcdcde; border-radius: 8px; background: #f6f7f7;
+}
+.wbcf-icon-field__preview .dashicons { font-size: 22px; width: 22px; height: 22px; }
+.wbcf-icon-field__preview img { max-width: 26px; max-height: 26px; }
+.wbcf-icon-field input[type="text"] { min-width: 260px; }
+.wbcf-icon-modal { position: fixed; inset: 0; z-index: 100100; }
+.wbcf-icon-modal[hidden] { display: none; }
+.wbcf-icon-modal__overlay { position: absolute; inset: 0; background: rgba(16, 18, 22, .45); }
+.wbcf-icon-modal__box {
+	position: relative; max-width: 720px; margin: 6vh auto 0; background: #fff;
+	border: 1px solid #dcdcde; border-radius: 12px; padding: 18px 20px;
+	box-shadow: 0 12px 40px rgba(16, 18, 22, .25);
+}
+.wbcf-icon-modal__head { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.wbcf-icon-modal__head strong { font-size: 15px; }
+.wbcf-icon-modal__search { flex: 1; min-width: 180px; font-size: 16px; min-height: 40px; }
+.wbcf-icon-modal__grid {
+	display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+	gap: 6px; max-height: 55vh; overflow: auto;
+}
+.wbcf-icon-modal__item {
+	display: flex; flex-direction: column; align-items: center; gap: 4px;
+	padding: 10px 4px; background: #fff; border: 1px solid #e7e8ea; border-radius: 8px; cursor: pointer;
+}
+.wbcf-icon-modal__item:hover, .wbcf-icon-modal__item:focus { border-color: #c80100; background: #fdf0f0; }
+.wbcf-icon-modal__item .dashicons { font-size: 22px; width: 22px; height: 22px; }
+.wbcf-icon-modal__name { font-size: 10px; color: #646970; word-break: break-all; text-align: center; line-height: 1.3; }
+.wbcf-details { margin-top: 18px; border: 1px solid #e7e8ea; border-radius: 12px; background: #fcfcfc; }
+.wbcf-details > summary { padding: 14px 18px; font-weight: 700; cursor: pointer; font-size: 14px; }
+.wbcf-details__body { padding: 4px 18px 18px; }
+.wbcf-details .form-table { margin-top: 0; }
+.wbcf-details .form-table th { width: 220px; }

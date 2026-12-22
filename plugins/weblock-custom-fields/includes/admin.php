@@ -46,16 +46,32 @@ function weblock_cf_admin_menu() {
 	);
 	if ( weblock_cf_setting( 'settings_pages_ui' ) ) {
 		foreach ( weblock_cf_options_pages() as $page ) {
-			$capability = ! empty( $page['capability'] ) ? $page['capability'] : 'manage_options';
-			add_menu_page(
-				$page['title'],
-				! empty( $page['menu_title'] ) ? $page['menu_title'] : $page['title'],
-				$capability,
-				'wbcf-' . $page['slug'],
-				'weblock_cf_options_page_render',
-				'dashicons-admin-settings',
-				82
-			);
+			$capability  = ! empty( $page['capability'] ) ? $page['capability'] : 'manage_options';
+			$menu_title  = ! empty( $page['menu_title'] ) ? $page['menu_title'] : $page['title'];
+			$menu_slug   = 'wbcf-' . $page['slug'];
+			$position    = isset( $page['position'] ) && '' !== $page['position'] && is_numeric( $page['position'] ) ? (int) $page['position'] : null;
+			if ( ! empty( $page['parent_slug'] ) ) {
+				// Sub page: nested under the chosen parent menu.
+				add_submenu_page(
+					$page['parent_slug'],
+					$page['title'],
+					$menu_title,
+					$capability,
+					$menu_slug,
+					'weblock_cf_options_page_render',
+					$position
+				);
+			} else {
+				add_menu_page(
+					$page['title'],
+					$menu_title,
+					$capability,
+					$menu_slug,
+					'weblock_cf_options_page_render',
+					! empty( $page['menu_icon'] ) ? $page['menu_icon'] : 'dashicons-admin-settings',
+					null !== $position ? $position : 82
+				);
+			}
 		}
 	}
 }
@@ -344,8 +360,40 @@ function weblock_cf_settings_page_edit_page() {
 		return;
 	}
 	$is_edit = null !== $edit;
-	if ( ! $is_edit ) {
-		$edit = array( 'slug' => '', 'title' => '', 'capability' => 'manage_options' );
+	$edit    = array_merge(
+		array(
+			'slug'            => '',
+			'title'           => '',
+			'menu_title'      => '',
+			'capability'      => 'manage_options',
+			'menu_icon'       => 'dashicons-admin-settings',
+			'position'        => '',
+			'parent_slug'     => '',
+			'update_button'   => '',
+			'updated_message' => '',
+		),
+		$is_edit ? $edit : array()
+	);
+	$capability_presets = array( 'manage_options', 'edit_posts' );
+	$capability_custom  = in_array( $edit['capability'], $capability_presets, true ) ? '' : $edit['capability'];
+	// Parent menu candidates: top-level menus plus other settings pages.
+	$parent_options = array( '' => __( 'トップレベル', 'weblock-custom-fields' ) );
+	global $menu;
+	if ( is_array( $menu ) ) {
+		foreach ( $menu as $menu_item ) {
+			if ( ! empty( $menu_item[2] ) && ! empty( $menu_item[0] ) ) {
+				$parent_options[ $menu_item[2] ] = wp_strip_all_tags( $menu_item[0] );
+			}
+		}
+	}
+	foreach ( weblock_cf_options_pages() as $other_page ) {
+		if ( $other_page['slug'] !== $edit['slug'] ) {
+			$parent_options[ 'wbcf-' . $other_page['slug'] ] = sprintf(
+				/* translators: %s: settings page title. */
+				__( '設定ページ「%s」', 'weblock-custom-fields' ),
+				$other_page['title']
+			);
+		}
 	}
 	?>
 	<div class="wrap wbcf-admin wb-ui">
@@ -389,11 +437,42 @@ function weblock_cf_settings_page_edit_page() {
 					</td>
 				</tr>
 				<tr>
+					<th><label for="wbcf-settings-menu-title"><?php esc_html_e( 'メニュータイトル', 'weblock-custom-fields' ); ?></label></th>
+					<td><input type="text" id="wbcf-settings-menu-title" name="menu_title" value="<?php echo esc_attr( $edit['menu_title'] ); ?>" placeholder="<?php esc_attr_e( '空ならタイトルと同じ', 'weblock-custom-fields' ); ?>"></td>
+				</tr>
+				<tr>
+					<th><label for="wbcf-settings-menu-icon"><?php esc_html_e( 'メニューアイコン', 'weblock-custom-fields' ); ?></label></th>
+					<td><?php weblock_cf_icon_field( 'menu_icon', $edit['menu_icon'], 'wbcf-settings-menu-icon' ); ?></td>
+				</tr>
+				<tr>
+					<th><label for="wbcf-settings-parent"><?php esc_html_e( '親メニュー', 'weblock-custom-fields' ); ?></label></th>
+					<td><select id="wbcf-settings-parent" name="parent_slug">
+						<?php foreach ( $parent_options as $parent_value => $parent_label ) : ?>
+							<option value="<?php echo esc_attr( $parent_value ); ?>" <?php selected( (string) $edit['parent_slug'], (string) $parent_value ); ?>><?php echo esc_html( $parent_label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<p class="description"><?php esc_html_e( 'トップレベル以外を選ぶと、そのメニューのサブメニューとして表示されます。', 'weblock-custom-fields' ); ?></p></td>
+				</tr>
+				<tr>
+					<th><label for="wbcf-settings-position"><?php esc_html_e( 'メニュー位置', 'weblock-custom-fields' ); ?></label></th>
+					<td><input type="number" id="wbcf-settings-position" name="position" value="<?php echo esc_attr( $edit['position'] ); ?>" placeholder="<?php esc_attr_e( '空なら自動（82）', 'weblock-custom-fields' ); ?>" style="width:120px"></td>
+				</tr>
+				<tr>
 					<th><label for="wbcf-settings-capability"><?php esc_html_e( '権限', 'weblock-custom-fields' ); ?></label></th>
 					<td><select id="wbcf-settings-capability" name="capability">
-						<option value="manage_options" <?php selected( $edit['capability'], 'manage_options' ); ?>><?php esc_html_e( '管理者', 'weblock-custom-fields' ); ?></option>
-						<option value="edit_posts" <?php selected( $edit['capability'], 'edit_posts' ); ?>><?php esc_html_e( '投稿者以上', 'weblock-custom-fields' ); ?></option>
-					</select></td>
+						<option value="manage_options" <?php selected( $capability_custom ? 'manage_options' : $edit['capability'], 'manage_options' ); ?>><?php esc_html_e( '管理者', 'weblock-custom-fields' ); ?></option>
+						<option value="edit_posts" <?php selected( $capability_custom ? 'manage_options' : $edit['capability'], 'edit_posts' ); ?>><?php esc_html_e( '投稿者以上', 'weblock-custom-fields' ); ?></option>
+					</select>
+					<input type="text" name="capability_custom" value="<?php echo esc_attr( $capability_custom ); ?>" placeholder="<?php esc_attr_e( 'カスタム権限（入力した場合はこちらを優先）', 'weblock-custom-fields' ); ?>">
+					<p class="description"><?php esc_html_e( '例: edit_pages / publish_posts など、WordPressの権限名を直接指定できます。', 'weblock-custom-fields' ); ?></p></td>
+				</tr>
+				<tr>
+					<th><label for="wbcf-settings-update-button"><?php esc_html_e( '更新ボタンの文言', 'weblock-custom-fields' ); ?></label></th>
+					<td><input type="text" id="wbcf-settings-update-button" name="update_button" value="<?php echo esc_attr( $edit['update_button'] ); ?>" placeholder="<?php esc_attr_e( '空なら「保存」', 'weblock-custom-fields' ); ?>"></td>
+				</tr>
+				<tr>
+					<th><label for="wbcf-settings-updated-message"><?php esc_html_e( '更新メッセージ', 'weblock-custom-fields' ); ?></label></th>
+					<td><input type="text" id="wbcf-settings-updated-message" name="updated_message" value="<?php echo esc_attr( $edit['updated_message'] ); ?>" placeholder="<?php esc_attr_e( '空なら「保存しました。」', 'weblock-custom-fields' ); ?>"></td>
 				</tr>
 			</table>
 			<div class="wb-ui-footer-actions"><?php submit_button( $is_edit ? __( '更新する', 'weblock-custom-fields' ) : __( '設定ページを追加', 'weblock-custom-fields' ), 'primary', 'submit', false ); ?></div>
@@ -639,6 +718,33 @@ function weblock_cf_export_fields( $fields ) {
 }
 
 /**
+ * Read the settings page fields (beyond title/slug) from POST.
+ * Missing keys fall back to the pre-0.0.9 behaviour.
+ *
+ * @param string $title Page title (menu_title fallback).
+ * @return array
+ */
+function weblock_cf_read_options_page_fields( $title ) {
+	$cap_custom = isset( $_POST['capability_custom'] ) ? sanitize_key( wp_unslash( $_POST['capability_custom'] ) ) : '';
+	$cap        = isset( $_POST['capability'] ) ? sanitize_key( wp_unslash( $_POST['capability'] ) ) : 'manage_options';
+	if ( '' !== $cap_custom ) {
+		$capability = $cap_custom;
+	} else {
+		$capability = in_array( $cap, array( 'manage_options', 'edit_posts' ), true ) ? $cap : 'manage_options';
+	}
+	$menu_title = isset( $_POST['menu_title'] ) ? sanitize_text_field( wp_unslash( $_POST['menu_title'] ) ) : '';
+	return array(
+		'menu_title'      => '' !== $menu_title ? $menu_title : $title,
+		'capability'      => $capability,
+		'menu_icon'       => isset( $_POST['menu_icon'] ) && '' !== trim( (string) wp_unslash( $_POST['menu_icon'] ) ) ? sanitize_text_field( wp_unslash( $_POST['menu_icon'] ) ) : 'dashicons-admin-settings',
+		'position'        => isset( $_POST['position'] ) && is_numeric( wp_unslash( $_POST['position'] ) ) ? (int) $_POST['position'] : '',
+		'parent_slug'     => isset( $_POST['parent_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['parent_slug'] ) ) : '',
+		'update_button'   => isset( $_POST['update_button'] ) ? sanitize_text_field( wp_unslash( $_POST['update_button'] ) ) : '',
+		'updated_message' => isset( $_POST['updated_message'] ) ? sanitize_text_field( wp_unslash( $_POST['updated_message'] ) ) : '',
+	);
+}
+
+/**
  * Add settings page handler.
  */
 function weblock_cf_handle_add_options_page() {
@@ -647,7 +753,6 @@ function weblock_cf_handle_add_options_page() {
 	}
 	$title = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
 	$slug  = isset( $_POST['slug'] ) ? sanitize_title( wp_unslash( $_POST['slug'] ) ) : '';
-	$cap   = isset( $_POST['capability'] ) ? sanitize_key( wp_unslash( $_POST['capability'] ) ) : 'manage_options';
 	if ( '' === $title || '' === $slug ) {
 		wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-settings-pages&wbcf_error=' . rawurlencode( __( 'タイトルとスラッグを入力してください。', 'weblock-custom-fields' ) ) ) );
 		exit;
@@ -659,11 +764,12 @@ function weblock_cf_handle_add_options_page() {
 			exit;
 		}
 	}
-	$pages[] = array(
-		'slug'       => $slug,
-		'title'      => $title,
-		'menu_title' => $title,
-		'capability' => in_array( $cap, array( 'manage_options', 'edit_posts' ), true ) ? $cap : 'manage_options',
+	$pages[] = array_merge(
+		array(
+			'slug'  => $slug,
+			'title' => $title,
+		),
+		weblock_cf_read_options_page_fields( $title )
 	);
 	update_option( 'wbcf_options_pages', $pages );
 	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-settings-pages&wbcf_notice=saved' ) );
@@ -681,18 +787,19 @@ function weblock_cf_handle_update_options_page() {
 	}
 	$original = isset( $_POST['original_slug'] ) ? sanitize_title( wp_unslash( $_POST['original_slug'] ) ) : '';
 	$title    = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
-	$cap      = isset( $_POST['capability'] ) ? sanitize_key( wp_unslash( $_POST['capability'] ) ) : 'manage_options';
 	if ( '' === $title ) {
 		wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-settings-pages&wbcf_error=' . rawurlencode( __( 'タイトルを入力してください。', 'weblock-custom-fields' ) ) ) );
 		exit;
 	}
-	$pages = weblock_cf_options_pages();
-	$found = false;
+	$fields = weblock_cf_read_options_page_fields( $title );
+	$pages  = weblock_cf_options_pages();
+	$found  = false;
 	foreach ( $pages as $i => $page ) {
 		if ( $page['slug'] === $original ) {
-			$pages[ $i ]['title']      = $title;
-			$pages[ $i ]['menu_title'] = $title;
-			$pages[ $i ]['capability'] = in_array( $cap, array( 'manage_options', 'edit_posts' ), true ) ? $cap : 'manage_options';
+			$pages[ $i ]['title'] = $title;
+			foreach ( $fields as $field_key => $field_value ) {
+				$pages[ $i ][ $field_key ] = $field_value;
+			}
 			$found = true;
 		}
 	}
@@ -752,6 +859,9 @@ function weblock_cf_options_page_render() {
 	<div class="wrap wbcf-admin wb-ui">
 		<?php weblock_cf_admin_header( '', $page['title'] ); ?>
 		<?php weblock_cf_notice(); ?>
+		<?php if ( isset( $_GET['wbcf_updated'] ) && ! empty( $page['updated_message'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
+			<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $page['updated_message'] ); ?></p></div>
+		<?php endif; ?>
 		<?php if ( ! $groups ) : ?>
 			<div class="wb-ui-empty"><?php esc_html_e( 'この設定ページに割り当てられたフィールドグループがありません。フィールドグループの表示条件で「設定ページ」を指定してください。', 'weblock-custom-fields' ); ?></div>
 		<?php endif; ?>
@@ -774,7 +884,7 @@ function weblock_cf_options_page_render() {
 				</div>
 			<?php endforeach; ?>
 			<?php if ( $groups ) : ?>
-				<div class="wb-ui-footer-actions"><?php submit_button( __( '保存', 'weblock-custom-fields' ), 'primary', 'submit', false ); ?></div>
+				<div class="wb-ui-footer-actions"><?php submit_button( ! empty( $page['update_button'] ) ? $page['update_button'] : __( '保存', 'weblock-custom-fields' ), 'primary', 'submit', false ); ?></div>
 			<?php endif; ?>
 		</form>
 	</div>
@@ -813,7 +923,11 @@ function weblock_cf_handle_save_options() {
 			weblock_cf_store_value( $field, weblock_cf_sanitize_value( $field, $raw ), 'option' );
 		}
 	}
-	wp_safe_redirect( admin_url( 'admin.php?page=wbcf-' . $slug . '&wbcf_notice=saved' ) );
+	if ( ! empty( $page['updated_message'] ) ) {
+		wp_safe_redirect( admin_url( 'admin.php?page=wbcf-' . $slug . '&wbcf_updated=1' ) );
+	} else {
+		wp_safe_redirect( admin_url( 'admin.php?page=wbcf-' . $slug . '&wbcf_notice=saved' ) );
+	}
 	exit;
 }
 add_action( 'admin_post_wbcf_save_options', 'weblock_cf_handle_save_options' );
