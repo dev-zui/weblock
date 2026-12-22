@@ -2,9 +2,9 @@
 /**
  * Plugin Name:       WeBlock Custom Fields
  * Plugin URI:        https://weblock.works/
- * Description:       ACFのようなカスタムフィールドを簡単に作れるプラグイン。リピーター・フレキシブルコンテンツ・ギャラリー・オプションページ・クローン・関係フィールドまで全て無料。ACF互換関数とACFからの移行にも対応。
+ * Description:       ACFのようなカスタムフィールドを簡単に作れるプラグイン。リピーター・フレキシブルコンテンツ・ギャラリー・設定ページ・クローン・関係フィールドまで全て無料。ACF互換関数とACFからの移行にも対応。
  * Update URI:        https://weblock.works
- * Version:           0.0.6
+ * Version:           0.0.7
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_CF_VERSION', '0.0.6' );
+define( 'WEBLOCK_CF_VERSION', '0.0.7' );
 define( 'WEBLOCK_CF_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_CF_URL', plugin_dir_url( __FILE__ ) );
 
@@ -86,4 +86,4 @@ add_action( 'admin_enqueue_scripts', 'weblock_cf_admin_assets' );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'custom-fields', __FILE__, '0.0.6', 'WeBlock Custom Fields' );
+weblock_update_checker_init( 'custom-fields', __FILE__, '0.0.7', 'WeBlock Custom Fields' );

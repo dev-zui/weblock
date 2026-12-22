@@ -8,7 +8,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Register admin menus (incl. dynamic options pages).
+ * Register admin menus (incl. dynamic settings pages).
+ *
+ * Submenu order is: field groups, post types, taxonomies, settings
+ * pages, import. The post type / taxonomy menus are registered by
+ * weblock_cf_types_admin_menu() at the default priority; the settings
+ * page and import menus below use later priorities to keep that order.
  */
 function weblock_cf_admin_menu() {
 	add_menu_page(
@@ -36,14 +41,6 @@ function weblock_cf_admin_menu() {
 		'weblock-cf-edit',
 		'weblock_cf_edit_page'
 	);
-	add_submenu_page(
-		'weblock-cf',
-		__( 'インポート / 移行', 'weblock-custom-fields' ),
-		__( 'インポート / 移行', 'weblock-custom-fields' ),
-		'manage_options',
-		'weblock-cf-import',
-		'weblock_cf_import_page'
-	);
 	foreach ( weblock_cf_options_pages() as $page ) {
 		$capability = ! empty( $page['capability'] ) ? $page['capability'] : 'manage_options';
 		add_menu_page(
@@ -58,6 +55,49 @@ function weblock_cf_admin_menu() {
 	}
 }
 add_action( 'admin_menu', 'weblock_cf_admin_menu' );
+
+/**
+ * Register the settings page management menus (after post types /
+ * taxonomies, before import, to keep the submenu order).
+ */
+function weblock_cf_settings_pages_admin_menu() {
+	add_submenu_page(
+		'weblock-cf',
+		__( '設定ページ', 'weblock-custom-fields' ),
+		__( '設定ページ', 'weblock-custom-fields' ),
+		'manage_options',
+		'weblock-cf-settings-pages',
+		'weblock_cf_settings_pages_page'
+	);
+	// Create/edit view lives on its own page (same pattern as the field
+	// group builder): the list page only links here via the "新規追加"
+	// button and the row edit links. An empty parent slug registers it
+	// as a hidden page (no menu entry of its own).
+	add_submenu_page(
+		'',
+		__( '設定ページを作成・編集', 'weblock-custom-fields' ),
+		__( '設定ページを作成・編集', 'weblock-custom-fields' ),
+		'manage_options',
+		'weblock-cf-settings-page-edit',
+		'weblock_cf_settings_page_edit_page'
+	);
+}
+add_action( 'admin_menu', 'weblock_cf_settings_pages_admin_menu', 11 );
+
+/**
+ * Register the import menu (last in the submenu order).
+ */
+function weblock_cf_import_admin_menu() {
+	add_submenu_page(
+		'weblock-cf',
+		__( 'インポート / 移行', 'weblock-custom-fields' ),
+		__( 'インポート / 移行', 'weblock-custom-fields' ),
+		'manage_options',
+		'weblock-cf-import',
+		'weblock_cf_import_page'
+	);
+}
+add_action( 'admin_menu', 'weblock_cf_import_admin_menu', 12 );
 
 /**
  * Admin notice from query args.
@@ -82,7 +122,7 @@ function weblock_cf_notice() {
 /**
  * Shared admin header: brand bar with navigation + page title.
  *
- * @param string $active      Active nav key: groups|post-types|taxonomies|import|''.
+ * @param string $active      Active nav key: groups|post-types|taxonomies|settings-pages|import|''.
  * @param string $title       Page title (already translated).
  * @param string $description Optional description under the title.
  * @param array  $action      Optional action button: label, url, primary.
@@ -92,6 +132,7 @@ function weblock_cf_admin_header( $active, $title, $description = '', $action = 
 		'groups'     => array( __( 'フィールドグループ', 'weblock-custom-fields' ), 'weblock-cf' ),
 		'post-types' => array( __( '投稿タイプ', 'weblock-custom-fields' ), 'weblock-cf-post-types' ),
 		'taxonomies' => array( __( 'タクソノミー', 'weblock-custom-fields' ), 'weblock-cf-taxonomies' ),
+		'settings-pages' => array( __( '設定ページ', 'weblock-custom-fields' ), 'weblock-cf-settings-pages' ),
 		'import'     => array( __( 'インポート・移行', 'weblock-custom-fields' ), 'weblock-cf-import' ),
 	);
 	?>
@@ -127,7 +168,7 @@ function weblock_cf_admin_header( $active, $title, $description = '', $action = 
 }
 
 /**
- * Field group list + options page management.
+ * Field group list.
  */
 function weblock_cf_groups_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
@@ -180,12 +221,34 @@ function weblock_cf_groups_page() {
 			</tbody>
 		</table>
 		</div>
+	</div>
+	<?php
+}
 
+/**
+ * Settings page list.
+ */
+function weblock_cf_settings_pages_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$pages = weblock_cf_options_pages();
+	?>
+	<div class="wrap wbcf-admin wb-ui">
+		<?php
+		weblock_cf_admin_header(
+			'settings-pages',
+			__( '設定ページ', 'weblock-custom-fields' ),
+			__( 'サイト全体で使う値を入れる、独立した設定ページを作成します。フィールドグループの表示条件で「設定ページ」を指定すると、そのページで値を編集できます。値は get_field( \'フィールド名\', \'option\' ) で取得できます。', 'weblock-custom-fields' ),
+			array(
+				'label'   => __( '＋ 新規追加', 'weblock-custom-fields' ),
+				'url'     => admin_url( 'admin.php?page=weblock-cf-settings-page-edit' ),
+				'primary' => true,
+			)
+		);
+		?>
+		<?php weblock_cf_notice(); ?>
 		<div class="wb-ui-card">
-		<div class="wb-ui-card__head">
-			<h2 class="wb-ui-card__title"><?php esc_html_e( 'オプションページ', 'weblock-custom-fields' ); ?></h2>
-			<p class="wb-ui-card__desc"><?php esc_html_e( 'サイト設定などのオプションページを作成し、フィールドグループの表示条件で割り当てられます。値は get_field( \'フィールド名\', \'option\' ) で取得できます。', 'weblock-custom-fields' ); ?></p>
-		</div>
 		<table class="wb-ui-table">
 			<thead><tr>
 				<th><?php esc_html_e( 'タイトル', 'weblock-custom-fields' ); ?></th>
@@ -194,26 +257,100 @@ function weblock_cf_groups_page() {
 				<th><?php esc_html_e( '操作', 'weblock-custom-fields' ); ?></th>
 			</tr></thead>
 			<tbody>
-			<?php foreach ( weblock_cf_options_pages() as $page ) : ?>
+			<?php if ( ! $pages ) : ?>
+				<tr><td colspan="4" class="wb-ui-empty"><?php esc_html_e( '設定ページがまだありません。「新規追加」から作成してください。', 'weblock-custom-fields' ); ?></td></tr>
+			<?php endif; ?>
+			<?php foreach ( $pages as $page ) : ?>
 				<tr>
-					<td><a href="<?php echo esc_url( admin_url( 'admin.php?page=wbcf-' . $page['slug'] ) ); ?>"><?php echo esc_html( $page['title'] ); ?></a></td>
+					<td><strong><a href="<?php echo esc_url( admin_url( 'admin.php?page=wbcf-' . $page['slug'] ) ); ?>"><?php echo esc_html( $page['title'] ); ?></a></strong></td>
 					<td><code><?php echo esc_html( $page['slug'] ); ?></code></td>
 					<td><?php echo esc_html( $page['capability'] ); ?></td>
-					<td><span class="wb-ui-actions"><a class="is-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_options_page&slug=' . $page['slug'] ), 'wbcf_delete_options_page' ) ); ?>" onclick="return confirm('<?php echo esc_js( __( '削除しますか？', 'weblock-custom-fields' ) ); ?>');"><?php esc_html_e( '削除', 'weblock-custom-fields' ); ?></a></span></td>
+					<td><span class="wb-ui-actions">
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-settings-page-edit&edit=' . $page['slug'] ) ); ?>"><?php esc_html_e( '編集', 'weblock-custom-fields' ); ?></a>
+						<a class="is-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_options_page&slug=' . $page['slug'] ), 'wbcf_delete_options_page' ) ); ?>" onclick="return confirm('<?php echo esc_js( __( '削除しますか？', 'weblock-custom-fields' ) ); ?>');"><?php esc_html_e( '削除', 'weblock-custom-fields' ); ?></a>
+					</span></td>
 				</tr>
 			<?php endforeach; ?>
 			</tbody>
 		</table>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wbcf-inline-form wb-ui-inline-form">
-			<?php wp_nonce_field( 'wbcf_add_options_page' ); ?>
-			<input type="hidden" name="action" value="wbcf_add_options_page">
-			<input type="text" name="title" placeholder="<?php esc_attr_e( 'タイトル（例：サイト設定）', 'weblock-custom-fields' ); ?>" required>
-			<input type="text" name="slug" placeholder="<?php esc_attr_e( 'スラッグ（例：site-settings）', 'weblock-custom-fields' ); ?>" required pattern="[a-z0-9\-]+">
-			<select name="capability">
-				<option value="manage_options"><?php esc_html_e( '管理者', 'weblock-custom-fields' ); ?></option>
-				<option value="edit_posts"><?php esc_html_e( '投稿者以上', 'weblock-custom-fields' ); ?></option>
-			</select>
-			<button type="submit" class="wb-ui-btn wb-ui-btn--primary"><?php esc_html_e( 'オプションページを追加', 'weblock-custom-fields' ); ?></button>
+		</div>
+	</div>
+	<?php
+}
+
+/**
+ * Settings page create / edit view.
+ */
+function weblock_cf_settings_page_edit_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$edit_slug = isset( $_GET['edit'] ) ? sanitize_title( wp_unslash( $_GET['edit'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$edit      = null;
+	foreach ( weblock_cf_options_pages() as $page ) {
+		if ( $page['slug'] === $edit_slug ) {
+			$edit = $page;
+			break;
+		}
+	}
+	if ( $edit_slug && ! $edit ) {
+		echo '<div class="wrap"><p>' . esc_html__( '設定ページが見つかりません。', 'weblock-custom-fields' ) . '</p></div>';
+		return;
+	}
+	$is_edit = null !== $edit;
+	if ( ! $is_edit ) {
+		$edit = array( 'slug' => '', 'title' => '', 'capability' => 'manage_options' );
+	}
+	?>
+	<div class="wrap wbcf-admin wb-ui">
+		<?php
+		weblock_cf_admin_header(
+			'settings-pages',
+			$is_edit ? __( '設定ページを編集', 'weblock-custom-fields' ) : __( '設定ページを追加', 'weblock-custom-fields' ),
+			__( 'サイト全体で使う値を入れる、独立した設定ページを作成します。フィールドグループの表示条件で「設定ページ」を指定すると、そのページで値を編集できます。値は get_field( \'フィールド名\', \'option\' ) で取得できます。', 'weblock-custom-fields' ),
+			array(
+				'label' => __( '一覧へ戻る', 'weblock-custom-fields' ),
+				'url'   => admin_url( 'admin.php?page=weblock-cf-settings-pages' ),
+			)
+		);
+		?>
+		<?php weblock_cf_notice(); ?>
+		<div class="wb-ui-card">
+		<div class="wb-ui-card__head"><h2 class="wb-ui-card__title"><?php echo $is_edit ? esc_html__( '設定ページを編集', 'weblock-custom-fields' ) : esc_html__( '設定ページを追加', 'weblock-custom-fields' ); ?></h2></div>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wbcf-form">
+			<?php if ( $is_edit ) : ?>
+				<?php wp_nonce_field( 'wbcf_update_options_page' ); ?>
+				<input type="hidden" name="action" value="wbcf_update_options_page">
+				<input type="hidden" name="original_slug" value="<?php echo esc_attr( $edit_slug ); ?>">
+			<?php else : ?>
+				<?php wp_nonce_field( 'wbcf_add_options_page' ); ?>
+				<input type="hidden" name="action" value="wbcf_add_options_page">
+			<?php endif; ?>
+			<table class="form-table">
+				<tr>
+					<th><label for="wbcf-settings-title"><?php esc_html_e( 'タイトル', 'weblock-custom-fields' ); ?>*</label></th>
+					<td><input type="text" id="wbcf-settings-title" name="title" value="<?php echo esc_attr( $edit['title'] ); ?>" placeholder="<?php esc_attr_e( '例：サイト設定', 'weblock-custom-fields' ); ?>" required></td>
+				</tr>
+				<tr>
+					<th><label for="wbcf-settings-slug"><?php esc_html_e( 'スラッグ', 'weblock-custom-fields' ); ?>*</label></th>
+					<td>
+						<?php if ( $is_edit ) : ?>
+							<code><?php echo esc_html( $edit['slug'] ); ?></code>
+							<p class="description"><?php esc_html_e( 'スラッグは表示条件や値の紐付けに使われるため、変更できません。', 'weblock-custom-fields' ); ?></p>
+						<?php else : ?>
+							<input type="text" id="wbcf-settings-slug" name="slug" value="" placeholder="<?php esc_attr_e( '例：site-settings', 'weblock-custom-fields' ); ?>" required pattern="[a-z0-9\-]+">
+						<?php endif; ?>
+					</td>
+				</tr>
+				<tr>
+					<th><label for="wbcf-settings-capability"><?php esc_html_e( '権限', 'weblock-custom-fields' ); ?></label></th>
+					<td><select id="wbcf-settings-capability" name="capability">
+						<option value="manage_options" <?php selected( $edit['capability'], 'manage_options' ); ?>><?php esc_html_e( '管理者', 'weblock-custom-fields' ); ?></option>
+						<option value="edit_posts" <?php selected( $edit['capability'], 'edit_posts' ); ?>><?php esc_html_e( '投稿者以上', 'weblock-custom-fields' ); ?></option>
+					</select></td>
+				</tr>
+			</table>
+			<div class="wb-ui-footer-actions"><?php submit_button( $is_edit ? __( '更新する', 'weblock-custom-fields' ) : __( '設定ページを追加', 'weblock-custom-fields' ), 'primary', 'submit', false ); ?></div>
 		</form>
 		</div>
 	</div>
@@ -232,7 +369,7 @@ function weblock_cf_location_summary( $location ) {
 		'page'          => __( '固定ページ', 'weblock-custom-fields' ),
 		'page_template' => __( 'ページテンプレート', 'weblock-custom-fields' ),
 		'user_role'     => __( 'ユーザーロール', 'weblock-custom-fields' ),
-		'options_page'  => __( 'オプションページ', 'weblock-custom-fields' ),
+		'options_page'  => __( '設定ページ', 'weblock-custom-fields' ),
 	);
 	$parts = array();
 	foreach ( (array) $location as $group ) {
@@ -456,7 +593,7 @@ function weblock_cf_export_fields( $fields ) {
 }
 
 /**
- * Add options page handler.
+ * Add settings page handler.
  */
 function weblock_cf_handle_add_options_page() {
 	if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wbcf_add_options_page' ) ) {
@@ -466,13 +603,13 @@ function weblock_cf_handle_add_options_page() {
 	$slug  = isset( $_POST['slug'] ) ? sanitize_title( wp_unslash( $_POST['slug'] ) ) : '';
 	$cap   = isset( $_POST['capability'] ) ? sanitize_key( wp_unslash( $_POST['capability'] ) ) : 'manage_options';
 	if ( '' === $title || '' === $slug ) {
-		wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf&wbcf_error=' . rawurlencode( __( 'タイトルとスラッグを入力してください。', 'weblock-custom-fields' ) ) ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-settings-pages&wbcf_error=' . rawurlencode( __( 'タイトルとスラッグを入力してください。', 'weblock-custom-fields' ) ) ) );
 		exit;
 	}
 	$pages = weblock_cf_options_pages();
 	foreach ( $pages as $page ) {
 		if ( $page['slug'] === $slug ) {
-			wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf&wbcf_error=' . rawurlencode( __( 'そのスラッグは使用中です。', 'weblock-custom-fields' ) ) ) );
+			wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-settings-pages&wbcf_error=' . rawurlencode( __( 'そのスラッグは使用中です。', 'weblock-custom-fields' ) ) ) );
 			exit;
 		}
 	}
@@ -483,13 +620,48 @@ function weblock_cf_handle_add_options_page() {
 		'capability' => in_array( $cap, array( 'manage_options', 'edit_posts' ), true ) ? $cap : 'manage_options',
 	);
 	update_option( 'wbcf_options_pages', $pages );
-	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf&wbcf_notice=saved' ) );
+	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-settings-pages&wbcf_notice=saved' ) );
 	exit;
 }
 add_action( 'admin_post_wbcf_add_options_page', 'weblock_cf_handle_add_options_page' );
 
 /**
- * Delete options page handler.
+ * Update settings page handler (title / capability; the slug is the
+ * storage and location key, so it cannot be changed).
+ */
+function weblock_cf_handle_update_options_page() {
+	if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wbcf_update_options_page' ) ) {
+		wp_die( esc_html__( '権限がありません。', 'weblock-custom-fields' ) );
+	}
+	$original = isset( $_POST['original_slug'] ) ? sanitize_title( wp_unslash( $_POST['original_slug'] ) ) : '';
+	$title    = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
+	$cap      = isset( $_POST['capability'] ) ? sanitize_key( wp_unslash( $_POST['capability'] ) ) : 'manage_options';
+	if ( '' === $title ) {
+		wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-settings-pages&wbcf_error=' . rawurlencode( __( 'タイトルを入力してください。', 'weblock-custom-fields' ) ) ) );
+		exit;
+	}
+	$pages = weblock_cf_options_pages();
+	$found = false;
+	foreach ( $pages as $i => $page ) {
+		if ( $page['slug'] === $original ) {
+			$pages[ $i ]['title']      = $title;
+			$pages[ $i ]['menu_title'] = $title;
+			$pages[ $i ]['capability'] = in_array( $cap, array( 'manage_options', 'edit_posts' ), true ) ? $cap : 'manage_options';
+			$found = true;
+		}
+	}
+	if ( ! $found ) {
+		wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-settings-pages&wbcf_error=' . rawurlencode( __( '設定ページが見つかりません。', 'weblock-custom-fields' ) ) ) );
+		exit;
+	}
+	update_option( 'wbcf_options_pages', $pages );
+	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-settings-pages&wbcf_notice=saved' ) );
+	exit;
+}
+add_action( 'admin_post_wbcf_update_options_page', 'weblock_cf_handle_update_options_page' );
+
+/**
+ * Delete settings page handler.
  */
 function weblock_cf_handle_delete_options_page() {
 	if ( ! current_user_can( 'manage_options' ) || ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'wbcf_delete_options_page' ) ) {
@@ -505,7 +677,7 @@ function weblock_cf_handle_delete_options_page() {
 		)
 	);
 	update_option( 'wbcf_options_pages', $pages );
-	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf&wbcf_notice=deleted' ) );
+	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-settings-pages&wbcf_notice=deleted' ) );
 	exit;
 }
 add_action( 'admin_post_wbcf_delete_options_page', 'weblock_cf_handle_delete_options_page' );
@@ -532,7 +704,7 @@ function weblock_cf_options_page_render() {
 		<?php weblock_cf_admin_header( '', $page['title'] ); ?>
 		<?php weblock_cf_notice(); ?>
 		<?php if ( ! $groups ) : ?>
-			<div class="wb-ui-empty"><?php esc_html_e( 'このオプションページに割り当てられたフィールドグループがありません。フィールドグループの表示条件で「オプションページ」を指定してください。', 'weblock-custom-fields' ); ?></div>
+			<div class="wb-ui-empty"><?php esc_html_e( 'この設定ページに割り当てられたフィールドグループがありません。フィールドグループの表示条件で「設定ページ」を指定してください。', 'weblock-custom-fields' ); ?></div>
 		<?php endif; ?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<?php wp_nonce_field( 'wbcf_save_options_' . $slug ); ?>
