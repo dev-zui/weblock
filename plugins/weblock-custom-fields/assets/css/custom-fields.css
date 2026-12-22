@@ -194,3 +194,48 @@
 .wbcf-accordion__body[hidden] { display: none !important; }
 .wbcf-builder-checklist { display: flex; gap: 6px 16px; flex-wrap: wrap; }
 .wbcf-builder-checklist-label { display: block; font-weight: 600; font-size: 13px; color: #3c434a; margin-bottom: 6px; }
+
+/* --- Detail settings (0.0.12) --- */
+.wbcf-affix { display: inline-flex; align-items: stretch; gap: 0; max-width: 100%; }
+.wbcf-affix__text {
+	display: inline-flex; align-items: center; padding: 0 10px;
+	background: #f6f7f7; border: 1px solid #dcdcde; color: #3c434a; font-size: 14px; white-space: nowrap;
+}
+.wbcf-affix__text:first-child { border-radius: 6px 0 0 6px; }
+.wbcf-affix__text:last-child { border-radius: 0 6px 6px 0; }
+.wbcf-choices { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.wbcf-choices--vertical { flex-direction: column; align-items: flex-start; }
+.wbcf-choices--vertical .wbcf-choice { display: flex; }
+.wbcf-other-text { margin-left: 4px; }
+.wbcf-fields--labels-left .wbcf-field { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.wbcf-fields--labels-left .wbcf-field__label { flex: 0 0 180px; margin-bottom: 0; padding-top: 4px; }
+.wbcf-fields--labels-left .wbcf-field > *:not(.wbcf-field__label) { flex: 1 1 240px; min-width: 0; }
+.wbcf-fields--seamless .wbcf-field { border-bottom: 0; padding: 8px 0; }
+.wbcf-fields--seamless .wbcf-group, .wbcf-fields--seamless .wbcf-repeater__row, .wbcf-fields--seamless .wbcf-flex__row {
+	border: 0; background: transparent; padding-left: 0; padding-right: 0;
+}
+.wbcf-tabs--left { flex-direction: column; border-bottom: 0; align-items: flex-start; }
+.wbcf-tabs--left .wbcf-tab-btn { border-bottom: 0; border-radius: 6px; }
+.wbcf-tabs--left .wbcf-tab-btn.is-active { background: #fdf0f0; }
+.wbcf-group--boxed { border: 1px solid #dcdcde; }
+.wbcf-group--seamless { border: 0; background: transparent; padding-left: 0; padding-right: 0; }
+.wbcf-group--layout-table .wbcf-fields, .wbcf-group--layout-row .wbcf-fields,
+.wbcf-repeater--layout-table .wbcf-repeater__row .wbcf-fields, .wbcf-repeater--layout-row .wbcf-repeater__row .wbcf-fields {
+	display: flex; flex-wrap: wrap; gap: 4px 18px;
+}
+.wbcf-group--layout-table .wbcf-field, .wbcf-group--layout-row .wbcf-field,
+.wbcf-repeater--layout-table .wbcf-field, .wbcf-repeater--layout-row .wbcf-field {
+	flex: 1 1 160px; border-bottom: 0;
+}
+.wbcf-repeater__summary { font-weight: 700; color: #3c434a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbcf-rel-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.wbcf-rel-thumbs { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.wbcf-rel-thumb { display: inline-flex; flex-direction: column; gap: 4px; font-size: 12px; color: #3c434a; max-width: 110px; }
+.wbcf-rel-thumb img { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; display: block; }
+.wbcf-select-enhanced { min-height: 42px; border-radius: 6px; }
+.wbcf-after-title { margin: 12px 0; padding: 4px 16px 10px; }
+.wbcf-after-title__title { font-size: 14px; margin: 10px 0 0; }
+.wbcf-screen-group { margin: 6px 0 14px; }
+.wbcf-widget-group { border-top: 1px solid #e7e8ea; margin-top: 10px; padding-top: 6px; }
+.wbcf-flex__add-label { font-weight: 700; margin: 0 0 6px; }
+.wbcf-truefalse__state { font-weight: 600; }

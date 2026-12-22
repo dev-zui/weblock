@@ -257,7 +257,7 @@ function weblock_cf_sanitize_field( $field ) {
 		// Settings for the field types added in 0.0.11.
 		'allow_null'   => ! empty( $field['allow_null'] ) ? 1 : 0,
 		'multiple'     => ! empty( $field['multiple'] ) ? 1 : 0,
-		'layout'       => isset( $field['layout'] ) && in_array( $field['layout'], array( 'horizontal', 'vertical' ), true ) ? $field['layout'] : '',
+		'layout'       => isset( $field['layout'] ) && in_array( $field['layout'], array( 'horizontal', 'vertical', 'table', 'block', 'row', 'top', 'left' ), true ) ? $field['layout'] : '',
 		'display_format' => isset( $field['display_format'] ) ? sanitize_text_field( $field['display_format'] ) : '',
 		'value_format' => isset( $field['value_format'] ) ? sanitize_text_field( $field['value_format'] ) : '',
 		'roles'        => weblock_cf_sanitize_key_list( isset( $field['roles'] ) ? $field['roles'] : array() ),
@@ -268,6 +268,39 @@ function weblock_cf_sanitize_field( $field ) {
 		'open'         => ! empty( $field['open'] ) ? 1 : 0,
 		'multi_expand' => ! empty( $field['multi_expand'] ) ? 1 : 0,
 		'endpoint'     => ! empty( $field['endpoint'] ) ? 1 : 0,
+		// Settings added in 0.0.12 (per-type detail settings). Every key
+		// defaults to the pre-0.0.12 behaviour when unset.
+		'prepend'      => isset( $field['prepend'] ) ? sanitize_text_field( $field['prepend'] ) : '',
+		'append'       => isset( $field['append'] ) ? sanitize_text_field( $field['append'] ) : '',
+		'rows'         => isset( $field['rows'] ) ? absint( $field['rows'] ) : 0,
+		'new_lines'    => isset( $field['new_lines'] ) && in_array( $field['new_lines'], array( 'wpautop', 'br', 'none' ), true ) ? $field['new_lines'] : '',
+		'other_choice' => ! empty( $field['other_choice'] ) ? 1 : 0,
+		'toggle_all'   => ! empty( $field['toggle_all'] ) ? 1 : 0,
+		'ui_style'     => isset( $field['ui_style'] ) && in_array( $field['ui_style'], array( 'enhanced', 'checkbox', 'switch' ), true ) ? $field['ui_style'] : '',
+		'ui_on_text'   => isset( $field['ui_on_text'] ) ? sanitize_text_field( $field['ui_on_text'] ) : '',
+		'ui_off_text'  => isset( $field['ui_off_text'] ) ? sanitize_text_field( $field['ui_off_text'] ) : '',
+		'toolbar'      => isset( $field['toolbar'] ) && in_array( $field['toolbar'], array( 'full', 'basic' ), true ) ? $field['toolbar'] : '',
+		'editor_tabs'  => isset( $field['editor_tabs'] ) && in_array( $field['editor_tabs'], array( 'all', 'visual', 'text' ), true ) ? $field['editor_tabs'] : '',
+		'media_upload' => ! isset( $field['media_upload'] ) || '' === $field['media_upload'] ? 1 : ( ! empty( $field['media_upload'] ) ? 1 : 0 ),
+		'first_day'    => isset( $field['first_day'] ) && '' !== $field['first_day'] && is_numeric( $field['first_day'] ) ? max( 0, min( 6, (int) $field['first_day'] ) ) : '',
+		'enable_opacity' => ! empty( $field['enable_opacity'] ) ? 1 : 0,
+		'min_width'    => isset( $field['min_width'] ) ? absint( $field['min_width'] ) : 0,
+		'max_width'    => isset( $field['max_width'] ) ? absint( $field['max_width'] ) : 0,
+		'min_height'   => isset( $field['min_height'] ) ? absint( $field['min_height'] ) : 0,
+		'max_height'   => isset( $field['max_height'] ) ? absint( $field['max_height'] ) : 0,
+		'min_size'     => weblock_cf_sanitize_number_setting( isset( $field['min_size'] ) ? $field['min_size'] : '' ),
+		'max_size'     => weblock_cf_sanitize_number_setting( isset( $field['max_size'] ) ? $field['max_size'] : '' ),
+		'mime_types'   => isset( $field['mime_types'] ) ? sanitize_text_field( $field['mime_types'] ) : '',
+		'preview_size' => isset( $field['preview_size'] ) ? sanitize_key( $field['preview_size'] ) : '',
+		'library'      => isset( $field['library'] ) && 'uploaded_to' === $field['library'] ? 'uploaded_to' : '',
+		'min_count'    => isset( $field['min_count'] ) ? absint( $field['min_count'] ) : 0,
+		'max_count'    => isset( $field['max_count'] ) ? absint( $field['max_count'] ) : 0,
+		'filters'      => weblock_cf_sanitize_key_list( isset( $field['filters'] ) ? $field['filters'] : array() ),
+		'elements'     => weblock_cf_sanitize_key_list( isset( $field['elements'] ) ? $field['elements'] : array() ),
+		'collapsed'    => isset( $field['collapsed'] ) ? sanitize_key( $field['collapsed'] ) : '',
+		'display'      => isset( $field['display'] ) && 'group' === $field['display'] ? 'group' : '',
+		'prefix_label' => ! empty( $field['prefix_label'] ) ? 1 : 0,
+		'prefix_name'  => ! empty( $field['prefix_name'] ) ? 1 : 0,
 		'sub_fields'   => array(),
 		'layouts'      => array(),
 	);
@@ -335,9 +368,13 @@ function weblock_cf_sanitize_fields( $fields ) {
  * @param mixed $location Raw location.
  * @return array
  */
+function weblock_cf_location_params() {
+	return array( 'post_type', 'page', 'page_template', 'user_role', 'options_page', 'post', 'post_status', 'post_format', 'post_taxonomy', 'page_type', 'page_parent', 'taxonomy', 'attachment', 'comment', 'widget', 'nav_menu' );
+}
+
 function weblock_cf_sanitize_location( $location ) {
 	$out    = array();
-	$params = array( 'post_type', 'page', 'page_template', 'user_role', 'options_page' );
+	$params = weblock_cf_location_params();
 	if ( ! is_array( $location ) ) {
 		return $out;
 	}
@@ -364,6 +401,97 @@ function weblock_cf_sanitize_location( $location ) {
 }
 
 /**
+ * Screen elements a field group can hide (hide_on_screen keys).
+ *
+ * @return array key => label.
+ */
+function weblock_cf_hide_on_screen_options() {
+	return array(
+		'permalink'       => __( 'パーマリンク', 'weblock-custom-fields' ),
+		'the_content'     => __( '本文エディター', 'weblock-custom-fields' ),
+		'excerpt'         => __( '抜粋', 'weblock-custom-fields' ),
+		'discussion'      => __( 'ディスカッション', 'weblock-custom-fields' ),
+		'comments'        => __( 'コメント', 'weblock-custom-fields' ),
+		'revisions'       => __( 'リビジョン', 'weblock-custom-fields' ),
+		'slug'            => __( 'スラッグ', 'weblock-custom-fields' ),
+		'author'          => __( '投稿者', 'weblock-custom-fields' ),
+		'format'          => __( 'フォーマット', 'weblock-custom-fields' ),
+		'page_attributes' => __( 'ページ属性', 'weblock-custom-fields' ),
+		'featured_image'  => __( 'アイキャッチ画像', 'weblock-custom-fields' ),
+		'categories'      => __( 'カテゴリー', 'weblock-custom-fields' ),
+		'tags'            => __( 'タグ', 'weblock-custom-fields' ),
+		'send_trackbacks' => __( 'トラックバック送信', 'weblock-custom-fields' ),
+	);
+}
+
+/**
+ * Default field group display settings (0.0.12). Defaults reproduce
+ * the pre-0.0.12 behaviour: normal position, standard style, labels
+ * on top, instructions under the label, nothing hidden, and the
+ * group included in REST field values (the historic behaviour of
+ * the plugin-level rest_fields option).
+ *
+ * @return array
+ */
+function weblock_cf_group_settings_defaults() {
+	return array(
+		'position'              => 'normal',
+		'style'                 => 'default',
+		'label_placement'       => 'top',
+		'instruction_placement' => 'label',
+		'hide_on_screen'        => array(),
+		'menu_order'            => 0,
+		'show_in_rest'          => 1,
+	);
+}
+
+/**
+ * Sanitise field group display settings.
+ *
+ * @param mixed $settings Raw settings.
+ * @return array
+ */
+function weblock_cf_sanitize_group_settings( $settings ) {
+	$settings = is_array( $settings ) ? $settings : array();
+	$defaults = weblock_cf_group_settings_defaults();
+	$hide     = array();
+	foreach ( (array) ( isset( $settings['hide_on_screen'] ) ? $settings['hide_on_screen'] : array() ) as $key ) {
+		$key = sanitize_key( (string) $key );
+		if ( isset( weblock_cf_hide_on_screen_options()[ $key ] ) && ! in_array( $key, $hide, true ) ) {
+			$hide[] = $key;
+		}
+	}
+	return array(
+		'position'              => isset( $settings['position'] ) && in_array( $settings['position'], array( 'normal', 'side', 'after_title' ), true ) ? $settings['position'] : $defaults['position'],
+		'style'                 => isset( $settings['style'] ) && 'seamless' === $settings['style'] ? 'seamless' : $defaults['style'],
+		'label_placement'       => isset( $settings['label_placement'] ) && 'left' === $settings['label_placement'] ? 'left' : $defaults['label_placement'],
+		'instruction_placement' => isset( $settings['instruction_placement'] ) && 'field' === $settings['instruction_placement'] ? 'field' : $defaults['instruction_placement'],
+		'hide_on_screen'        => $hide,
+		'menu_order'            => isset( $settings['menu_order'] ) ? (int) $settings['menu_order'] : 0,
+		// Only an explicitly saved 0 hides the group from REST; groups
+		// saved before 0.0.12 have no settings and stay included.
+		'show_in_rest'          => array_key_exists( 'show_in_rest', $settings ) ? ( ! empty( $settings['show_in_rest'] ) ? 1 : 0 ) : 1,
+	);
+}
+
+/**
+ * Effective sub field storage name for group / clone fields.
+ * With prefix_name on, values are stored under
+ * "{parent name}_{sub name}" (ACF-compatible behaviour).
+ *
+ * @param array $parent Group / clone field.
+ * @param array $sub Sub field.
+ * @return string
+ */
+function weblock_cf_sub_name( $parent, $sub ) {
+	$name = isset( $sub['name'] ) ? $sub['name'] : '';
+	if ( ! empty( $parent['prefix_name'] ) && ! empty( $parent['name'] ) && '' !== $name ) {
+		return $parent['name'] . '_' . $name;
+	}
+	return $name;
+}
+
+/**
  * Get one field group as an array.
  *
  * @param int $group_id Group post ID.
@@ -376,13 +504,16 @@ function weblock_cf_get_group( $group_id ) {
 	}
 	$fields   = get_post_meta( $group_id, '_wbcf_fields', true );
 	$location = get_post_meta( $group_id, '_wbcf_location', true );
+	$settings = get_post_meta( $group_id, '_wbcf_settings', true );
 	return array(
-		'ID'       => (int) $group_id,
-		'title'    => $post->post_title,
-		'key'      => get_post_meta( $group_id, '_wbcf_key', true ),
-		'fields'   => is_array( $fields ) ? $fields : array(),
-		'location' => is_array( $location ) ? $location : array(),
-		'active'   => 'publish' === $post->post_status,
+		'ID'         => (int) $group_id,
+		'title'      => $post->post_title,
+		'key'        => get_post_meta( $group_id, '_wbcf_key', true ),
+		'fields'     => is_array( $fields ) ? $fields : array(),
+		'location'   => is_array( $location ) ? $location : array(),
+		'active'     => 'publish' === $post->post_status,
+		'menu_order' => (int) $post->menu_order,
+		'settings'   => weblock_cf_sanitize_group_settings( is_array( $settings ) ? $settings : array() ),
 	);
 }
 
@@ -420,10 +551,12 @@ function weblock_cf_get_groups( $active_only = true ) {
  * @return int Group ID.
  */
 function weblock_cf_save_group( $data, $group_id = 0 ) {
+	$group_settings = weblock_cf_sanitize_group_settings( isset( $data['settings'] ) ? $data['settings'] : array() );
 	$postarr = array(
 		'post_type'   => 'wb_field_group',
 		'post_title'  => isset( $data['title'] ) ? sanitize_text_field( $data['title'] ) : __( '無題のグループ', 'weblock-custom-fields' ),
 		'post_status' => ! empty( $data['active'] ) ? 'publish' : 'draft',
+		'menu_order'  => $group_settings['menu_order'],
 	);
 	if ( $group_id ) {
 		$postarr['ID'] = $group_id;
@@ -436,6 +569,7 @@ function weblock_cf_save_group( $data, $group_id = 0 ) {
 	}
 	update_post_meta( $group_id, '_wbcf_fields', weblock_cf_sanitize_fields( isset( $data['fields'] ) ? $data['fields'] : array() ) );
 	update_post_meta( $group_id, '_wbcf_location', weblock_cf_sanitize_location( isset( $data['location'] ) ? $data['location'] : array() ) );
+	update_post_meta( $group_id, '_wbcf_settings', $group_settings );
 	$key = isset( $data['key'] ) && '' !== $data['key'] ? sanitize_key( $data['key'] ) : get_post_meta( $group_id, '_wbcf_key', true );
 	if ( ! $key ) {
 		$key = 'group_' . substr( md5( uniqid( (string) wp_rand(), true ) ), 0, 13 );
@@ -535,6 +669,10 @@ function weblock_cf_rule_matches( $rule, $context ) {
 	$post     = isset( $context['post'] ) ? $context['post'] : null;
 	$actual   = null;
 
+	// Multi-value params (a post can carry several terms / formats):
+	// == matches when any actual value equals, != when none does.
+	$multi = null;
+
 	switch ( $param ) {
 		case 'post_type':
 			$actual = $post ? $post->post_type : null;
@@ -554,7 +692,7 @@ function weblock_cf_rule_matches( $rule, $context ) {
 			}
 			break;
 		case 'user_role':
-			$user = wp_get_current_user();
+			$user = ! empty( $context['user'] ) && is_object( $context['user'] ) ? $context['user'] : wp_get_current_user();
 			if ( $user && $user->ID ) {
 				$match = in_array( $value, (array) $user->roles, true );
 				return '!=' === $operator ? ! $match : $match;
@@ -563,6 +701,122 @@ function weblock_cf_rule_matches( $rule, $context ) {
 		case 'options_page':
 			$actual = isset( $context['options_page'] ) ? (string) $context['options_page'] : null;
 			break;
+		case 'post':
+			if ( $post ) {
+				$actual = (string) $post->ID;
+				if ( ! is_numeric( $value ) ) {
+					$actual = $post->post_name;
+				}
+			}
+			break;
+		case 'post_status':
+			$actual = $post ? (string) $post->post_status : null;
+			break;
+		case 'post_format':
+			if ( $post ) {
+				$format = function_exists( 'get_post_format' ) ? get_post_format( $post ) : false;
+				$actual = $format ? (string) $format : 'standard';
+			}
+			break;
+		case 'post_taxonomy':
+			// Value form: "taxonomy:term_slug" (a bare slug searches
+			// every taxonomy attached to the post).
+			if ( $post ) {
+				$multi = array();
+				if ( false !== strpos( $value, ':' ) ) {
+					list( $tax_name, $term_slug ) = explode( ':', $value, 2 );
+					$terms = function_exists( 'wp_get_post_terms' ) ? wp_get_post_terms( $post->ID, $tax_name, array( 'fields' => 'slugs' ) ) : array();
+					$multi = is_array( $terms ) && ! is_wp_error( $terms ) ? array_map( 'strval', $terms ) : array();
+					$value = $term_slug;
+				} else {
+					foreach ( (array) get_object_taxonomies( $post->post_type ) as $tax_name ) {
+						$terms = function_exists( 'wp_get_post_terms' ) ? wp_get_post_terms( $post->ID, $tax_name, array( 'fields' => 'slugs' ) ) : array();
+						if ( is_array( $terms ) && ! is_wp_error( $terms ) ) {
+							$multi = array_merge( $multi, array_map( 'strval', $terms ) );
+						}
+					}
+				}
+			}
+			break;
+		case 'page_type':
+			if ( $post ) {
+				$types = array();
+				if ( 'page' === $post->post_type ) {
+					$front = (int) get_option( 'page_on_front' );
+					$index = (int) get_option( 'page_for_posts' );
+					if ( $front && $front === (int) $post->ID ) {
+						$types[] = 'front_page';
+					}
+					if ( $index && $index === (int) $post->ID ) {
+						$types[] = 'posts_page';
+					}
+				}
+				if ( 0 === (int) $post->post_parent ) {
+					$types[] = 'top_level';
+				} else {
+					$types[] = 'child';
+				}
+				$children = function_exists( 'get_children' ) ? get_children( array( 'post_parent' => $post->ID, 'post_type' => $post->post_type, 'numberposts' => 1, 'fields' => 'ids' ) ) : array();
+				if ( $children ) {
+					$types[] = 'parent';
+				}
+				$multi = $types;
+			}
+			break;
+		case 'page_parent':
+			if ( $post ) {
+				$actual = (string) (int) $post->post_parent;
+				if ( ! is_numeric( $value ) ) {
+					$parent = (int) $post->post_parent ? get_post( (int) $post->post_parent ) : null;
+					$actual = $parent ? (string) $parent->post_name : '0';
+				}
+			}
+			break;
+		case 'taxonomy':
+			// Term edit screens pass the term being edited.
+			if ( ! empty( $context['term'] ) && is_object( $context['term'] ) && isset( $context['term']->taxonomy ) ) {
+				$actual = (string) $context['term']->taxonomy;
+			} elseif ( ! empty( $context['taxonomy'] ) ) {
+				$actual = (string) $context['taxonomy'];
+			}
+			break;
+		case 'attachment':
+			// Value is a media group: image / video / audio /
+			// application / text. Matches the attachment's mime type.
+			$attachment = null;
+			if ( ! empty( $context['attachment'] ) && is_object( $context['attachment'] ) ) {
+				$attachment = $context['attachment'];
+			} elseif ( $post && 'attachment' === $post->post_type ) {
+				$attachment = $post;
+			}
+			if ( $attachment ) {
+				$mime   = function_exists( 'get_post_mime_type' ) ? (string) get_post_mime_type( $attachment ) : (string) ( isset( $attachment->post_mime_type ) ? $attachment->post_mime_type : '' );
+				$actual = false !== strpos( $mime, '/' ) ? substr( $mime, 0, strpos( $mime, '/' ) ) : $mime;
+			}
+			break;
+		case 'comment':
+			// Value is the post type the comment belongs to.
+			if ( ! empty( $context['comment'] ) && is_object( $context['comment'] ) && isset( $context['comment']->comment_post_ID ) ) {
+				$comment_post = get_post( (int) $context['comment']->comment_post_ID );
+				$actual       = $comment_post ? (string) $comment_post->post_type : null;
+			}
+			break;
+		case 'widget':
+			$actual = isset( $context['widget'] ) ? (string) $context['widget'] : null;
+			break;
+		case 'nav_menu':
+			if ( isset( $context['nav_menu'] ) ) {
+				$menu   = $context['nav_menu'];
+				$actual = is_object( $menu ) ? (string) $menu->slug : (string) $menu;
+				if ( is_numeric( $value ) && is_object( $menu ) && isset( $menu->term_id ) ) {
+					$actual = (string) $menu->term_id;
+				}
+			}
+			break;
+	}
+	if ( null !== $multi ) {
+		$found = in_array( $value, $multi, true );
+		return '!=' === $operator ? ! $found : $found;
 	}
 	if ( null === $actual ) {
 		return false;
@@ -740,7 +994,18 @@ function weblock_cf_sanitize_value( $field, $value ) {
 			return (string) $value;
 		case 'image':
 		case 'file':
+			return absint( $value );
 		case 'post_object':
+			if ( ! empty( $field['multiple'] ) ) {
+				$ids = array();
+				foreach ( (array) $value as $id ) {
+					$id = absint( $id );
+					if ( $id ) {
+						$ids[] = $id;
+					}
+				}
+				return $ids;
+			}
 			return absint( $value );
 		case 'gallery':
 		case 'relationship':
@@ -763,18 +1028,53 @@ function weblock_cf_sanitize_value( $field, $value ) {
 			}
 			return $out;
 		case 'select':
+			$choices = weblock_cf_parse_choices( isset( $field['choices'] ) ? $field['choices'] : '' );
+			if ( ! empty( $field['multiple'] ) ) {
+				$out = array();
+				foreach ( (array) $value as $item ) {
+					$item = sanitize_text_field( (string) $item );
+					if ( ! $choices || isset( $choices[ $item ] ) ) {
+						$out[] = $item;
+					}
+				}
+				return $out;
+			}
+			$value = sanitize_text_field( (string) $value );
+			return ( ! $choices || isset( $choices[ $value ] ) ) ? $value : '';
 		case 'radio':
 		case 'button_group':
 			$choices = weblock_cf_parse_choices( isset( $field['choices'] ) ? $field['choices'] : '' );
 			$value   = sanitize_text_field( (string) $value );
-			return ( ! $choices || isset( $choices[ $value ] ) ) ? $value : '';
+			if ( '' === $value ) {
+				return '';
+			}
+			if ( ! $choices || isset( $choices[ $value ] ) ) {
+				return $value;
+			}
+			// "Other" choice (radio): free text is stored as-is.
+			return ( 'radio' === $type && ! empty( $field['other_choice'] ) ) ? $value : '';
 		case 'true_false':
 			return ! empty( $value ) ? 1 : 0;
 		case 'date_picker':
 			$value = sanitize_text_field( (string) $value );
-			return preg_match( '/^\d{4}-\d{2}-\d{2}$/', $value ) ? $value : '';
+			if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $value ) ) {
+				return '';
+			}
+			$date_format = ! empty( $field['value_format'] ) ? $field['value_format'] : 'Y-m-d';
+			if ( 'Y-m-d' !== $date_format ) {
+				$converted = weblock_cf_normalize_datetime( $value, $date_format, true );
+				return '' !== $converted ? $converted : $value;
+			}
+			return $value;
 		case 'color_picker':
-			$color = sanitize_hex_color( (string) $value );
+			$value = trim( (string) $value );
+			if ( ! empty( $field['enable_opacity'] ) && preg_match( '/^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(0|1|0?\.\d+)\s*\)$/', $value, $m ) ) {
+				if ( (int) $m[1] <= 255 && (int) $m[2] <= 255 && (int) $m[3] <= 255 ) {
+					return sprintf( 'rgba(%d,%d,%d,%s)', (int) $m[1], (int) $m[2], (int) $m[3], (string) (float) $m[4] );
+				}
+				return '';
+			}
+			$color = sanitize_hex_color( $value );
 			return $color ? $color : '';
 		case 'link':
 			$value = is_array( $value ) ? $value : array();
@@ -790,8 +1090,9 @@ function weblock_cf_sanitize_value( $field, $value ) {
 				if ( in_array( $sub['type'], array( 'tab', 'message', 'accordion' ), true ) ) {
 					continue;
 				}
-				$raw = is_array( $value ) && isset( $value[ $sub['name'] ] ) ? $value[ $sub['name'] ] : null;
-				$out[ $sub['name'] ] = weblock_cf_sanitize_value( $sub, $raw );
+				$sub_key     = weblock_cf_sub_name( $field, $sub );
+				$raw         = is_array( $value ) && isset( $value[ $sub_key ] ) ? $value[ $sub_key ] : ( is_array( $value ) && isset( $value[ $sub['name'] ] ) ? $value[ $sub['name'] ] : null );
+				$out[ $sub_key ] = weblock_cf_sanitize_value( $sub, $raw );
 			}
 			return $out;
 		case 'repeater':
@@ -970,6 +1271,84 @@ function weblock_cf_field_is_visible( $field, $siblings, $values ) {
 }
 
 /**
+ * Validate one attachment against a media field's constraints
+ * (allowed mime types, file size in MB, image dimensions).
+ * Added in 0.0.12.
+ *
+ * @param array $field Field definition.
+ * @param int   $attachment_id Attachment ID.
+ * @return string Error message, or '' when valid / not applicable.
+ */
+function weblock_cf_validate_attachment( $field, $attachment_id ) {
+	$attachment_id = absint( $attachment_id );
+	if ( ! $attachment_id ) {
+		return '';
+	}
+	$label = ! empty( $field['label'] ) ? $field['label'] : ( isset( $field['name'] ) ? $field['name'] : '' );
+	if ( ! empty( $field['mime_types'] ) ) {
+		$allowed = array();
+		foreach ( preg_split( '/[\s,]+/', (string) $field['mime_types'] ) as $ext ) {
+			$ext = strtolower( trim( $ext, " \t\n\r\0\x0B." ) );
+			if ( '' !== $ext ) {
+				$allowed[] = $ext;
+			}
+		}
+		if ( $allowed ) {
+			$file = function_exists( 'get_attached_file' ) ? (string) get_attached_file( $attachment_id ) : '';
+			$ext  = strtolower( pathinfo( $file, PATHINFO_EXTENSION ) );
+			if ( ! in_array( $ext, $allowed, true ) ) {
+				return sprintf(
+					/* translators: 1: field label, 2: allowed extensions. */
+					__( '「%1$s」で使えるファイル形式は %2$s のみです。', 'weblock-custom-fields' ),
+					$label,
+					implode( ', ', $allowed )
+				);
+			}
+		}
+	}
+	$file = function_exists( 'get_attached_file' ) ? (string) get_attached_file( $attachment_id ) : '';
+	if ( '' !== $file && file_exists( $file ) ) {
+		$size_mb = filesize( $file ) / 1048576;
+		if ( isset( $field['min_size'] ) && '' !== $field['min_size'] && is_numeric( $field['min_size'] ) && $size_mb < (float) $field['min_size'] ) {
+			return sprintf(
+				/* translators: 1: field label, 2: minimum size (MB). */
+				__( '「%1$s」のファイルサイズは %2$s MB 以上にしてください。', 'weblock-custom-fields' ),
+				$label,
+				$field['min_size']
+			);
+		}
+		if ( isset( $field['max_size'] ) && '' !== $field['max_size'] && is_numeric( $field['max_size'] ) && $size_mb > (float) $field['max_size'] ) {
+			return sprintf(
+				/* translators: 1: field label, 2: maximum size (MB). */
+				__( '「%1$s」のファイルサイズは %2$s MB 以下にしてください。', 'weblock-custom-fields' ),
+				$label,
+				$field['max_size']
+			);
+		}
+	}
+	if ( 'image' === ( isset( $field['type'] ) ? $field['type'] : '' ) || 'gallery' === ( isset( $field['type'] ) ? $field['type'] : '' ) ) {
+		$meta = function_exists( 'wp_get_attachment_metadata' ) ? wp_get_attachment_metadata( $attachment_id ) : false;
+		if ( is_array( $meta ) && isset( $meta['width'], $meta['height'] ) ) {
+			$width  = (int) $meta['width'];
+			$height = (int) $meta['height'];
+			if ( ! empty( $field['min_width'] ) && $width < (int) $field['min_width'] ) {
+				return sprintf( __( '「%1$s」の画像の幅は %2$d px 以上にしてください。', 'weblock-custom-fields' ), $label, (int) $field['min_width'] ); // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment
+			}
+			if ( ! empty( $field['max_width'] ) && $width > (int) $field['max_width'] ) {
+				return sprintf( __( '「%1$s」の画像の幅は %2$d px 以下にしてください。', 'weblock-custom-fields' ), $label, (int) $field['max_width'] ); // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment
+			}
+			if ( ! empty( $field['min_height'] ) && $height < (int) $field['min_height'] ) {
+				return sprintf( __( '「%1$s」の画像の高さは %2$d px 以上にしてください。', 'weblock-custom-fields' ), $label, (int) $field['min_height'] ); // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment
+			}
+			if ( ! empty( $field['max_height'] ) && $height > (int) $field['max_height'] ) {
+				return sprintf( __( '「%1$s」の画像の高さは %2$d px 以下にしてください。', 'weblock-custom-fields' ), $label, (int) $field['max_height'] ); // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment
+			}
+		}
+	}
+	return '';
+}
+
+/**
  * Validate one field value against its validation settings.
  *
  * Only the settings introduced in 0.0.10 are checked here (maxlength,
@@ -1044,6 +1423,41 @@ function weblock_cf_validate_value( $field, $value ) {
 			}
 		}
 	}
+
+	// Media constraints (0.0.12).
+	if ( 'image' === $type || 'file' === $type ) {
+		return weblock_cf_validate_attachment( $field, absint( $value ) );
+	}
+
+	// Count constraints (0.0.12): gallery items, relationship /
+	// post_object selections, repeater rows, flexible layouts.
+	if ( in_array( $type, array( 'gallery', 'relationship', 'repeater', 'flexible_content' ), true ) || ( 'post_object' === $type && ! empty( $field['multiple'] ) ) || ( 'select' === $type && ! empty( $field['multiple'] ) ) ) {
+		$count = is_array( $value ) ? count( array_filter( (array) $value ) ) : 0;
+		if ( ! empty( $field['min_count'] ) && $count < (int) $field['min_count'] ) {
+			return sprintf(
+				/* translators: 1: field label, 2: minimum count. */
+				__( '「%1$s」は %2$d 件以上選択・追加してください。', 'weblock-custom-fields' ),
+				$label,
+				(int) $field['min_count']
+			);
+		}
+		if ( ! empty( $field['max_count'] ) && $count > (int) $field['max_count'] ) {
+			return sprintf(
+				/* translators: 1: field label, 2: maximum count. */
+				__( '「%1$s」は %2$d 件以内にしてください。', 'weblock-custom-fields' ),
+				$label,
+				(int) $field['max_count']
+			);
+		}
+		if ( 'gallery' === $type ) {
+			foreach ( (array) $value as $attachment_id ) {
+				$error = weblock_cf_validate_attachment( $field, $attachment_id );
+				if ( '' !== $error ) {
+					return $error;
+				}
+			}
+		}
+	}
 	return '';
 }
 
@@ -1100,6 +1514,18 @@ function weblock_cf_raw_value( $name, $post_id ) {
 	if ( 'option' === $post_id || 'options' === $post_id ) {
 		return get_option( 'wbcf_option_' . $name, null );
 	}
+	// Extended targets (0.0.12): 'term_{id}', 'user_{id}', 'comment_{id}'.
+	if ( is_string( $post_id ) && preg_match( '/^(term|user|comment)_(\d+)$/', $post_id, $target_match ) ) {
+		$target_id = (int) $target_match[2];
+		if ( 'term' === $target_match[1] ) {
+			$value = get_term_meta( $target_id, $name, true );
+		} elseif ( 'user' === $target_match[1] ) {
+			$value = get_user_meta( $target_id, $name, true );
+		} else {
+			$value = get_comment_meta( $target_id, $name, true );
+		}
+		return '' === $value ? null : $value;
+	}
 	$post_id = $post_id ? (int) $post_id : get_the_ID();
 	if ( ! $post_id ) {
 		return null;
@@ -1119,6 +1545,21 @@ function weblock_cf_store_value( $field, $value, $post_id ) {
 	if ( 'option' === $post_id || 'options' === $post_id ) {
 		update_option( 'wbcf_option_' . $field['name'], $value );
 		update_option( '_wbcf_option_' . $field['name'], $field['key'] );
+		return;
+	}
+	// Extended targets (0.0.12): 'term_{id}', 'user_{id}', 'comment_{id}'.
+	if ( is_string( $post_id ) && preg_match( '/^(term|user|comment)_(\d+)$/', $post_id, $target_match ) ) {
+		$target_id = (int) $target_match[2];
+		if ( 'term' === $target_match[1] ) {
+			update_term_meta( $target_id, $field['name'], $value );
+			update_term_meta( $target_id, '_' . $field['name'], $field['key'] );
+		} elseif ( 'user' === $target_match[1] ) {
+			update_user_meta( $target_id, $field['name'], $value );
+			update_user_meta( $target_id, '_' . $field['name'], $field['key'] );
+		} else {
+			update_comment_meta( $target_id, $field['name'], $value );
+			update_comment_meta( $target_id, '_' . $field['name'], $field['key'] );
+		}
 		return;
 	}
 	$post_id = (int) $post_id;

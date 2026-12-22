@@ -31,6 +31,7 @@
 		btn = e.target.closest('.wbcf-repeater__add');
 		if (btn) {
 			var repeater = btn.closest('[data-wbcf-repeater]');
+			if (!wbcfCountGuard(repeater, '.wbcf-repeater__row', true)) { return; }
 			var template = repeater.querySelector('.wbcf-repeater__template');
 			var rows = repeater.querySelector('.wbcf-repeater__rows');
 			rows.appendChild(template.content.cloneNode(true));
@@ -44,6 +45,7 @@
 		btn = e.target.closest('.wbcf-flex__add-btn');
 		if (btn) {
 			var flex = btn.closest('[data-wbcf-flex]');
+			if (!wbcfCountGuard(flex, '.wbcf-flex__row', true)) { return; }
 			var flexTemplate = flex.querySelector('.wbcf-flex__template[data-layout="' + btn.getAttribute('data-layout') + '"]');
 			var flexRows = flex.querySelector('.wbcf-flex__rows');
 			if (flexTemplate) {
@@ -62,6 +64,9 @@
 			if (!row) { return; }
 			var parent = row.parentElement;
 			if (btn.classList.contains('wbcf-row-remove')) {
+				var guardBox = row.closest('[data-wbcf-repeater], [data-wbcf-flex]');
+				var rowSel = row.classList.contains('wbcf-flex__row') ? '.wbcf-flex__row' : '.wbcf-repeater__row';
+				if (!wbcfCountGuard(guardBox, rowSel, false)) { return; }
 				if (window.confirm((window.wbcfL10n || {}).confirmDel || '削除しますか？')) {
 					row.remove();
 				}
@@ -80,13 +85,15 @@
 		if (btn && window.wp && wp.media) {
 			var mediaBox = btn.closest('[data-wbcf-media]');
 			var isImage = mediaBox.getAttribute('data-wbcf-media') === 'image';
+			var mediaOpts = wbcfMediaOptions(mediaBox, false);
 			var frame = wp.media({
 				title: isImage ? (wbcfL10n.selectImage || '画像を選択') : (wbcfL10n.selectFile || 'ファイルを選択'),
 				multiple: false,
-				library: isImage ? { type: 'image' } : {}
+				library: Object.assign(isImage ? { type: 'image' } : {}, mediaOpts.library || {})
 			});
 			frame.on('select', function () {
 				var attachment = frame.state().get('selection').first().toJSON();
+				if (!wbcfCheckAttachment(mediaBox, attachment)) { return; }
 				mediaBox.querySelector('.wbcf-media__id').value = attachment.id;
 				var preview = mediaBox.querySelector('.wbcf-media__preview');
 				if (isImage) {
@@ -112,13 +119,25 @@
 		btn = e.target.closest('.wbcf-gallery__add');
 		if (btn && window.wp && wp.media) {
 			var gallery = btn.closest('[data-wbcf-gallery]');
+			var gOpts = wbcfMediaOptions(gallery, true);
 			var gFrame = wp.media({
 				title: wbcfL10n.selectImages || '画像を選択',
 				multiple: true,
-				library: { type: 'image' }
+				library: Object.assign({ type: 'image' }, gOpts.library || {})
 			});
 			gFrame.on('select', function () {
+				var maxCount = parseInt(gallery.getAttribute('data-max-count') || '0', 10);
 				var items = gallery.querySelector('.wbcf-gallery__items');
+				var current = items.querySelectorAll('.wbcf-gallery__item').length;
+				var rejected = false;
+				gFrame.state().get('selection').each(function (model) {
+					if (!wbcfCheckAttachment(gallery, model.toJSON())) { rejected = true; }
+				});
+				if (rejected) { return; }
+				if (maxCount > 0 && current + gFrame.state().get('selection').length > maxCount) {
+					window.alert('最大 ' + maxCount + ' 枚までです。');
+					return;
+				}
 				var gTemplate = gallery.querySelector('.wbcf-gallery__template');
 				gFrame.state().get('selection').each(function (model) {
 					var attachment = model.toJSON();
@@ -181,6 +200,161 @@
 		}
 		body.hidden = !willOpen;
 		head.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+	});
+
+	/* ---------------------------------------------------------------
+	 * Detail settings (0.0.12): toggle-all, other choice, media
+	 * constraints, repeater/flexible count guards, relationship
+	 * filters, collapsed summaries, true/false state text.
+	 * ------------------------------------------------------------ */
+	// Checkbox "toggle all".
+	document.addEventListener('change', function (e) {
+		if (!e.target.classList || !e.target.classList.contains('wbcf-toggle-all')) { return; }
+		var wrap = e.target.closest('.wbcf-choices');
+		if (!wrap) { return; }
+		wrap.querySelectorAll('input[type="checkbox"]').forEach(function (box) {
+			if (box !== e.target) { box.checked = e.target.checked; }
+		});
+	});
+
+	// Radio "other" choice: typing in the text box fills the radio value.
+	document.addEventListener('input', function (e) {
+		if (!e.target.classList || !e.target.classList.contains('wbcf-other-text')) { return; }
+		var wrap = e.target.closest('.wbcf-choices');
+		if (!wrap) { return; }
+		var radio = wrap.querySelector('.wbcf-other-radio');
+		if (radio) {
+			radio.value = e.target.value;
+			if (e.target.value !== '') { radio.checked = true; }
+		}
+	});
+
+	// True/false switch: swap the ON/OFF state label.
+	document.addEventListener('change', function (e) {
+		var box = e.target.closest ? e.target.closest('.wbcf-switch') : null;
+		if (!box || e.target.type !== 'checkbox') { return; }
+		var state = box.querySelector('.wbcf-truefalse__state');
+		if (state && state.getAttribute('data-on') && state.getAttribute('data-off')) {
+			state.textContent = e.target.checked ? state.getAttribute('data-on') : state.getAttribute('data-off');
+		}
+	});
+
+	// Media constraints shared by image/file/gallery pickers.
+	function wbcfMediaOptions(box, multiple) {
+		var opts = { multiple: !!multiple };
+		if (!box) { return opts; }
+		var uploadedTo = box.getAttribute('data-uploaded-to');
+		if (uploadedTo) { opts.library = { uploadedTo: parseInt(uploadedTo, 10) }; }
+		return opts;
+	}
+	function wbcfCheckAttachment(box, attachment) {
+		if (!box || !attachment) { return true; }
+		var allowed = box.getAttribute('data-mime-types');
+		if (allowed) {
+			var ext = (attachment.filename || attachment.url || '').split('.').pop().toLowerCase();
+			if (allowed.split(',').indexOf(ext) === -1) {
+				window.alert('このフィールドで使えるファイル形式は ' + allowed.replace(/,/g, ', ') + ' のみです。');
+				return false;
+			}
+		}
+		var sizeMb = attachment.filesizeInBytes ? attachment.filesizeInBytes / 1048576 : null;
+		var minSize = parseFloat(box.getAttribute('data-min-size') || '');
+		var maxSize = parseFloat(box.getAttribute('data-max-size') || '');
+		if (sizeMb !== null && !isNaN(minSize) && sizeMb < minSize) {
+			window.alert('ファイルサイズは ' + minSize + ' MB 以上にしてください。');
+			return false;
+		}
+		if (sizeMb !== null && !isNaN(maxSize) && sizeMb > maxSize) {
+			window.alert('ファイルサイズは ' + maxSize + ' MB 以下にしてください。');
+			return false;
+		}
+		return true;
+	}
+
+	// Repeater / flexible count guards + gallery max.
+	function wbcfCountGuard(container, rowSelector, isAdd) {
+		if (!container) { return true; }
+		var max = parseInt(container.getAttribute('data-max-count') || '0', 10);
+		var min = parseInt(container.getAttribute('data-min-count') || '0', 10);
+		var rowsWrap = container.querySelector('.wbcf-repeater__rows, .wbcf-flex__rows');
+		var count = rowsWrap ? rowsWrap.querySelectorAll(':scope > ' + rowSelector).length : 0;
+		if (isAdd && max > 0 && count >= max) {
+			window.alert('最大 ' + max + ' 件までです。');
+			return false;
+		}
+		if (!isAdd && min > 0 && count <= min) {
+			window.alert('最低 ' + min + ' 件必要です。');
+			return false;
+		}
+		return true;
+	}
+
+	// Relationship / post_object filters.
+	function wbcfApplyRelFilters(wrap) {
+		var select = wrap.querySelector('[data-wbcf-rel-select]');
+		if (!select) { return; }
+		var search = wrap.querySelector('.wbcf-rel-search');
+		var typeF = wrap.querySelector('.wbcf-rel-type-filter');
+		var taxF = wrap.querySelector('.wbcf-rel-tax-filter');
+		var q = search ? search.value.trim().toLowerCase() : '';
+		var t = typeF ? typeF.value : '';
+		var x = taxF ? taxF.value : '';
+		Array.prototype.forEach.call(select.options, function (opt) {
+			if (!opt.value) { opt.hidden = false; return; }
+			var ok = true;
+			if (q && opt.textContent.toLowerCase().indexOf(q) === -1) { ok = false; }
+			if (t && opt.getAttribute('data-post-type') !== t) { ok = false; }
+			if (x) {
+				var terms = (opt.getAttribute('data-terms') || '').split(',');
+				if (terms.indexOf(x) === -1) { ok = false; }
+			}
+			opt.hidden = !ok;
+		});
+	}
+	document.addEventListener('input', function (e) {
+		if (e.target.classList && (e.target.classList.contains('wbcf-rel-search'))) {
+			var wrap = e.target.closest('.wbcf-field');
+			if (wrap) { wbcfApplyRelFilters(wrap); }
+		}
+	});
+	document.addEventListener('change', function (e) {
+		if (e.target.classList && (e.target.classList.contains('wbcf-rel-type-filter') || e.target.classList.contains('wbcf-rel-tax-filter'))) {
+			var wrap = e.target.closest('.wbcf-field');
+			if (wrap) { wbcfApplyRelFilters(wrap); }
+		}
+		// Featured image previews for relationship selections.
+		var select = e.target.closest ? e.target.closest('[data-wbcf-rel-select]') : null;
+		if (select) {
+			var fieldWrap = select.closest('.wbcf-field');
+			var thumbs = fieldWrap ? fieldWrap.querySelector('.wbcf-rel-thumbs') : null;
+			if (thumbs) {
+				thumbs.innerHTML = '';
+				Array.prototype.forEach.call(select.selectedOptions, function (opt) {
+					var thumb = opt.getAttribute('data-thumb');
+					if (!thumb) { return; }
+					var span = document.createElement('span');
+					span.className = 'wbcf-rel-thumb';
+					var img = document.createElement('img');
+					img.src = thumb;
+					img.alt = '';
+					span.appendChild(img);
+					span.appendChild(document.createTextNode(opt.textContent));
+					thumbs.appendChild(span);
+				});
+			}
+		}
+	});
+
+	// Collapsed repeater summary follows the chosen sub field.
+	document.addEventListener('input', function (e) {
+		var row = e.target.closest ? e.target.closest('.wbcf-repeater__row') : null;
+		if (!row) { return; }
+		var summary = row.querySelector('.wbcf-repeater__summary');
+		if (!summary) { return; }
+		var name = summary.getAttribute('data-collapsed-name');
+		if (e.target.name && e.target.name.slice(-('[' + name + ']').length) === '[' + name + ']') {
+			summary.textContent = e.target.value;
+		}
 	});
 
 	// Hide non-first tab panels initially.
@@ -321,7 +495,13 @@
 			maxlength: '', min: '', max: '', step: '', pattern: '',
 			allow_null: 0, multiple: 0, layout: '', display_format: '', value_format: '',
 			roles: [], post_types: [], taxonomy: '', taxonomy_ui: 'checkbox', add_term: 0,
-			open: 0, multi_expand: 0, endpoint: 0
+			open: 0, multi_expand: 0, endpoint: 0,
+			prepend: '', append: '', rows: '', new_lines: '', other_choice: 0, toggle_all: 0,
+			ui_style: '', ui_on_text: '', ui_off_text: '', toolbar: '', editor_tabs: '', media_upload: 1,
+			first_day: '', enable_opacity: 0, min_width: '', max_width: '', min_height: '', max_height: '',
+			min_size: '', max_size: '', mime_types: '', preview_size: '', library: '',
+			min_count: '', max_count: '', filters: [], elements: [], collapsed: '',
+			display: '', prefix_label: 0, prefix_name: 0
 		};
 	}
 	function esc(s) {
@@ -461,6 +641,33 @@
 			html += '<label>返り値<select data-prop="return_format">' +
 				'<option value=""' + (!field.return_format ? ' selected' : '') + '>投稿オブジェクト</option>' +
 				'<option value="id"' + (field.return_format === 'id' ? ' selected' : '') + '>投稿ID</option></select></label>';
+			html += '<label>タクソノミーで絞り込み<select data-prop="taxonomy">' + listOptions(data.taxonomies, field.taxonomy || '', '— 指定なし —') + '</select></label>';
+		}
+		if (field.type === 'post_object') {
+			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="multiple"' + (field.multiple ? ' checked' : '') + '> 複数選択</label>';
+			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
+			html += '<label>UIスタイル<select data-prop="ui_style">' +
+				'<option value=""' + (!field.ui_style ? ' selected' : '') + '>通常</option>' +
+				'<option value="enhanced"' + (field.ui_style === 'enhanced' ? ' selected' : '') + '>装飾付き</option></select></label>';
+		}
+		if (field.type === 'relationship') {
+			html += '<label>最小件数<input type="number" min="0" data-prop="min_count" value="' + esc(field.min_count || '') + '"></label>';
+			html += '<label>最大件数<input type="number" min="0" data-prop="max_count" value="' + esc(field.max_count || '') + '"></label>';
+			html += '<div class="wbcf-builder-wide"><span class="wbcf-builder-checklist-label">絞り込みフィルター</span><span class="wbcf-builder-checklist">' +
+				[['search', '検索'], ['post_type', '投稿タイプ'], ['taxonomy', 'タクソノミー']].map(function (f) {
+					var on = (field.filters || []).indexOf(f[0]) !== -1;
+					return '<label class="wbcf-builder-check"><input type="checkbox" data-checklist="filters" value="' + f[0] + '"' + (on ? ' checked' : '') + '> ' + f[1] + '</label>';
+				}).join('') + '</span></div>';
+			html += '<div class="wbcf-builder-wide"><span class="wbcf-builder-checklist-label">表示要素</span><span class="wbcf-builder-checklist">' +
+				[['featured_image', 'アイキャッチ画像']].map(function (f) {
+					var on = (field.elements || []).indexOf(f[0]) !== -1;
+					return '<label class="wbcf-builder-check"><input type="checkbox" data-checklist="elements" value="' + f[0] + '"' + (on ? ' checked' : '') + '> ' + f[1] + '</label>';
+				}).join('') + '</span></div>';
+			html += '<div class="wbcf-builder-wide"><span class="wbcf-builder-checklist-label">対象の投稿タイプ（フィルター「投稿タイプ」用。未選択なら上の投稿タイプ）</span><span class="wbcf-builder-checklist">' +
+				(data.postTypes || []).map(function (pt) {
+					var on = (field.post_types || []).map(String).indexOf(String(pt.value)) !== -1;
+					return '<label class="wbcf-builder-check"><input type="checkbox" data-checklist="post_types" value="' + esc(pt.value) + '"' + (on ? ' checked' : '') + '> ' + esc(pt.label) + '</label>';
+				}).join('') + '</span></div>';
 		}
 		if (['image', 'file', 'gallery'].indexOf(field.type) !== -1) {
 			html += '<label>返り値<select data-prop="return_format">' +
@@ -470,12 +677,34 @@
 		}
 		if (field.type === 'repeater') {
 			html += '<label>追加ボタン文言<input type="text" data-prop="button_label" value="' + esc(field.button_label) + '" placeholder="行を追加"></label>';
+			html += '<label>最小行数<input type="number" min="0" data-prop="min_count" value="' + esc(field.min_count || '') + '"></label>';
+			html += '<label>最大行数<input type="number" min="0" data-prop="max_count" value="' + esc(field.max_count || '') + '"></label>';
+			html += '<label>レイアウト<select data-prop="layout">' +
+				'<option value=""' + (!field.layout || field.layout === 'block' ? ' selected' : '') + '>ブロック</option>' +
+				'<option value="table"' + (field.layout === 'table' ? ' selected' : '') + '>テーブル</option>' +
+				'<option value="row"' + (field.layout === 'row' ? ' selected' : '') + '>行</option></select></label>';
+			var subOpts = '<option value="">— なし —</option>' + (field.sub_fields || []).map(function (sub) {
+				var v = sub.name || sub.key;
+				return '<option value="' + esc(v) + '"' + (String(field.collapsed || '') === String(v) ? ' selected' : '') + '>' + esc(sub.label || v) + '</option>';
+			}).join('');
+			html += '<label>折りたたみ時に表示するフィールド<select data-prop="collapsed">' + subOpts + '</select></label>';
+		}
+		if (field.type === 'group') {
+			html += '<label>レイアウト<select data-prop="layout">' +
+				'<option value=""' + (!field.layout || field.layout === 'block' ? ' selected' : '') + '>ブロック</option>' +
+				'<option value="table"' + (field.layout === 'table' ? ' selected' : '') + '>テーブル</option>' +
+				'<option value="row"' + (field.layout === 'row' ? ' selected' : '') + '>行</option></select></label>';
 		}
 		if (field.type === 'message') {
 			html += '<label class="wbcf-builder-wide">メッセージ<textarea data-prop="message" rows="3">' + esc(field.message) + '</textarea></label>';
 		}
 		if (field.type === 'clone') {
 			html += '<label>クローン元グループ<select data-prop="clone_group">' + listOptions(data.groups, field.clone_group, '— 選択 —') + '</select></label>';
+			html += '<label>表示形式<select data-prop="display">' +
+				'<option value=""' + (!field.display ? ' selected' : '') + '>シームレス</option>' +
+				'<option value="group"' + (field.display === 'group' ? ' selected' : '') + '>グループ（枠付き）</option></select></label>';
+			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="prefix_label"' + (field.prefix_label ? ' checked' : '') + '> ラベルに接頭辞（親ラベル）を付ける</label>';
+			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="prefix_name"' + (field.prefix_name ? ' checked' : '') + '> 名前に接頭辞（親の名前_）を付ける</label>';
 		}
 		if (['text', 'textarea', 'email', 'url', 'password'].indexOf(field.type) !== -1) {
 			html += '<label>最大文字数<input type="number" min="0" data-prop="maxlength" value="' + esc(field.maxlength || '') + '" placeholder="空なら無制限"></label>';
@@ -545,6 +774,118 @@
 		}
 		html += '</div>';
 
+		if (['text', 'email', 'url', 'password'].indexOf(field.type) !== -1) {
+			html += '<label>前置テキスト<input type="text" data-prop="prepend" value="' + esc(field.prepend || '') + '" placeholder="例: ¥"></label>';
+			html += '<label>後置テキスト<input type="text" data-prop="append" value="' + esc(field.append || '') + '" placeholder="例: 円"></label>';
+		}
+		if (field.type === 'textarea') {
+			html += '<label>行数<input type="number" min="1" data-prop="rows" value="' + esc(field.rows || '') + '" placeholder="5"></label>';
+			html += '<label>改行の処理<select data-prop="new_lines">' +
+				'<option value=""' + (!field.new_lines ? ' selected' : '') + '>そのまま</option>' +
+				'<option value="wpautop"' + (field.new_lines === 'wpautop' ? ' selected' : '') + '>自動で段落（p）に変換</option>' +
+				'<option value="br"' + (field.new_lines === 'br' ? ' selected' : '') + '>改行を &lt;br&gt; に変換</option>' +
+				'<option value="none"' + (field.new_lines === 'none' ? ' selected' : '') + '>変換しない</option></select></label>';
+		}
+		if (field.type === 'select') {
+			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="multiple"' + (field.multiple ? ' checked' : '') + '> 複数選択</label>';
+			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
+			html += '<label>返り値<select data-prop="return_format">' +
+				'<option value=""' + (!field.return_format ? ' selected' : '') + '>値</option>' +
+				'<option value="label"' + (field.return_format === 'label' ? ' selected' : '') + '>ラベル</option>' +
+				'<option value="both"' + (field.return_format === 'both' ? ' selected' : '') + '>値とラベル（配列）</option></select></label>';
+			html += '<label>UIスタイル<select data-prop="ui_style">' +
+				'<option value=""' + (!field.ui_style ? ' selected' : '') + '>通常</option>' +
+				'<option value="enhanced"' + (field.ui_style === 'enhanced' ? ' selected' : '') + '>装飾付き</option></select></label>';
+		}
+		if (field.type === 'checkbox') {
+			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="toggle_all"' + (field.toggle_all ? ' checked' : '') + '> 「すべて選択」トグルを表示</label>';
+			html += '<label>返り値<select data-prop="return_format">' +
+				'<option value=""' + (!field.return_format ? ' selected' : '') + '>値の配列</option>' +
+				'<option value="label"' + (field.return_format === 'label' ? ' selected' : '') + '>ラベルの配列</option>' +
+				'<option value="both"' + (field.return_format === 'both' ? ' selected' : '') + '>値とラベル（配列）</option></select></label>';
+			html += '<label>レイアウト<select data-prop="layout">' +
+				'<option value=""' + (!field.layout ? ' selected' : '') + '>横並び</option>' +
+				'<option value="vertical"' + (field.layout === 'vertical' ? ' selected' : '') + '>縦並び</option></select></label>';
+		}
+		if (field.type === 'radio') {
+			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="allow_null"' + (field.allow_null ? ' checked' : '') + '> 未選択（なし）を許可</label>';
+			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="other_choice"' + (field.other_choice ? ' checked' : '') + '> 「その他」（自由入力）を許可</label>';
+			html += '<label>返り値<select data-prop="return_format">' +
+				'<option value=""' + (!field.return_format ? ' selected' : '') + '>値</option>' +
+				'<option value="label"' + (field.return_format === 'label' ? ' selected' : '') + '>ラベル</option>' +
+				'<option value="both"' + (field.return_format === 'both' ? ' selected' : '') + '>値とラベル（配列）</option></select></label>';
+			html += '<label>レイアウト<select data-prop="layout">' +
+				'<option value=""' + (!field.layout ? ' selected' : '') + '>横並び</option>' +
+				'<option value="vertical"' + (field.layout === 'vertical' ? ' selected' : '') + '>縦並び</option></select></label>';
+		}
+		if (['image', 'file', 'gallery'].indexOf(field.type) !== -1) {
+			html += '<label>対応ファイル形式（拡張子、カンマ区切り）<input type="text" data-prop="mime_types" value="' + esc(field.mime_types || '') + '" placeholder="例: jpg,png,pdf"></label>';
+			html += '<label>最小ファイルサイズ（MB）<input type="number" step="any" min="0" data-prop="min_size" value="' + esc(field.min_size || '') + '"></label>';
+			html += '<label>最大ファイルサイズ（MB）<input type="number" step="any" min="0" data-prop="max_size" value="' + esc(field.max_size || '') + '"></label>';
+			html += '<label>プレビューサイズ<input type="text" data-prop="preview_size" value="' + esc(field.preview_size || '') + '" placeholder="thumbnail"></label>';
+			html += '<label>ライブラリ<select data-prop="library">' +
+				'<option value=""' + (!field.library ? ' selected' : '') + '>すべて</option>' +
+				'<option value="uploaded_to"' + (field.library === 'uploaded_to' ? ' selected' : '') + '>この投稿にアップロード済みのみ</option></select></label>';
+		}
+		if (['image', 'gallery'].indexOf(field.type) !== -1) {
+			html += '<label>最小の幅（px）<input type="number" min="0" data-prop="min_width" value="' + esc(field.min_width || '') + '"></label>';
+			html += '<label>最大の幅（px）<input type="number" min="0" data-prop="max_width" value="' + esc(field.max_width || '') + '"></label>';
+			html += '<label>最小の高さ（px）<input type="number" min="0" data-prop="min_height" value="' + esc(field.min_height || '') + '"></label>';
+			html += '<label>最大の高さ（px）<input type="number" min="0" data-prop="max_height" value="' + esc(field.max_height || '') + '"></label>';
+		}
+		if (field.type === 'gallery') {
+			html += '<label>最小枚数<input type="number" min="0" data-prop="min_count" value="' + esc(field.min_count || '') + '"></label>';
+			html += '<label>最大枚数<input type="number" min="0" data-prop="max_count" value="' + esc(field.max_count || '') + '"></label>';
+		}
+		if (field.type === 'wysiwyg') {
+			html += '<label>ツールバー<select data-prop="toolbar">' +
+				'<option value=""' + (!field.toolbar ? ' selected' : '') + '>フル</option>' +
+				'<option value="basic"' + (field.toolbar === 'basic' ? ' selected' : '') + '>ベーシック</option></select></label>';
+			html += '<label>タブ<select data-prop="editor_tabs">' +
+				'<option value=""' + (!field.editor_tabs ? ' selected' : '') + '>両方</option>' +
+				'<option value="visual"' + (field.editor_tabs === 'visual' ? ' selected' : '') + '>ビジュアルのみ</option>' +
+				'<option value="text"' + (field.editor_tabs === 'text' ? ' selected' : '') + '>テキストのみ</option></select></label>';
+			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="media_upload"' + (field.media_upload === undefined || field.media_upload ? ' checked' : '') + '> メディアアップロードボタンを表示</label>';
+		}
+		if (['date_picker', 'date_time_picker'].indexOf(field.type) !== -1) {
+			html += '<label>表示フォーマット<input type="text" data-prop="display_format" value="' + esc(field.display_format || '') + '" placeholder="例: Y/m/d"></label>';
+			html += '<label>返却フォーマット<input type="text" data-prop="value_format" value="' + esc(field.value_format || '') + '" placeholder="Y-m-d"></label>';
+			html += '<label>週の開始曜日<select data-prop="first_day">' +
+				'<option value=""' + (field.first_day === '' || field.first_day === undefined ? ' selected' : '') + '>サイト設定に従う</option>' +
+				'<option value="0"' + (String(field.first_day) === '0' ? ' selected' : '') + '>日曜日</option>' +
+				'<option value="1"' + (String(field.first_day) === '1' ? ' selected' : '') + '>月曜日</option>' +
+				'<option value="6"' + (String(field.first_day) === '6' ? ' selected' : '') + '>土曜日</option></select></label>';
+		}
+		if (field.type === 'time_picker') {
+			html += '<label>表示フォーマット<input type="text" data-prop="display_format" value="' + esc(field.display_format || '') + '" placeholder="例: H:i"></label>';
+			html += '<label>返却フォーマット<input type="text" data-prop="value_format" value="' + esc(field.value_format || '') + '" placeholder="H:i:s"></label>';
+		}
+		if (field.type === 'true_false') {
+			html += '<label>ONの文言<input type="text" data-prop="ui_on_text" value="' + esc(field.ui_on_text || '') + '" placeholder="有効"></label>';
+			html += '<label>OFFの文言<input type="text" data-prop="ui_off_text" value="' + esc(field.ui_off_text || '') + '" placeholder="無効"></label>';
+			html += '<label>UIスタイル<select data-prop="ui_style">' +
+				'<option value=""' + (!field.ui_style ? ' selected' : '') + '>スイッチ風トグル</option>' +
+				'<option value="checkbox"' + (field.ui_style === 'checkbox' ? ' selected' : '') + '>チェックボックス</option></select></label>';
+			html += '<label>メッセージ（チェックボックス横）<input type="text" data-prop="message" value="' + esc(field.message || '') + '"></label>';
+		}
+		if (field.type === 'color_picker') {
+			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="enable_opacity"' + (field.enable_opacity ? ' checked' : '') + '> 透明度（アルファ）を許可</label>';
+			html += '<label>返り値<select data-prop="return_format">' +
+				'<option value=""' + (!field.return_format ? ' selected' : '') + '>文字列（Hex / RGBA）</option>' +
+				'<option value="array"' + (field.return_format === 'array' ? ' selected' : '') + '>RGBA配列（透明度ON時）</option></select></label>';
+		}
+		if (field.type === 'link') {
+			html += '<label>返り値<select data-prop="return_format">' +
+				'<option value=""' + (!field.return_format ? ' selected' : '') + '>配列（URL・テキスト・ターゲット）</option>' +
+				'<option value="url"' + (field.return_format === 'url' ? ' selected' : '') + '>URLのみ</option></select></label>';
+		}
+		if (field.type === 'tab') {
+			html += '<label>配置<select data-prop="layout">' +
+				'<option value=""' + (!field.layout || field.layout === 'top' ? ' selected' : '') + '>上</option>' +
+				'<option value="left"' + (field.layout === 'left' ? ' selected' : '') + '>左</option></select></label>';
+			html += '<label class="wbcf-builder-check"><input type="checkbox" data-prop="endpoint"' + (field.endpoint ? ' checked' : '') + '> 終端マーカー（ここでタブを閉じる）</label>';
+		}
+
 		var w = field.wrapper || {};
 		html += '<div class="wbcf-builder-grid wbcf-builder-extra">';
 		html += '<label>ラッパー幅（%）<input type="number" min="0" max="100" data-wprop="width" value="' + esc(w.width || '') + '" placeholder="空なら100%"></label>';
@@ -561,6 +902,11 @@
 			html += '</div>';
 		}
 		if (field.type === 'flexible_content') {
+			html += '<div class="wbcf-builder-grid">';
+			html += '<label>追加ボタン文言<input type="text" data-prop="button_label" value="' + esc(field.button_label) + '" placeholder="レイアウトを追加"></label>';
+			html += '<label>最小レイアウト数<input type="number" min="0" data-prop="min_count" value="' + esc(field.min_count || '') + '"></label>';
+			html += '<label>最大レイアウト数<input type="number" min="0" data-prop="max_count" value="' + esc(field.max_count || '') + '"></label>';
+			html += '</div>';
 			html += '<div class="wbcf-builder-sub">';
 			html += '<p class="wbcf-builder-sub__title">レイアウト</p>';
 			(field.layouts || []).forEach(function (layout, li) {
@@ -794,13 +1140,24 @@
 	var locationEl = document.getElementById('wbcf-location');
 	var paramLabels = {
 		post_type: '投稿タイプ', page: '固定ページ', page_template: 'ページテンプレート',
-		user_role: 'ユーザーロール', options_page: '設定ページ'
+		user_role: 'ユーザーロール', options_page: '設定ページ',
+		post: '個別投稿', post_status: '投稿ステータス', post_format: '投稿フォーマット',
+		post_taxonomy: '投稿タクソノミー', page_type: 'ページタイプ', page_parent: '親ページ',
+		taxonomy: 'タクソノミー', attachment: 'メディア', comment: 'コメント',
+		widget: 'ウィジェット', nav_menu: 'メニュー'
 	};
-	function valueOptions(param, selected) {
-		var list = {
+	function locationLists() {
+		return {
 			post_type: data.postTypes, page: data.pages, page_template: data.templates,
-			user_role: data.roles, options_page: data.optionsPages
-		}[param] || [];
+			user_role: data.roles, options_page: data.optionsPages,
+			post: data.posts, post_status: data.postStatuses, post_format: data.postFormats,
+			post_taxonomy: data.postTaxonomies, page_type: data.pageTypes, page_parent: data.pages,
+			taxonomy: data.taxonomies, attachment: data.attachments, comment: data.postTypes,
+			widget: data.widgets, nav_menu: data.navMenus
+		};
+	}
+	function valueOptions(param, selected) {
+		var list = locationLists()[param] || [];
 		return listOptions(list, selected);
 	}
 	function renderLocation() {
@@ -834,7 +1191,7 @@
 		var prop = e.target.getAttribute('data-loc');
 		state.location[gi][ri][prop] = e.target.value;
 		if (prop === 'param') {
-			var list = { post_type: data.postTypes, page: data.pages, page_template: data.templates, user_role: data.roles, options_page: data.optionsPages }[e.target.value] || [];
+			var list = locationLists()[e.target.value] || [];
 			state.location[gi][ri].value = list.length ? String(list[0].value) : '';
 			renderLocation();
 		}

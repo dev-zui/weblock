@@ -136,11 +136,75 @@ function weblock_cf_format_value( $field, $value ) {
 			}
 			return $out;
 		case 'post_object':
+			if ( ! empty( $field['multiple'] ) ) {
+				$out = array();
+				foreach ( (array) $value as $id ) {
+					$post = get_post( absint( $id ) );
+					if ( $post ) {
+						$out[] = ( isset( $field['return_format'] ) && 'id' === $field['return_format'] ) ? (int) $post->ID : $post;
+					}
+				}
+				return $out;
+			}
 			$post = get_post( absint( $value ) );
 			if ( isset( $field['return_format'] ) && 'id' === $field['return_format'] ) {
 				return $post ? (int) $post->ID : null;
 			}
 			return $post;
+		case 'select':
+		case 'checkbox':
+		case 'radio':
+			// Return format (0.0.12): '' = value(s), 'label' =
+			// label(s), 'both' = array of { value, label }.
+			$choices = weblock_cf_parse_choices( isset( $field['choices'] ) ? $field['choices'] : '' );
+			$format  = isset( $field['return_format'] ) ? $field['return_format'] : '';
+			$convert = function ( $single ) use ( $choices, $format ) {
+				$single = (string) $single;
+				$label  = isset( $choices[ $single ] ) ? $choices[ $single ] : $single;
+				if ( 'label' === $format ) {
+					return $label;
+				}
+				if ( 'both' === $format ) {
+					return array(
+						'value' => $single,
+						'label' => $label,
+					);
+				}
+				return $single;
+			};
+			if ( 'checkbox' === $type || ! empty( $field['multiple'] ) ) {
+				$out = array();
+				foreach ( (array) $value as $single ) {
+					$out[] = $convert( $single );
+				}
+				return $out;
+			}
+			return $convert( $value );
+		case 'link':
+			if ( isset( $field['return_format'] ) && 'url' === $field['return_format'] ) {
+				return is_array( $value ) && isset( $value['url'] ) ? $value['url'] : '';
+			}
+			return $value;
+		case 'color_picker':
+			if ( isset( $field['return_format'] ) && 'array' === $field['return_format'] && ! empty( $field['enable_opacity'] )
+				&& preg_match( '/^rgba\((\d+),(\d+),(\d+),([0-9.]+)\)$/', (string) $value, $m ) ) {
+				return array(
+					'red'   => (int) $m[1],
+					'green' => (int) $m[2],
+					'blue'  => (int) $m[3],
+					'alpha' => (float) $m[4],
+				);
+			}
+			return $value;
+		case 'textarea':
+			$new_lines = isset( $field['new_lines'] ) ? $field['new_lines'] : '';
+			if ( 'wpautop' === $new_lines ) {
+				return wpautop( (string) $value );
+			}
+			if ( 'br' === $new_lines ) {
+				return nl2br( (string) $value );
+			}
+			return $value;
 		case 'relationship':
 			$out = array();
 			foreach ( (array) $value as $id ) {
@@ -200,7 +264,8 @@ function weblock_cf_format_value( $field, $value ) {
 		case 'clone':
 			$out = array();
 			foreach ( weblock_cf_clone_sub_fields( $field ) as $sub ) {
-				$out[ $sub['name'] ] = weblock_cf_format_value( $sub, isset( $value[ $sub['name'] ] ) ? $value[ $sub['name'] ] : null );
+				$sub_key      = weblock_cf_sub_name( $field, $sub );
+				$out[ $sub_key ] = weblock_cf_format_value( $sub, isset( $value[ $sub_key ] ) ? $value[ $sub_key ] : ( isset( $value[ $sub['name'] ] ) ? $value[ $sub['name'] ] : null ) );
 			}
 			return $out;
 		case 'repeater':
@@ -585,6 +650,9 @@ function weblock_cf_rest_fields_value( $object ) {
 	}
 	$values = array();
 	foreach ( weblock_cf_groups_for_context( array( 'post' => $post ) ) as $group ) {
+		if ( isset( $group['settings'] ) && array_key_exists( 'show_in_rest', (array) $group['settings'] ) && empty( $group['settings']['show_in_rest'] ) ) {
+			continue;
+		}
 		foreach ( $group['fields'] as $field ) {
 			if ( in_array( $field['type'], array( 'tab', 'message', 'accordion' ), true ) || '' === $field['name'] ) {
 				continue;
