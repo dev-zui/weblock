@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       テーマ不問。料金表・口コミ・比較表・ランキング・FAQ・CTA・ボタン・アイコンボックス・ロゴスライダーのオリジナルブロックを、インストールだけで追加できます。文字はブロック上で直接編集でき、色や文字サイズは右側パネルで設定できます。
  * Update URI:        https://weblock.works
- * Version:           0.0.13
+ * Version:           0.0.14
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EPHEMERAL_BLOCKS_VERSION', '0.0.13' );
+define( 'EPHEMERAL_BLOCKS_VERSION', '0.0.14' );
 define( 'EPHEMERAL_BLOCKS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'EPHEMERAL_BLOCKS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -145,4 +145,4 @@ add_filter( 'block_categories_all', 'ephemeral_blocks_block_category' );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'afiblock', __FILE__, EPHEMERAL_BLOCKS_VERSION, 'WeBlock Block Library' );
+weblock_update_checker_init( 'block-library', __FILE__, EPHEMERAL_BLOCKS_VERSION, 'WeBlock Block Library' );
