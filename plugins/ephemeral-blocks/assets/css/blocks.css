@@ -151,17 +151,21 @@ input, select, textarea { font-size: max(16px, 1em); }
 .eb-iconbox__title{font-size:1.1em;font-weight:800;margin:0 0 .3em;line-height:1.4}
 .eb-iconbox__text{margin:0;white-space:pre-line}
 @media(max-width:767px){.eb-iconbox.is-sp-horizontal{flex-direction:row;align-items:flex-start;text-align:left}.eb-iconbox.is-sp-horizontal .eb-iconbox__icon{width:48px;height:48px;font-size:22px}}
-/* Logo slider (full width: ignores theme content width / margins) */
-.eb-logo-slider{--eb-logo-height:80px;--eb-logo-height-sp:60px;--eb-logo-gap:40px;width:var(--eb-logo-vw,100vw);max-width:none;margin-left:calc(50% - var(--eb-logo-vw,100vw) * .5);margin-right:calc(50% - var(--eb-logo-vw,100vw) * .5);overflow:hidden;padding:20px 0;touch-action:pan-y;-webkit-perspective:1000px;perspective:1000px;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+/* Logo slider (full width: ignores theme content width / margins).
+   Multi-row blocks wrap each row in .eb-logo-slider__row with its own
+   direction; single-row blocks saved earlier have no row wrapper and
+   keep the direction / is-animating classes on the slider itself. */
+.eb-logo-slider{--eb-logo-height:80px;--eb-logo-height-sp:60px;--eb-logo-gap:40px;--eb-logo-row-gap:24px;width:var(--eb-logo-vw,100vw);max-width:none;margin-left:calc(50% - var(--eb-logo-vw,100vw) * .5);margin-right:calc(50% - var(--eb-logo-vw,100vw) * .5);overflow:hidden;padding:20px 0;touch-action:pan-y;-webkit-perspective:1000px;perspective:1000px;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.eb-logo-slider__row + .eb-logo-slider__row{margin-top:var(--eb-logo-row-gap)}
 .eb-logo-slider__viewport{overflow:hidden;width:100%}
 .eb-logo-slider__track{display:flex;width:max-content;align-items:center;will-change:transform;-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
-.eb-logo-slider.is-animating .eb-logo-slider__track{animation:eb-logo-scroll var(--eb-logo-duration,30s) linear infinite}
-.eb-logo-slider.is-direction-right.is-animating .eb-logo-slider__track{animation-direction:reverse}
-.eb-logo-slider.is-pause-hover:hover .eb-logo-slider__track,.eb-logo-slider.is-pause-hover:focus-within .eb-logo-slider__track{animation-play-state:paused}
+.eb-logo-slider.is-animating .eb-logo-slider__track,.eb-logo-slider__row.is-animating .eb-logo-slider__track{animation:eb-logo-scroll var(--eb-logo-duration,30s) linear infinite}
+.eb-logo-slider.is-direction-right.is-animating .eb-logo-slider__track,.eb-logo-slider__row.is-direction-right.is-animating .eb-logo-slider__track{animation-direction:reverse}
+.eb-logo-slider.is-pause-hover:not(.is-multi-row):hover .eb-logo-slider__track,.eb-logo-slider.is-pause-hover:not(.is-multi-row):focus-within .eb-logo-slider__track,.eb-logo-slider.is-pause-hover .eb-logo-slider__row:hover .eb-logo-slider__track,.eb-logo-slider.is-pause-hover .eb-logo-slider__row:focus-within .eb-logo-slider__track{animation-play-state:paused}
 @keyframes eb-logo-scroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(-1 * var(--eb-logo-shift,50%)),0,0)}}
 .eb-logo-slider__set{display:flex;align-items:center;flex:none}
 .eb-logo-slider__item{flex:none;height:var(--eb-logo-height);display:flex;align-items:center;justify-content:center;padding-right:var(--eb-logo-gap);-webkit-transform:translateZ(0);transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .eb-logo-slider__link{display:flex;align-items:center;height:100%}
 .eb-logo-slider__item img{height:100%;width:auto;max-width:none;display:block;object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 @media(max-width:767px){.eb-logo-slider__item{height:var(--eb-logo-height-sp)}}
-@media(prefers-reduced-motion:reduce){.eb-logo-slider.is-animating .eb-logo-slider__track{animation:none}}
+@media(prefers-reduced-motion:reduce){.eb-logo-slider.is-animating .eb-logo-slider__track,.eb-logo-slider__row.is-animating .eb-logo-slider__track{animation:none}}

@@ -55,3 +55,11 @@
 .eb-logo-slider__item{position:relative}
 .eb-logo-slider__placeholder{border:1px dashed #c3cad6;border-radius:12px;color:#5b6472;padding:28px 20px;text-align:center}
 .eb-logo-slider__actions{display:flex;justify-content:center;margin-top:14px}
+/* Logo slider rows in the editor: one framed section per row */
+.eb-logo-slider__edit-row{border:1px dashed #c3cad6;border-radius:12px;padding:14px}
+.eb-logo-slider__edit-row + .eb-logo-slider__edit-row{margin-top:14px}
+.eb-logo-slider__edit-row-header{align-items:center;display:flex;justify-content:space-between;margin-bottom:10px}
+.eb-logo-slider__edit-row-label{font-size:14px;font-weight:800}
+.eb-logo-slider__row-tools .eb-item-tools{position:static}
+.eb-logo-slider__panel-row-label{border-top:1px solid #e3e7ee;font-weight:800;margin:16px 0 8px;padding-top:14px}
+.eb-logo-slider__panel-row-label:first-child{border-top:0;margin-top:0;padding-top:0}
