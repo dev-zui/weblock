@@ -698,6 +698,15 @@ function weblock_cf_export_fields( $fields ) {
 			'placeholder'   => $field['placeholder'],
 			'choices'       => weblock_cf_parse_choices( $field['choices'] ),
 		);
+		if ( ! empty( $field['conditional_logic'] ) ) {
+			$item['conditional_logic'] = $field['conditional_logic'];
+		}
+		if ( ! empty( $field['wrapper'] ) && ( ! empty( $field['wrapper']['width'] ) || '' !== $field['wrapper']['class'] || '' !== $field['wrapper']['id'] ) ) {
+			$item['wrapper'] = $field['wrapper'];
+		}
+		if ( ! empty( $field['maxlength'] ) ) {
+			$item['maxlength'] = (int) $field['maxlength'];
+		}
 		if ( ! empty( $field['sub_fields'] ) ) {
 			$item['sub_fields'] = weblock_cf_export_fields( $field['sub_fields'] );
 		}
@@ -906,7 +915,8 @@ function weblock_cf_handle_save_options() {
 	if ( ! $page || ! current_user_can( $page['capability'] ) || ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wbcf_save_options_' . $slug ) ) {
 		wp_die( esc_html__( '権限がありません。', 'weblock-custom-fields' ) );
 	}
-	$group_ids = isset( $_POST['wbcf_groups'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['wbcf_groups'] ) ) : array();
+	$group_ids  = isset( $_POST['wbcf_groups'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['wbcf_groups'] ) ) : array();
+	$all_errors = array();
 	foreach ( $group_ids as $group_id ) {
 		$group = weblock_cf_get_group( $group_id );
 		if ( ! $group ) {
@@ -915,13 +925,29 @@ function weblock_cf_handle_save_options() {
 		$submitted = isset( $_POST[ 'wbcf_' . $group_id ] ) && is_array( $_POST[ 'wbcf_' . $group_id ] )
 			? wp_unslash( $_POST[ 'wbcf_' . $group_id ] ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised per field.
 			: array();
+		$clean = array();
 		foreach ( $group['fields'] as $field ) {
 			if ( in_array( $field['type'], array( 'tab', 'message' ), true ) ) {
 				continue;
 			}
 			$raw = isset( $submitted[ $field['name'] ] ) ? $submitted[ $field['name'] ] : null;
-			weblock_cf_store_value( $field, weblock_cf_sanitize_value( $field, $raw ), 'option' );
+			$clean[ $field['name'] ] = weblock_cf_sanitize_value( $field, $raw );
 		}
+		// Validation (0.0.10): invalid fields keep their previous value.
+		$all_errors = array_merge( $all_errors, weblock_cf_validate_fields( $group['fields'], $clean ) );
+		foreach ( $group['fields'] as $field ) {
+			if ( in_array( $field['type'], array( 'tab', 'message' ), true ) ) {
+				continue;
+			}
+			if ( '' !== weblock_cf_validate_value( $field, $clean[ $field['name'] ] ) ) {
+				continue;
+			}
+			weblock_cf_store_value( $field, $clean[ $field['name'] ], 'option' );
+		}
+	}
+	if ( $all_errors ) {
+		wp_safe_redirect( admin_url( 'admin.php?page=wbcf-' . $slug . '&wbcf_error=' . rawurlencode( implode( ' ', $all_errors ) . __( 'エラーがあったフィールドは保存されませんでした。', 'weblock-custom-fields' ) ) ) );
+		exit;
 	}
 	if ( ! empty( $page['updated_message'] ) ) {
 		wp_safe_redirect( admin_url( 'admin.php?page=wbcf-' . $slug . '&wbcf_updated=1' ) );

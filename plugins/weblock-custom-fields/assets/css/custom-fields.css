@@ -143,6 +143,17 @@
 .wbcf-icon-modal__item:hover, .wbcf-icon-modal__item:focus { border-color: #c80100; background: #fdf0f0; }
 .wbcf-icon-modal__item .dashicons { font-size: 22px; width: 22px; height: 22px; }
 .wbcf-icon-modal__name { font-size: 10px; color: #646970; word-break: break-all; text-align: center; line-height: 1.3; }
+/* --- Wrapper / conditional logic / validation (0.0.10) --- */
+.wbcf-field[hidden] { display: none !important; }
+.wbcf-builder-field__key { color: #646970; font-size: 12px; }
+.wbcf-builder-field__key code { color: #646970; }
+.wbcf-builder-extra { margin-top: 4px; }
+.wbcf-builder-cond { margin-top: 14px; padding: 14px; border: 1px dashed #dcdcde; border-radius: 12px; background: #fff; }
+.wbcf-builder-cond__title { margin: 0 0 12px; font-weight: 700; }
+.wbcf-builder-cond__group { margin-bottom: 12px; padding: 12px; border: 1px solid #e7e8ea; border-radius: 8px; background: #fcfcfc; }
+.wbcf-builder-cond__or { display: inline-block; margin: 0 0 10px; padding: 2px 12px; border-radius: 999px; background: #fdf0f0; color: #c80100; font-size: 12px; font-weight: 700; }
+.wbcf-builder-cond__rule { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.wbcf-builder-cond__rule select, .wbcf-builder-cond__rule input[type="text"] { font-size: 16px; }
 .wbcf-details { margin-top: 18px; border: 1px solid #e7e8ea; border-radius: 12px; background: #fcfcfc; }
 .wbcf-details > summary { padding: 14px 18px; font-weight: 700; cursor: pointer; font-size: 14px; }
 .wbcf-details__body { padding: 4px 18px 18px; }
