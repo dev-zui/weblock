@@ -468,6 +468,7 @@ function kisaragi_settings_defaults() {
 		'marker_color_sub'      => '#ffc4d6',
 		'button_color'          => '',
 		'button_text_color'     => '',
+		'button_presets'        => '',
 		'custom_formats'        => '',
 		'border_boxes'          => '',
 		'icon_boxes'            => '',
@@ -654,6 +655,41 @@ function kisaragi_editor_box_styles( $kind ) {
 	return apply_filters( 'kisaragi_editor_box_styles', $boxes, $kind );
 }
 
+/**
+ * ボタンプリセット登録行をパースする。
+ * 1行1件「名前 | #背景色 | #文字色」。最大10件。
+ * 登録するとボタンブロックのブロックスタイルとして選べるようになる。
+ */
+function kisaragi_button_presets() {
+	$presets = array();
+	$lines   = preg_split( '/\r\n|\r|\n/', (string) kisaragi_setting( 'button_presets' ) );
+	foreach ( $lines as $line ) {
+		$line = trim( $line );
+		if ( '' === $line || count( $presets ) >= 10 || false === strpos( $line, '|' ) ) {
+			continue;
+		}
+		$parts = array_map( 'trim', explode( '|', $line ) );
+		$name  = sanitize_text_field( $parts[0] );
+		$bg    = isset( $parts[1] ) ? sanitize_hex_color( $parts[1] ) : '';
+		$text  = isset( $parts[2] ) ? sanitize_hex_color( $parts[2] ) : '';
+		if ( '' === $name || ! $bg ) {
+			continue;
+		}
+		$presets[] = array(
+			'name' => $name,
+			'bg'   => $bg,
+			'text' => $text ? $text : '#ffffff',
+			'slug' => 'ksg-btn-' . ( count( $presets ) + 1 ),
+		);
+	}
+	/**
+	 * ボタンプリセット一覧を変更する。
+	 *
+	 * @param array $presets プリセット一覧。
+	 */
+	return apply_filters( 'kisaragi_button_presets', $presets );
+}
+
 /** ボーダーボックス／アイコンボックスのCSS（フロント／エディタ共通）。 */
 function kisaragi_editor_box_css() {
 	$css = '';
@@ -672,6 +708,10 @@ function kisaragi_editor_box_css() {
 		$selector = '.ksg-box.is-style-' . $box['slug'];
 		$css .= $selector . '{border:1px solid ' . $box['color'] . '}';
 		$css .= $selector . ' .ksg-box__title::before{content:"' . $box['extra'] . '";width:26px;height:26px;border-radius:50%;background:' . $box['color'] . ';color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.85em}';
+	}
+	foreach ( kisaragi_button_presets() as $preset ) {
+		$selector = '.wp-block-button.is-style-' . $preset['slug'] . ' .wp-block-button__link';
+		$css .= $selector . '{background:' . $preset['bg'] . ';color:' . $preset['text'] . ';border-color:' . $preset['bg'] . '}';
 	}
 	/**
 	 * エディタ用ボックススタイルの生成CSSを変更する。
@@ -1642,6 +1682,28 @@ function kisaragi_part_shortcode( $atts ) {
 	return kisaragi_render_part( $atts['id'] );
 }
 add_shortcode( 'kisaragi_part', 'kisaragi_part_shortcode' );
+
+/** ブロックパーツ一覧に「呼び出しコード」列を追加する（SWELLのブログパーツ一覧と同形式）。 */
+function kisaragi_part_list_columns( $columns ) {
+	$next = array();
+	foreach ( $columns as $key => $label ) {
+		$next[ $key ] = $label;
+		if ( 'title' === $key ) {
+			$next['ksg_shortcode'] = __( '呼び出しコード', 'kisaragi' );
+		}
+	}
+	return $next;
+}
+add_filter( 'manage_ksg_part_posts_columns', 'kisaragi_part_list_columns' );
+
+function kisaragi_part_list_column_content( $column, $post_id ) {
+	if ( 'ksg_shortcode' !== $column ) {
+		return;
+	}
+	$code = '[kisaragi_part id="' . (int) $post_id . '"]';
+	echo '<input type="text" readonly value="' . esc_attr( $code ) . '" style="width:190px;max-width:100%" onclick="this.select()" aria-label="' . esc_attr__( '呼び出しコード', 'kisaragi' ) . '">';
+}
+add_action( 'manage_ksg_part_posts_custom_column', 'kisaragi_part_list_column_content', 10, 2 );
 
 /** カスタマイザーで配置されたパーツ＋広告枠を出力。 */
 function kisaragi_output_slot( $part_key, $ad_key = '' ) {

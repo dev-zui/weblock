@@ -66,6 +66,12 @@
       var extra = cleanText(field(row, 'extra')) || (key === 'icon_boxes' ? '!' : 'solid');
       return (name || '無題') + ' | ' + rowColor(row) + ' | ' + extra;
     }
+    if (key === 'button_presets') {
+      var pickers = row.querySelectorAll('[data-ksg-color-picker]');
+      var bg = normalizeHex(pickers[0] ? pickers[0].value : '') || '#c80100';
+      var text = normalizeHex(pickers[1] ? pickers[1].value : '') || '#ffffff';
+      return (name || '無題') + ' | ' + bg + ' | ' + text;
+    }
     if (key === 'balloon_sets') {
       var side = field(row, 'side') === 'right' ? 'right' : 'left';
       return (name || '無題') + ' | ' + cleanText(field(row, 'image')) + ' | ' + rowColor(row) + ' | ' + side;
@@ -157,6 +163,16 @@
           empty.textContent = '画像なし';
           thumb.replaceWith(empty);
         }
+      }
+    } else if (key === 'button_presets') {
+      var bpPickers = row.querySelectorAll('[data-ksg-color-picker]');
+      var bpBg = normalizeHex(bpPickers[0] ? bpPickers[0].value : '') || '#c80100';
+      var bpText = normalizeHex(bpPickers[1] ? bpPickers[1].value : '') || '#ffffff';
+      var bpPreview = row.querySelector('[data-ksg-button-preset-preview]');
+      if (bpPreview) {
+        bpPreview.style.background = bpBg;
+        bpPreview.style.borderColor = bpBg;
+        bpPreview.style.color = bpText;
       }
     } else if (key === 'editor_font_sizes') {
       var size = Math.max(8, Math.min(96, parseInt(field(row, 'size'), 10) || 16));

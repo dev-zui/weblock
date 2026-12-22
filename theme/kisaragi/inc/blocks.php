@@ -2876,11 +2876,15 @@ function kisaragi_block_styles() {
 			register_block_style( $style[0], array( 'name' => $style[1], 'label' => $style[2] ) );
 		}
 	}
-	// 管理画面「エディター」で登録したボーダーボックス／アイコンボックス。
+	// 管理画面「アセット」で登録したボーダーボックス／アイコンボックス。
 	foreach ( array( 'border', 'icon' ) as $kind ) {
 		foreach ( kisaragi_editor_box_styles( $kind ) as $box ) {
 			register_block_style( 'kisaragi/box', array( 'name' => $box['slug'], 'label' => $box['name'] ) );
 		}
+	}
+	// 管理画面「アセット」で登録したボタンプリセット（最大10件）。
+	foreach ( kisaragi_button_presets() as $preset ) {
+		register_block_style( 'core/button', array( 'name' => $preset['slug'], 'label' => $preset['name'] ) );
 	}
 }
 add_action( 'init', 'kisaragi_block_styles' );

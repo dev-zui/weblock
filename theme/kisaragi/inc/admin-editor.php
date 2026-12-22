@@ -259,6 +259,29 @@ function kisaragi_admin_editor_format_row( $item ) {
 	<?php
 }
 
+/** ボタンプリセットの行（名前・背景色・文字色＋プレビュー）。 */
+function kisaragi_admin_editor_button_row( $item ) {
+	$name = isset( $item['name'] ) ? $item['name'] : '';
+	$bg   = isset( $item['bg'] ) ? $item['bg'] : '#c80100';
+	$text = isset( $item['text'] ) ? $item['text'] : '#ffffff';
+	?>
+	<div class="ksg-ed-row" data-ksg-row>
+		<div class="ksg-ed-row__main">
+			<div class="ksg-ed-row__fields">
+				<label class="ksg-ed-field"><span><?php esc_html_e( '名前', 'kisaragi' ); ?></span><input type="text" class="ksg-w-name" data-field="name" value="<?php echo esc_attr( $name ); ?>" placeholder="<?php esc_attr_e( '例: 申込ボタン', 'kisaragi' ); ?>"></label>
+				<label class="ksg-ed-field"><span><?php esc_html_e( '背景色', 'kisaragi' ); ?></span><?php kisaragi_admin_editor_color_field( $bg ); ?></label>
+				<label class="ksg-ed-field"><span><?php esc_html_e( '文字色', 'kisaragi' ); ?></span><?php kisaragi_admin_editor_color_field( $text ); ?></label>
+			</div>
+			<div class="ksg-ed-preview">
+				<div class="ksg-ed-preview__label"><?php esc_html_e( 'プレビュー', 'kisaragi' ); ?></div>
+				<span class="ksg-btn-preview" data-ksg-button-preset-preview style="background:<?php echo esc_attr( $bg ); ?>;border-color:<?php echo esc_attr( $bg ); ?>;color:<?php echo esc_attr( $text ); ?>"><?php esc_html_e( 'ボタン', 'kisaragi' ); ?></span>
+			</div>
+		</div>
+		<?php kisaragi_admin_editor_row_tools(); ?>
+	</div>
+	<?php
+}
+
 /* -------------------------------------------------------------------------
  * タブ: エディター（GUI）
  * ---------------------------------------------------------------------- */
@@ -319,6 +342,14 @@ function kisaragi_admin_tab_editor() {
 			<span class="ksg-btn-preview" data-ksg-button-preview style="background:<?php echo esc_attr( $button_bg ); ?>;border-color:<?php echo esc_attr( $button_bg ); ?>;color:<?php echo esc_attr( $button_text ); ?>"><?php esc_html_e( '詳しく見る', 'kisaragi' ); ?></span>
 		</div>
 	</section>
+
+	<?php $button_presets = kisaragi_button_presets(); ?>
+	<?php kisaragi_admin_editor_section_open( 'button_presets', __( 'ボタンプリセット', 'kisaragi' ), __( '名前を付けてボタンの色を登録すると、ボタンブロックの「スタイル」から選べるようになります。最大10件まで登録できます。', 'kisaragi' ), 10, count( $button_presets ) ); ?>
+		<div class="ksg-ed-rows" data-ksg-rows>
+			<?php foreach ( $button_presets as $preset ) { kisaragi_admin_editor_button_row( $preset ); } ?>
+		</div>
+		<template data-ksg-template><?php kisaragi_admin_editor_button_row( array( 'name' => '', 'bg' => '#c80100', 'text' => '#ffffff' ) ); ?></template>
+	<?php kisaragi_admin_editor_section_close( __( '＋ ボタンを追加', 'kisaragi' ), __( 'まだ登録されていません。「ボタンを追加」から登録してください。', 'kisaragi' ) ); ?>
 
 	<?php kisaragi_admin_editor_section_open( 'border_boxes', __( 'ボーダーボックス', 'kisaragi' ), __( 'ボックスブロックのブロックスタイルとして選べる枠デザインです。', 'kisaragi' ), 12, count( $border_boxes ) ); ?>
 		<div class="ksg-ed-rows" data-ksg-rows>

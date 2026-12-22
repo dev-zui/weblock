@@ -50,12 +50,15 @@ function kisaragi_admin_bar_menu( $wp_admin_bar ) {
 		'title' => $icon . esc_html__( 'KISARAGI設定', 'kisaragi' ),
 		'href'  => admin_url( 'admin.php?page=kisaragi' ),
 	) );
-	$wp_admin_bar->add_node( array(
-		'id'     => 'ksg-settings-customize',
-		'parent' => 'ksg-settings',
-		'title'  => esc_html__( 'カスタマイズ', 'kisaragi' ),
-		'href'   => admin_url( 'customize.php' ),
-	) );
+	// 入れ子にはカスタマイザーではなく、KISARAGI設定の各タブへのリンクを並べる。
+	foreach ( kisaragi_admin_tabs() as $tab_key => $tab_label ) {
+		$wp_admin_bar->add_node( array(
+			'id'     => 'ksg-settings-' . $tab_key,
+			'parent' => 'ksg-settings',
+			'title'  => esc_html( $tab_label ),
+			'href'   => admin_url( 'admin.php?page=kisaragi&tab=' . $tab_key ),
+		) );
+	}
 }
 add_action( 'admin_bar_menu', 'kisaragi_admin_bar_menu', 80 );
 
@@ -98,7 +101,7 @@ function kisaragi_admin_tabs() {
 	$tabs = array(
 		'basic'  => __( '基本設定', 'kisaragi' ),
 		'speed'  => __( '高速化', 'kisaragi' ),
-		'editor' => __( 'エディター', 'kisaragi' ),
+		'editor' => __( 'アセット', 'kisaragi' ),
 		'ads'    => __( '広告・計測', 'kisaragi' ),
 		'schema' => __( '構造化データ', 'kisaragi' ),
 		'stop'   => __( '機能停止', 'kisaragi' ),
@@ -142,7 +145,7 @@ function kisaragi_admin_page() {
 			<div class="wb-ui-header__row">
 				<div class="wb-ui-header__main">
 					<h1><?php esc_html_e( 'KISARAGI設定', 'kisaragi' ); ?></h1>
-					<p class="wb-ui-header__desc"><?php esc_html_e( 'デザイン（カラー・フォント・ヘッダー・フッター）はカスタマイザー、高速化・計測・エディター設定などの運用系はこの画面で設定します。ページの中身はブロックエディタで自由に作れます（専用ブロック31種・パターン・ブロックパーツ）。', 'kisaragi' ); ?></p>
+					<p class="wb-ui-header__desc"><?php esc_html_e( 'デザイン（カラー・フォント・ヘッダー・フッター）はカスタマイザー、高速化・計測・アセットなどの運用系はこの画面で設定します。ページの中身はブロックエディタで自由に作れます（専用ブロック31種・パターン・ブロックパーツ）。', 'kisaragi' ); ?></p>
 				</div>
 			</div>
 		</div>
@@ -794,7 +797,7 @@ function kisaragi_admin_tab_other() {
 
 	<h2><?php esc_html_e( '設定のエクスポート／インポート', 'kisaragi' ); ?></h2>
 	<div class="ksg-card wb-ui-card">
-	<p><?php esc_html_e( '管理画面設定（高速化・計測・エディター等）とカスタマイザー設定（KISARAGI分）をJSONで書き出し／読み込みできます。', 'kisaragi' ); ?></p>
+	<p><?php esc_html_e( '管理画面設定（高速化・計測・アセット等）とカスタマイザー設定（KISARAGI分）をJSONで書き出し／読み込みできます。', 'kisaragi' ); ?></p>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ksg-admin-form" style="display:inline-block;margin-right:24px">
 		<input type="hidden" name="action" value="kisaragi_export_settings">
 		<?php wp_nonce_field( 'kisaragi_export_settings' ); ?>
@@ -811,7 +814,7 @@ function kisaragi_admin_tab_other() {
 
 	<h2><?php esc_html_e( '設定リセット', 'kisaragi' ); ?></h2>
 	<div class="ksg-card wb-ui-card">
-	<p><?php esc_html_e( '管理画面設定（高速化・計測・エディター・コード挿入）を初期値に戻します。カスタマイザーのデザイン設定と計測データは消えません。', 'kisaragi' ); ?></p>
+	<p><?php esc_html_e( '管理画面設定（高速化・計測・アセット・コード挿入）を初期値に戻します。カスタマイザーのデザイン設定と計測データは消えません。', 'kisaragi' ); ?></p>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ksg-admin-form">
 		<input type="hidden" name="action" value="kisaragi_reset_settings">
 		<?php wp_nonce_field( 'kisaragi_reset_settings' ); ?>
@@ -895,7 +898,7 @@ function kisaragi_sanitize_settings( $input, $current ) {
 	if ( array_key_exists( 'custom_formats', $input ) && is_scalar( $input['custom_formats'] ) ) {
 		$settings['custom_formats'] = sanitize_textarea_field( $input['custom_formats'] );
 	}
-	foreach ( array( 'border_boxes', 'icon_boxes', 'balloon_sets', 'editor_font_sizes', 'redirects' ) as $key ) {
+	foreach ( array( 'border_boxes', 'icon_boxes', 'balloon_sets', 'editor_font_sizes', 'redirects', 'button_presets' ) as $key ) {
 		if ( array_key_exists( $key, $input ) && is_scalar( $input[ $key ] ) ) {
 			$settings[ $key ] = sanitize_textarea_field( $input[ $key ] );
 		}
