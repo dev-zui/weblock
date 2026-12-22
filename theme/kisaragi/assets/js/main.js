@@ -918,3 +918,17 @@
     }
   }
 })();
+
+/* ヒーロー背景動画の音声オン/オフ（ミュート設定オフのときだけボタンが出る。初期状態は音声オフ） */
+document.addEventListener('click', function (event) {
+  var btn = event.target.closest ? event.target.closest('[data-ksg-video-sound]') : null;
+  if (!btn) { return; }
+  var hero = btn.closest ? btn.closest('.ksg-hero') : null;
+  var video = hero ? hero.querySelector('.ksg-hero__video') : null;
+  if (!video) { return; }
+  video.muted = !video.muted;
+  if (!video.muted && video.paused) { video.play(); }
+  btn.classList.toggle('is-sound-on', !video.muted);
+  btn.setAttribute('aria-pressed', String(!video.muted));
+  btn.setAttribute('aria-label', video.muted ? '音声をオンにする' : '音声をオフにする');
+});

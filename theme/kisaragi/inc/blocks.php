@@ -259,6 +259,9 @@ function kisaragi_block_schemas() {
 			'bgStyle'   => $str( 'solid' ),
 			'align'     => $str( 'full' ),
 			'bgImage'   => $str(),
+			'bgVideo'   => $str(),
+			'videoMute' => $bool( true ),
+			'videoLoop' => $bool( true ),
 			'bgColor'   => $str(),
 			'textColor' => $str(),
 			'overlay'   => $num( 35 ),
@@ -1029,13 +1032,19 @@ function kisaragi_render_hero( $attributes ) {
 	$overlay  = isset( $attributes['overlay'] ) ? (float) $attributes['overlay'] : 35;
 	$overlay  = max( 0, min( 90, $overlay ) ) / 100;
 	$bg_image = esc_url( kisaragi_block_str( $attributes, 'bgImage' ) );
+	$bg_video = esc_url( kisaragi_block_str( $attributes, 'bgVideo' ) );
+	if ( 'split' === $layout ) {
+		$bg_video = '';
+	}
+	$video_mute = ! isset( $attributes['videoMute'] ) || ! empty( $attributes['videoMute'] );
+	$video_loop = ! isset( $attributes['videoLoop'] ) || ! empty( $attributes['videoLoop'] );
 	$bg_color = kisaragi_block_color( kisaragi_block_str( $attributes, 'bgColor' ) );
 	$tx_color = kisaragi_block_color( kisaragi_block_str( $attributes, 'textColor' ) );
 	$styles   = array();
 	if ( $bg_color && 'gradient' !== $bg_style ) {
 		$styles[] = 'background-color:' . $bg_color;
 	}
-	if ( $bg_image ) {
+	if ( $bg_image && ! $bg_video ) {
 		$styles[] = 'background-image:url(' . $bg_image . ')';
 	}
 	if ( $tx_color ) {
@@ -1222,7 +1231,18 @@ function kisaragi_render_hero( $attributes ) {
 
 	$html    = '<section class="' . esc_attr( kisaragi_block_classes( $attributes, $base ) ) . '"'
 		. ( $styles ? ' style="' . esc_attr( implode( ';', $styles ) ) . '"' : '' ) . '>';
+	if ( $bg_video ) {
+		$html .= '<video class="ksg-hero__video" src="' . $bg_video . '" autoplay playsinline muted preload="metadata"'
+			. ( $video_loop ? ' loop' : '' )
+			. ( $bg_image ? ' poster="' . $bg_image . '"' : '' )
+			. ' aria-hidden="true"></video>';
+	}
 	$html   .= '<div class="ksg-hero__overlay" style="opacity:' . esc_attr( rtrim( rtrim( number_format( $overlay, 2, '.', '' ), '0' ), '.' ) ) . '"></div>';
+	if ( $bg_video && ! $video_mute ) {
+		$sound_off = '<svg class="ksg-hero__sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><line x1="16" y1="9.5" x2="21" y2="14.5"/><line x1="21" y1="9.5" x2="16" y2="14.5"/></svg>';
+		$sound_on  = '<svg class="ksg-hero__sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>';
+		$html .= '<button type="button" class="ksg-hero__sound" data-ksg-video-sound aria-label="音声をオンにする" aria-pressed="false">' . $sound_off . $sound_on . '</button>';
+	}
 	$text    = '';
 	if ( kisaragi_block_has_text( $badge ) ) {
 		$text .= '<p class="ksg-hero__badge">' . kisaragi_block_inline( $badge ) . '</p>';
