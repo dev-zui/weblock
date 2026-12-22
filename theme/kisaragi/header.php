@@ -182,7 +182,7 @@ do_action( 'kisaragi_before_header' );
 			<?php endif; ?>
 			<?php if ( $ksg_header_cta['text'] ) :
 				?>
-				<a class="ksg-btn ksg-header__cta" href="<?php echo esc_url( $ksg_header_cta['url'] ); ?>"><?php echo esc_html( $ksg_header_cta['text'] ); ?></a>
+				<a class="ksg-btn ksg-header__cta" href="<?php echo esc_url( $ksg_header_cta['url'] ); ?>"><?php echo kisaragi_btn_icon_html( (string) kisaragi_mod( 'header_cta_icon_left' ), 'left' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- アイコンSVG（安全化済み） ?><?php echo esc_html( $ksg_header_cta['text'] ); ?><?php echo kisaragi_btn_icon_html( (string) kisaragi_mod( 'header_cta_icon_right' ), 'right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- アイコンSVG（安全化済み） ?></a>
 			<?php endif; ?>
 			<?php
 			/**

@@ -353,6 +353,11 @@ function kisaragi_customize_register( $wp_customize ) {
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_sns', array( 'label' => __( 'SNSアイコンを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_text', array( 'label' => __( 'CTAボタンのテキスト（空欄で非表示）', 'kisaragi' ), 'type' => 'text' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_url', array( 'label' => __( 'CTAボタンのURL', 'kisaragi' ), 'type' => 'url' ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_bg', array( 'label' => __( 'CTAボタンの背景色（空欄でボタンの色）', 'kisaragi' ), 'type' => 'color' ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_text_color', array( 'label' => __( 'CTAボタンの文字色（空欄でボタンの文字色）', 'kisaragi' ), 'type' => 'color' ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_icon_left', array( 'label' => __( 'CTAボタンの左アイコン', 'kisaragi' ), 'type' => 'icon' ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_icon_right', array( 'label' => __( 'CTAボタンの右アイコン', 'kisaragi' ), 'type' => 'icon' ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_phone_color', array( 'label' => __( '電話番号の色（空欄でメインカラー）', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_phone', array(
 		'label'       => __( '電話番号リンク（空欄で非表示）', 'kisaragi' ),
 		'type'        => 'tel',
