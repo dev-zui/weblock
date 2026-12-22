@@ -346,6 +346,7 @@
       var index = 0;
       var timer = null;
       function perView() {
+        if (slider.getAttribute('data-per-view') === '1') { return 1; }
         var width = slider.clientWidth || window.innerWidth;
         if (width <= 640) { return 1; }
         if (width <= 1024) { return 2; }

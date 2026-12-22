@@ -708,6 +708,7 @@
     if (a.showExcerpt) { shows.push('抜粋'); }
     return [
       '表示タイプ: ' + (sources[a.source] || 'カスタム'),
+      '表示形式: ' + (a.articleDisplay === 'slider' ? 'スライダー（' + (a.sliderCount || 5) + '件）' : '通常（1件）'),
       'レイアウト: ' + (a.layout === 'split' ? 'スプリット' : '全面背景'),
       '表示項目: ' + (shows.length ? shows.join('・') : 'なし'),
       'ボタン文言: ' + (a.articleBtnText || '記事を読む')
@@ -1004,7 +1005,13 @@
       showCategory: { type: 'boolean', default: true },
       showDate: { type: 'boolean', default: true },
       showExcerpt: { type: 'boolean', default: false },
-      articleBtnText: { type: 'string', default: '記事を読む' }
+      articleBtnText: { type: 'string', default: '記事を読む' },
+      articleDisplay: { type: 'string', default: 'single' },
+      sliderCount: { type: 'number', default: 5 },
+      autoplay: { type: 'boolean', default: true },
+      interval: { type: 'number', default: 5 },
+      showArrows: { type: 'boolean', default: true },
+      showDots: { type: 'boolean', default: true }
     },
     edit: function (props) {
       var a = props.attributes;
@@ -1045,6 +1052,21 @@
           isArticle ? toggle(props, 'showDate', '日付を表示') : null,
           isArticle ? toggle(props, 'showExcerpt', '抜粋を表示') : null,
           isArticle ? text(props, 'articleBtnText', 'ボタン文言') : null,
+          isArticle && a.source !== 'article' ? select(props, 'articleDisplay', '表示形式', [
+            { label: '通常（1件を大きく表示）', value: 'single' },
+            { label: 'スライダー（複数件を切り替え表示）', value: 'slider' }
+          ]) : null,
+          isArticle && a.articleDisplay === 'slider' ? el(RangeControl, {
+            label: 'スライド件数', value: a.sliderCount, min: 2, max: 10,
+            onChange: function (value) { props.setAttributes({ sliderCount: value }); }
+          }) : null,
+          isArticle && a.articleDisplay === 'slider' ? toggle(props, 'autoplay', '自動再生') : null,
+          isArticle && a.articleDisplay === 'slider' && a.autoplay ? el(RangeControl, {
+            label: '切り替え間隔（秒）', value: a.interval, min: 2, max: 10,
+            onChange: function (value) { props.setAttributes({ interval: value }); }
+          }) : null,
+          isArticle && a.articleDisplay === 'slider' ? toggle(props, 'showArrows', '矢印を表示') : null,
+          isArticle && a.articleDisplay === 'slider' ? toggle(props, 'showDots', 'ドットを表示') : null,
           select(props, 'layout', 'レイアウト', [
             { label: '中央揃え', value: 'center' },
             { label: 'スプリット（左テキスト＋右ビジュアル）', value: 'split' }
