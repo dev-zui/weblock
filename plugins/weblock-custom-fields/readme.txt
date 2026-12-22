@@ -4,11 +4,11 @@ Tags: custom fields, acf, repeater, flexible content, options page
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.7
+Stable tag: 0.0.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-ACFのようなカスタムフィールドを簡単に作れるプラグインです。リピーター・フレキシブルコンテンツ・ギャラリー・設定ページ・クローン・関係フィールドまで全て無料で使えます。
+カスタムフィールドを簡単に作れるプラグインです。リピーター・フレキシブルコンテンツ・ギャラリー・設定ページ・クローン・関係フィールドまで全て無料で使えます。よく使われる取得関数と互換性があり、他のカスタムフィールドプラグインからの移行にも対応しています。
 
 == Description ==
 
@@ -20,8 +20,8 @@ ACFのようなカスタムフィールドを簡単に作れるプラグイン�
 * フィールドグループ管理画面（追加・削除・並び替え・複製、サブフィールド、レイアウト）
 * 表示条件（投稿タイプ / 固定ページ / ページテンプレート / ユーザーロール / 設定ページ）
 * 設定ページ作成（サイト全体の設定など）
-* ACF互換関数: get_field() / the_field() / have_rows() / the_row() / get_sub_field() / the_sub_field() / get_row_layout() / get_field_object() / update_field()（ACF有効時は競合しません）
-* ACFからの移行（DB内のACFグループをワンクリック移行、ACF JSONインポート）
+* 互換関数（get_field() など）: get_field() / the_field() / have_rows() / the_row() / get_sub_field() / the_sub_field() / get_row_layout() / get_field_object() / update_field()（他のカスタムフィールドプラグインが有効な間は定義されず、競合しません）
+* 他のカスタムフィールドプラグインからの移行（データベース移行・JSONインポート）: DB内のフィールドグループをワンクリック移行、JSONエクスポートファイルのインポートに対応
 * ショートコード [weblock_field name="フィールド名"]
 * JSONエクスポート
 
@@ -31,6 +31,9 @@ ACFのようなカスタムフィールドを簡単に作れるプラグイン�
 2. 管理画面「カスタムフィールド」からフィールドグループを作成してください。
 
 == Changelog ==
+
+= 0.0.8 =
+* プラグインの説明文を見直し、他社製品名を使わない一般的な表記に統一しました（機能の変更はありません）。
 
 = 0.0.7 =
 * 投稿タイプとタクソノミーの作成・編集を、一覧とは別のページで行うように変更しました（一覧の「新規追加」ボタンから移動）。
