@@ -4,7 +4,7 @@ Tags: blocks, pricing table, testimonials, comparison table, ranking, faq, cta, 
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.11
+Stable tag: 0.0.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,9 @@ WeBlock Block Library は、どのWordPressテーマでも使えるブロック�
 完全無料で全機能を使えます。サポートはWeBlockフォーラムで受け付けています。
 
 == Changelog ==
+
+= 0.0.12 =
+* 比較表のセル背景の評価記号（◎○△×）を小さくし（88px→48px）、色も薄くして本文が読みやすくなるよう調整しました（保存形式に変更はありません）。
 
 = 0.0.11 =
 * ロゴスライダーブロックが複数行に対応しました。「行を追加」で行を増やせて、行ごとにロゴ画像・流れる方向・速さを設定できます（新しい行は前の行と逆向きで追加されます）。行の並び替え・削除、行と行の間隔の設定も可能です。既存の単一行ブロックはそのまま使えます。
