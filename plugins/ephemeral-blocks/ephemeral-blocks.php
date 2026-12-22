@@ -2,9 +2,9 @@
 /**
  * Plugin Name:       WeBlock Block Library
  * Plugin URI:        https://weblock.works/
- * Description:       テーマ不問。料金表・口コミ・比較表・ランキング・FAQ・CTA・ボタン・アイコンボックスのオリジナルブロックを、インストールだけで追加できます。文字はブロック上で直接編集でき、色や文字サイズは右側パネルで設定できます。
+ * Description:       テーマ不問。料金表・口コミ・比較表・ランキング・FAQ・CTA・ボタン・アイコンボックス・ロゴスライダーのオリジナルブロックを、インストールだけで追加できます。文字はブロック上で直接編集でき、色や文字サイズは右側パネルで設定できます。
  * Update URI:        https://weblock.works
- * Version:           0.0.9
+ * Version:           0.0.10
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EPHEMERAL_BLOCKS_VERSION', '0.0.9' );
+define( 'EPHEMERAL_BLOCKS_VERSION', '0.0.10' );
 define( 'EPHEMERAL_BLOCKS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'EPHEMERAL_BLOCKS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -63,6 +63,17 @@ function ephemeral_blocks_register_assets() {
 		EPHEMERAL_BLOCKS_VERSION
 	);
 
+	/* Front-end helper for the logo slider only (clones the logo
+	 * set so the infinite loop never runs dry). Loaded via the
+	 * block's view_script, so pages without the block get no JS. */
+	wp_register_script(
+		'ephemeral-blocks-logo-slider',
+		EPHEMERAL_BLOCKS_URL . 'assets/js/logo-slider.js',
+		array(),
+		EPHEMERAL_BLOCKS_VERSION,
+		true
+	);
+
 	wp_register_style(
 		'ephemeral-blocks-editor',
 		EPHEMERAL_BLOCKS_URL . 'assets/css/editor.css',
@@ -94,23 +105,25 @@ function ephemeral_blocks_register_blocks() {
 		'cta',
 		'button',
 		'icon-box',
+		'logo-slider',
 	);
 
 	foreach ( $blocks as $block ) {
-		register_block_type(
-			'ephemeral-blocks/' . $block,
-			array(
-				'editor_script' => 'ephemeral-blocks-editor',
-				'editor_style'  => 'ephemeral-blocks-editor',
-				'style'         => 'ephemeral-blocks',
-			)
+		$args = array(
+			'editor_script' => 'ephemeral-blocks-editor',
+			'editor_style'  => 'ephemeral-blocks-editor',
+			'style'         => 'ephemeral-blocks',
 		);
+		if ( 'logo-slider' === $block ) {
+			$args['view_script'] = 'ephemeral-blocks-logo-slider';
+		}
+		register_block_type( 'ephemeral-blocks/' . $block, $args );
 	}
 }
 add_action( 'init', 'ephemeral_blocks_register_blocks' );
 
 /**
- * Add a dedicated block category so the six blocks are easy to find in
+ * Add a dedicated block category so the blocks are easy to find in
  * the inserter, whatever theme is active.
  *
  * @param array $categories Existing block categories.
