@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック31種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.76
+Version: 1.10.79
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -1118,6 +1118,22 @@ input, select, textarea { font-size: max(16px, 1em); }
 .ksg-slider__dots{display:flex;gap:8px;justify-content:center;margin-top:18px}
 .ksg-slider__dot{width:10px;height:10px;border-radius:50%;border:none;background:#d4d4d4;cursor:pointer;padding:0}
 .ksg-slider__dot.is-active{background:var(--ksg-main)}
+.ksg-hero.is-slider{padding:0}
+.ksg-hero.is-slider .ksg-slider__track{gap:0}
+.ksg-hero__slide{flex:0 0 100%;position:relative;display:flex;align-items:flex-end;background-size:cover;background-position:center;color:#fff;overflow:hidden}
+.ksg-hero__slide .ksg-hero__inner{position:relative;z-index:2;width:min(var(--ksg-wide-width),calc(100% - 40px));margin:0 auto;padding:36px 0 46px}
+.ksg-hero.is-slider.is-height-small .ksg-hero__slide{min-height:340px}
+.ksg-hero.is-slider.is-height-medium .ksg-hero__slide{min-height:520px}
+.ksg-hero.is-slider.is-height-large .ksg-hero__slide{min-height:680px}
+.ksg-hero.is-slider.is-height-full .ksg-hero__slide{min-height:100svh}
+.ksg-hero.is-slider .ksg-slider__arrow{top:50%;transform:translateY(-50%);z-index:3}
+.ksg-hero.is-slider .ksg-slider__arrow.is-prev{left:16px}
+.ksg-hero.is-slider .ksg-slider__arrow.is-next{right:16px}
+.ksg-hero.is-slider .ksg-slider__dots{position:absolute;right:22px;bottom:18px;margin:0;z-index:3}
+.ksg-hero.is-slider .ksg-slider__dot{background:rgba(255,255,255,.45)}
+.ksg-hero.is-slider .ksg-slider__dot.is-active{background:#fff}
+@media(max-width:782px){.ksg-hero.is-slider.is-height-medium .ksg-hero__slide{min-height:440px}.ksg-hero.is-slider.is-height-large .ksg-hero__slide{min-height:520px}.ksg-hero__slide .ksg-hero__inner{padding:28px 0 50px}}
+
 .ksg-ab-test{margin:1.8em 0}
 .ksg-ab-test:not(.is-ready) .ksg-ab-item:not(:first-child){display:none}
 .ksg-ab-item[hidden]{display:none}

@@ -282,6 +282,13 @@ function kisaragi_block_schemas() {
 			'showDate'       => $bool( true ),
 			'showExcerpt'    => $bool( false ),
 			'articleBtnText' => $str( '記事を読む' ),
+			// 記事モードのスライダー表示（最新／人気／先頭固定を複数件切り替え）。
+			'articleDisplay' => $str( 'single' ),
+			'sliderCount'    => $num( 5 ),
+			'autoplay'       => $bool( true ),
+			'interval'       => $num( 5 ),
+			'showArrows'     => $bool( true ),
+			'showDots'       => $bool( true ),
 		) ),
 		'kisaragi/section'   => array_merge( $class_name, array(
 			'align'   => $str( 'full' ),
@@ -972,6 +979,45 @@ function kisaragi_hero_article_post( $source, $post_id ) {
 	return apply_filters( 'kisaragi_hero_article_post', $post, $source, $post_id );
 }
 
+/**
+ * ヒーロー記事モード（スライダー表示）用に複数記事を取得する。
+ * 取得条件は kisaragi_hero_article_post() と同じ（latest / popular / sticky）。
+ *
+ * @param string $source 取得元。
+ * @param int    $count  件数。
+ * @return WP_Post[] 記事の配列（無ければ空）。
+ */
+function kisaragi_hero_article_posts( $source, $count ) {
+	$args = array(
+		'post_type'           => 'post',
+		'post_status'         => 'publish',
+		'posts_per_page'      => max( 1, (int) $count ),
+		'ignore_sticky_posts' => true,
+		'no_found_rows'       => true,
+		'has_password'        => false,
+		'orderby'             => 'date',
+		'order'               => 'DESC',
+	);
+	if ( 'sticky' === $source ) {
+		$sticky = get_option( 'sticky_posts' );
+		if ( empty( $sticky ) || ! is_array( $sticky ) ) {
+			return array();
+		}
+		$args['post__in'] = array_map( 'absint', $sticky );
+	} elseif ( 'popular' === $source ) {
+		$args['meta_key'] = '_ksg_views'; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- 人気順に必要。
+		$args['orderby']  = 'meta_value_num';
+	}
+	$args  = apply_filters( 'kisaragi_hero_article_query_args', $args, $source );
+	$posts = get_posts( $args );
+	if ( ! $posts && 'popular' === $source ) {
+		unset( $args['meta_key'] );
+		$args['orderby'] = 'date';
+		$posts = get_posts( $args );
+	}
+	return $posts ? $posts : array();
+}
+
 function kisaragi_render_hero( $attributes ) {
 	$height   = kisaragi_block_enum( kisaragi_block_str( $attributes, 'height' ), array( 'small', 'medium', 'large', 'full' ), 'medium' );
 	$align    = kisaragi_block_enum( kisaragi_block_str( $attributes, 'textAlign' ), array( 'center', 'left' ), 'center' );
@@ -1004,6 +1050,80 @@ function kisaragi_render_hero( $attributes ) {
 
 	/* --- 記事モード: 記事のアイキャッチ＋カテゴリ／タイトル／日付をFV表示 --- */
 	if ( 'custom' !== $source ) {
+		/* --- 記事モード（スライダー表示）: 複数記事をメインビジュアルとして切り替える --- */
+		$article_display = kisaragi_block_enum( kisaragi_block_str( $attributes, 'articleDisplay' ), array( 'single', 'slider' ), 'single' );
+		if ( 'slider' === $article_display && 'article' !== $source ) {
+			$slider_count = isset( $attributes['sliderCount'] ) ? (int) $attributes['sliderCount'] : 5;
+			$slider_count = max( 2, min( 10, $slider_count ) );
+			$posts        = kisaragi_hero_article_posts( $source, $slider_count );
+			if ( ! $posts ) {
+				if ( ! current_user_can( 'edit_posts' ) ) {
+					return '';
+				}
+				return '<section class="' . esc_attr( kisaragi_block_classes( $attributes, $base . ' is-article is-article-empty' ) ) . '">'
+					. '<div class="ksg-hero__inner"><p class="ksg-hero__empty-note">'
+					. esc_html__( 'ヒーロー（記事スライダー）: 表示する記事が見つかりません。表示タイプの設定を確認してください。', 'kisaragi' )
+					. '</p></div></section>';
+			}
+			$show_cat  = ! isset( $attributes['showCategory'] ) || ! empty( $attributes['showCategory'] );
+			$show_date = ! isset( $attributes['showDate'] ) || ! empty( $attributes['showDate'] );
+			$autoplay  = ! isset( $attributes['autoplay'] ) || ! empty( $attributes['autoplay'] );
+			$interval  = isset( $attributes['interval'] ) ? (int) $attributes['interval'] : 5;
+			$interval  = max( 2, min( 10, $interval ) );
+			$slider_attrs = ' data-ksg-slider data-per-view="1"';
+			if ( $autoplay ) {
+				$slider_attrs .= ' data-autoplay="1" data-interval="' . esc_attr( $interval * 1000 ) . '"';
+			}
+			$slides = '';
+			foreach ( $posts as $slide_post ) {
+				$permalink    = esc_url( get_permalink( $slide_post ) );
+				$thumb        = esc_url( kisaragi_post_thumb_url( $slide_post, 'full', 'maxresdefault' ) );
+				$slide_styles = array();
+				if ( $bg_color && 'gradient' !== $bg_style ) {
+					$slide_styles[] = 'background-color:' . $bg_color;
+				}
+				if ( $thumb ) {
+					$slide_styles[] = 'background-image:url(' . $thumb . ')';
+				} elseif ( $bg_image ) {
+					$slide_styles[] = 'background-image:url(' . $bg_image . ')';
+				}
+				$meta = '';
+				if ( $show_cat ) {
+					$cats = get_the_category( $slide_post->ID );
+					if ( $cats ) {
+						$cat_color = function_exists( 'kisaragi_term_color' ) ? kisaragi_term_color( $cats[0]->term_id ) : '';
+						$meta .= '<span class="ksg-hero__badge ksg-hero__cat"'
+							. ( $cat_color ? ' style="' . esc_attr( 'background:' . $cat_color . ';border-color:transparent' ) . '"' : '' )
+							. '>' . esc_html( $cats[0]->name ) . '</span>';
+					}
+				}
+				if ( $show_date ) {
+					$meta .= '<time class="ksg-hero__date" datetime="' . esc_attr( get_the_date( 'c', $slide_post ) ) . '">'
+						. esc_html( get_the_date( '', $slide_post ) ) . '</time>';
+				}
+				$slides .= '<article class="ksg-slider__slide ksg-hero__slide"'
+					. ( $slide_styles ? ' style="' . esc_attr( implode( ';', $slide_styles ) ) . '"' : '' ) . '>'
+					. '<div class="ksg-hero__overlay" style="opacity:' . esc_attr( rtrim( rtrim( number_format( $overlay, 2, '.', '' ), '0' ), '.' ) ) . '"></div>'
+					. '<a class="ksg-hero__stretched" href="' . $permalink . '" aria-label="'
+					. esc_attr( sprintf( __( '記事「%s」を読む', 'kisaragi' ), get_the_title( $slide_post ) ) ) . '"></a>'
+					. '<div class="ksg-hero__inner">'
+					. ( '' !== $meta ? '<p class="ksg-hero__meta">' . $meta . '</p>' : '' )
+					. '<p class="ksg-hero__title"><a class="ksg-hero__article-link" href="' . $permalink . '">'
+					. esc_html( get_the_title( $slide_post ) ) . '</a></p>'
+					. '</div></article>';
+			}
+			$html = '<section class="' . esc_attr( kisaragi_block_classes( $attributes, $base . ' is-article is-slider' ) ) . '"'
+				. ( $tx_color ? ' style="' . esc_attr( 'color:' . $tx_color ) . '"' : '' ) . $slider_attrs . '>'
+				. '<div class="ksg-slider__viewport"><div class="ksg-slider__track">' . $slides . '</div></div>';
+			if ( ! isset( $attributes['showArrows'] ) || ! empty( $attributes['showArrows'] ) ) {
+				$html .= '<button type="button" class="ksg-slider__arrow is-prev" data-ksg-slider-prev aria-label="' . esc_attr__( '前へ', 'kisaragi' ) . '">‹</button>'
+					. '<button type="button" class="ksg-slider__arrow is-next" data-ksg-slider-next aria-label="' . esc_attr__( '次へ', 'kisaragi' ) . '">›</button>';
+			}
+			if ( ! isset( $attributes['showDots'] ) || ! empty( $attributes['showDots'] ) ) {
+				$html .= '<div class="ksg-slider__dots" data-ksg-slider-dots></div>';
+			}
+			return $html . '</section>';
+		}
 		$post_id = isset( $attributes['postId'] ) ? absint( $attributes['postId'] ) : 0;
 		$post    = kisaragi_hero_article_post( $source, $post_id );
 		if ( ! $post ) {
@@ -1847,7 +1967,7 @@ function kisaragi_render_post_slider( $attributes ) {
 		$slider_class .= ' ksg-rank--explicit';
 	}
 	$html = '<div class="' . esc_attr( $slider_class ) . '" data-ksg-slider'
-		. ' data-autoplay="' . ( $autoplay ? '1' : '0' ) . '" data-interval="' . esc_attr( $interval * 1000 ) . '">'
+		. ' data-autoplay="' . ( $autoplay ? '1' : '0' ) . '" data-interval="' . esc_attr( $interval * 1000 ) . '"'. '>'
 		. '<div class="ksg-slider__viewport"><div class="ksg-slider__track">' . implode( '', $slides ) . '</div></div>';
 	if ( count( $slides ) > 1 && ( ! isset( $attributes['showArrows'] ) || ! empty( $attributes['showArrows'] ) ) ) {
 		$html .= '<button type="button" class="ksg-slider__arrow is-prev" data-ksg-slider-prev aria-label="' . esc_attr( apply_filters( 'kisaragi_slider_prev_label', __( '前の記事', 'kisaragi' ) ) ) . '">‹</button>'
