@@ -20,6 +20,7 @@
     drawer.classList.add('is-open');
     if (overlay) { overlay.classList.add('is-open'); }
     document.body.classList.add('ksg-no-scroll');
+    document.body.classList.add('ksg-drawer-open');
     if (openBtn) { openBtn.setAttribute('aria-expanded', 'true'); }
     if (closeBtn) { closeBtn.focus(); }
   }
@@ -28,6 +29,7 @@
     drawer.classList.remove('is-open');
     if (overlay) { overlay.classList.remove('is-open'); }
     document.body.classList.remove('ksg-no-scroll');
+    document.body.classList.remove('ksg-drawer-open');
     if (openBtn) {
       openBtn.setAttribute('aria-expanded', 'false');
       openBtn.focus();
@@ -36,6 +38,53 @@
   if (openBtn) { openBtn.addEventListener('click', openDrawer); }
   if (closeBtn) { closeBtn.addEventListener('click', closeDrawer); }
   if (overlay) { overlay.addEventListener('click', closeDrawer); }
+
+  /* ドロワー内サブメニュー開閉（親リンクは遷移のまま、ボタンで開閉） */
+  var drawerList = drawer ? drawer.querySelector('.ksg-drawer__list') : null;
+  if (drawerList) {
+    var drawerParents = drawerList.querySelectorAll(':scope > li.menu-item-has-children');
+    if (drawerParents.length) {
+      drawerList.classList.add('is-enhanced');
+      drawerParents.forEach(function (li, index) {
+        var sub = li.querySelector(':scope > .sub-menu');
+        if (!sub) { return; }
+        if (!sub.id) { sub.id = 'ksg-drawer-submenu-' + (index + 1); }
+        var toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'ksg-drawer__toggle';
+        toggle.setAttribute('aria-controls', sub.id);
+        var startsOpen = li.classList.contains('current-menu-ancestor') ||
+          li.classList.contains('current-menu-parent') ||
+          li.classList.contains('current-menu-item') ||
+          !!sub.querySelector('.current-menu-item');
+        function syncToggle() {
+          var open = li.classList.contains('is-open');
+          toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          toggle.setAttribute('aria-label', open ? '子メニューを閉じる' : '子メニューを開く');
+        }
+        if (startsOpen) { li.classList.add('is-open'); }
+        syncToggle();
+        toggle.addEventListener('click', function () {
+          li.classList.toggle('is-open');
+          syncToggle();
+        });
+        li.insertBefore(toggle, sub);
+      });
+    }
+  }
+
+  /* グローバルナビ: ドロップダウンが画面右端からはみ出す場合は右寄せに反転 */
+  document.querySelectorAll('.ksg-nav__list > li.menu-item-has-children').forEach(function (li) {
+    var sub = li.querySelector(':scope > .sub-menu');
+    if (!sub) { return; }
+    function flipIfNeeded() {
+      li.classList.remove('is-flip');
+      var rect = sub.getBoundingClientRect();
+      if (rect.right > window.innerWidth - 16) { li.classList.add('is-flip'); }
+    }
+    li.addEventListener('pointerenter', flipIfNeeded);
+    li.addEventListener('focusin', flipIfNeeded);
+  });
 
   var searchOverlay = document.querySelector('[data-ksg-search-overlay]');
   var searchOpen = document.querySelector('[data-ksg-search-open]');

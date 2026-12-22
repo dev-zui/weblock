@@ -232,6 +232,7 @@ function kisaragi_admin_tab_basic() {
 	$sections = array(
 		'ksg_design'      => __( 'サイト全体デザイン', 'kisaragi' ),
 		'ksg_header'      => __( 'ヘッダー', 'kisaragi' ),
+		'ksg_drawer'      => __( 'ハンバーガーメニュー', 'kisaragi' ),
 		'ksg_footer'      => __( 'フッター・スマホ固定メニュー', 'kisaragi' ),
 		'ksg_top'         => __( 'トップページ・記事一覧', 'kisaragi' ),
 		'ksg_archive_template' => __( 'アーカイブテンプレート', 'kisaragi' ),

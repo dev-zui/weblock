@@ -2022,7 +2022,7 @@ function kisaragi_render_accordion( $attributes, $content, $block = null ) {
 	);
 	$styles = array();
 	foreach ( $vars as $var => $key ) {
-		$color = sanitize_hex_color( kisaragi_block_str( $attributes, $key ) );
+		$color = kisaragi_block_color( kisaragi_block_str( $attributes, $key ) );
 		if ( $color ) {
 			$styles[] = $var . ':' . $color;
 		}
@@ -2863,8 +2863,9 @@ function kisaragi_render_icon_block( $attributes ) {
 	}
 	$box = 'none' === $shape ? $size : (int) round( $size * 1.9 );
 	$style = 'width:' . $box . 'px;height:' . $box . 'px;--ksg-icon-size:' . $size . 'px;';
-	if ( 'none' !== $shape && $bg && sanitize_hex_color( $bg ) ) {
-		$style .= 'background:' . sanitize_hex_color( $bg ) . ';';
+	$bg_color = kisaragi_block_color( $bg );
+	if ( 'none' !== $shape && $bg_color ) {
+		$style .= 'background:' . $bg_color . ';';
 	}
 	$inner = '<span class="ksg-icon-block__box is-shape-' . esc_attr( $shape ) . '" style="' . esc_attr( $style ) . '">' . $html . '</span>';
 	$class = kisaragi_block_classes( $attributes, 'ksg-icon-block is-align-' . $align );
