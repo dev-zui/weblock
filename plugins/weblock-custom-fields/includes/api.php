@@ -392,3 +392,69 @@ function weblock_cf_shortcode( $atts ) {
 	return wp_kses_post( (string) $value );
 }
 add_shortcode( 'weblock_field', 'weblock_cf_shortcode' );
+
+/* -------------------------------------------------------------------------
+ * REST API: optionally expose field values as "weblock_fields".
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Register the weblock_fields REST field for every post type that an
+ * active field group targets (via a post_type location rule).
+ * Only runs when the "REST APIにフィールド値を含める" setting is on.
+ */
+function weblock_cf_register_rest_fields() {
+	if ( ! weblock_cf_setting( 'rest_fields' ) ) {
+		return;
+	}
+	$post_types = array();
+	foreach ( weblock_cf_get_groups( true ) as $group ) {
+		foreach ( (array) $group['location'] as $rules ) {
+			foreach ( (array) $rules as $rule ) {
+				if ( isset( $rule['param'] ) && 'post_type' === $rule['param'] && isset( $rule['operator'] ) && '==' === $rule['operator'] && ! empty( $rule['value'] ) ) {
+					$post_types[ $rule['value'] ] = true;
+				}
+			}
+		}
+	}
+	foreach ( array_keys( $post_types ) as $post_type ) {
+		if ( ! post_type_exists( $post_type ) ) {
+			continue;
+		}
+		register_rest_field(
+			$post_type,
+			'weblock_fields',
+			array(
+				'get_callback' => 'weblock_cf_rest_fields_value',
+				'schema'       => array(
+					'description' => __( 'WeBlock Custom Fields のフィールド値（フィールド名 => 値）', 'weblock-custom-fields' ),
+					'type'        => 'object',
+				),
+			)
+		);
+	}
+}
+add_action( 'rest_api_init', 'weblock_cf_register_rest_fields' );
+
+/**
+ * REST get_callback: formatted values of every group matching the post.
+ *
+ * @param array $object REST object data (contains 'id').
+ * @return array Field name => formatted value.
+ */
+function weblock_cf_rest_fields_value( $object ) {
+	$post_id = isset( $object['id'] ) ? (int) $object['id'] : 0;
+	$post    = $post_id ? get_post( $post_id ) : null;
+	if ( ! $post ) {
+		return array();
+	}
+	$values = array();
+	foreach ( weblock_cf_groups_for_context( array( 'post' => $post ) ) as $group ) {
+		foreach ( $group['fields'] as $field ) {
+			if ( in_array( $field['type'], array( 'tab', 'message' ), true ) || '' === $field['name'] ) {
+				continue;
+			}
+			$values[ $field['name'] ] = weblock_cf_get_field( $field['name'], $post->ID );
+		}
+	}
+	return $values;
+}

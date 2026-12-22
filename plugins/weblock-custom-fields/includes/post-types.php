@@ -14,6 +14,7 @@ function weblock_cf_taxonomies() {
 }
 
 function weblock_cf_register_custom_types() {
+	if ( ! weblock_cf_setting( 'types_ui' ) ) { return; }
 	foreach ( weblock_cf_post_types() as $type ) {
 		if ( empty( $type['slug'] ) || post_type_exists( $type['slug'] ) ) { continue; }
 		$label = $type['label'] ? $type['label'] : $type['slug'];
@@ -62,6 +63,7 @@ function weblock_cf_register_custom_types() {
 add_action( 'init', 'weblock_cf_register_custom_types' );
 
 function weblock_cf_types_admin_menu() {
+	if ( ! weblock_cf_setting( 'types_ui' ) ) { return; }
 	add_submenu_page( 'weblock-cf', 'カスタム投稿タイプ', 'カスタム投稿タイプ', 'manage_options', 'weblock-cf-post-types', 'weblock_cf_post_types_page' );
 	add_submenu_page( 'weblock-cf', 'タクソノミー', 'タクソノミー', 'manage_options', 'weblock-cf-taxonomies', 'weblock_cf_taxonomies_page' );
 	// Create/edit views live on their own pages (same pattern as the field group builder):

@@ -28,6 +28,7 @@ define( 'WEBLOCK_CF_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_CF_URL', plugin_dir_url( __FILE__ ) );
 
 require_once WEBLOCK_CF_DIR . 'includes/core.php';
+require_once WEBLOCK_CF_DIR . 'includes/settings.php';
 require_once WEBLOCK_CF_DIR . 'includes/render.php';
 require_once WEBLOCK_CF_DIR . 'includes/admin.php';
 require_once WEBLOCK_CF_DIR . 'includes/import.php';
