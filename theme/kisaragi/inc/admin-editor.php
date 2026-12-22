@@ -296,8 +296,6 @@ function kisaragi_admin_tab_editor() {
 	$marker       = $marker ? $marker : '#ffe66d';
 	$marker_sub   = sanitize_hex_color( (string) kisaragi_setting( 'marker_color_sub' ) );
 	$marker_sub   = $marker_sub ? $marker_sub : '#ffc4d6';
-	$button_bg    = kisaragi_setting( 'button_color' ) ? kisaragi_setting( 'button_color' ) : kisaragi_mod( 'main_color' );
-	$button_text  = kisaragi_setting( 'button_text_color' ) ? kisaragi_setting( 'button_text_color' ) : '#ffffff';
 	$margin       = kisaragi_setting( 'default_block_margin' );
 	?>
 	<p class="ksg-ed-intro"><?php esc_html_e( 'ブロックエディタのカラーパレット・マーカー・ボタン色・ボックス・ふきだし・書式を設定します。各項目はプレビューを見ながら登録でき、保存後エディタを開き直すと反映されます。', 'kisaragi' ); ?></p>
@@ -329,22 +327,8 @@ function kisaragi_admin_tab_editor() {
 		</div>
 	</section>
 
-	<section class="ksg-ed-card wb-ui-card">
-		<div class="ksg-ed-card__head"><h3><?php esc_html_e( 'ボタン色プリセット', 'kisaragi' ); ?></h3></div>
-		<p class="ksg-ed-desc"><?php esc_html_e( 'CTA・広告タグ等のボタン色です。未設定時はメインカラー／白になります。', 'kisaragi' ); ?></p>
-		<div class="ksg-ed-inline">
-			<label class="ksg-ed-field"><span><?php esc_html_e( '背景色', 'kisaragi' ); ?></span><?php kisaragi_admin_editor_color_field( $button_bg, 'ksg_settings[button_color]' ); ?></label>
-			<label class="ksg-ed-field"><span><?php esc_html_e( '文字色', 'kisaragi' ); ?></span><?php kisaragi_admin_editor_color_field( $button_text, 'ksg_settings[button_text_color]' ); ?></label>
-			<label class="wb-ui-chip"><input type="checkbox" name="ksg_button_color_reset" value="1" data-ksg-button-reset data-main-color="<?php echo esc_attr( kisaragi_mod( 'main_color' ) ); ?>"> <?php esc_html_e( 'テーマカラーに戻す', 'kisaragi' ); ?></label>
-		</div>
-		<div class="ksg-ed-preview" style="margin-top:14px">
-			<div class="ksg-ed-preview__label"><?php esc_html_e( 'プレビュー', 'kisaragi' ); ?></div>
-			<span class="ksg-btn-preview" data-ksg-button-preview style="background:<?php echo esc_attr( $button_bg ); ?>;border-color:<?php echo esc_attr( $button_bg ); ?>;color:<?php echo esc_attr( $button_text ); ?>"><?php esc_html_e( '詳しく見る', 'kisaragi' ); ?></span>
-		</div>
-	</section>
-
 	<?php $button_presets = kisaragi_button_presets(); ?>
-	<?php kisaragi_admin_editor_section_open( 'button_presets', __( 'ボタンプリセット', 'kisaragi' ), __( '名前を付けてボタンの色を登録すると、ボタンブロックの「スタイル」から選べるようになります。最大10件まで登録できます。', 'kisaragi' ), 10, count( $button_presets ) ); ?>
+	<?php kisaragi_admin_editor_section_open( 'button_presets', __( 'ボタン色プリセット', 'kisaragi' ), __( '名前を付けてボタンの色を登録できます（最大10件）。1件目がサイト全体のボタン色（CTA・広告タグ・標準ボタン）のデフォルトになります。登録した色はボタンブロックの「スタイル」からも選べます。未登録のときはメインカラー／白になります。', 'kisaragi' ), 10, count( $button_presets ) ); ?>
 		<div class="ksg-ed-rows" data-ksg-rows>
 			<?php foreach ( $button_presets as $preset ) { kisaragi_admin_editor_button_row( $preset ); } ?>
 		</div>

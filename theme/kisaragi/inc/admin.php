@@ -980,19 +980,23 @@ function kisaragi_save_settings_handler() {
 			}
 		}
 	}
-	if ( 'editor' === $tab ) {
-		// 未設定のまま保存した場合は、表示用初期値（メインカラー／白）を固定しない。
-		$previous = kisaragi_settings();
-		if ( '' === $previous['button_color'] && isset( $input['button_color'] ) && sanitize_hex_color( (string) $input['button_color'] ) === sanitize_hex_color( (string) kisaragi_mod( 'main_color' ) ) ) {
-			$input['button_color'] = '';
-		}
-		if ( '' === $previous['button_text_color'] && isset( $input['button_text_color'] ) && '#ffffff' === sanitize_hex_color( (string) $input['button_text_color'] ) ) {
-			$input['button_text_color'] = '';
-		}
-	}
-	if ( 'editor' === $tab && isset( $_POST['ksg_button_color_reset'] ) ) {
+	if ( 'editor' === $tab && isset( $input['button_presets'] ) ) {
+		// ボタン色プリセットの1件目を、全体のデフォルト色（旧・単一設定キー）へ同期する。
 		$input['button_color']      = '';
 		$input['button_text_color'] = '';
+		foreach ( preg_split( '/\r\n|\r|\n/', (string) $input['button_presets'] ) as $line ) {
+			$parts = array_map( 'trim', explode( '|', (string) $line ) );
+			if ( count( $parts ) < 2 || '' === $parts[0] ) {
+				continue;
+			}
+			$first_bg = sanitize_hex_color( $parts[1] );
+			if ( ! $first_bg ) {
+				continue;
+			}
+			$input['button_color']      = $first_bg;
+			$input['button_text_color'] = isset( $parts[2] ) && sanitize_hex_color( $parts[2] ) ? sanitize_hex_color( $parts[2] ) : '#ffffff';
+			break;
+		}
 	}
 	$previous_settings = kisaragi_settings();
 	$new_settings      = kisaragi_sanitize_settings( $input, $previous_settings );
