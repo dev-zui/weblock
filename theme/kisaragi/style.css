@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック31種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.74
+Version: 1.10.75
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -230,7 +230,7 @@ body.ksg-drawer-open .ksg-mobile-fixed{visibility:hidden}
 .ksg-card{background:#fff;border:1px solid var(--ksg-line);border-radius:var(--ksg-radius);overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .2s,transform .2s}
 .ksg-card:hover{box-shadow:var(--ksg-shadow);transform:translateY(-3px)}
 .ksg-card__thumb{display:block;aspect-ratio:var(--ksg-thumb-ratio);overflow:hidden;background:var(--ksg-gray)}
-.ksg-card__thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ksg-card__thumb img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0}
 .ksg-card__fallback{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a1a1a 0%,#3a3a3a 55%,var(--ksg-main) 130%);color:#fff;font-family:var(--ksg-font-heading);font-weight:700;letter-spacing:.14em;font-size:.95em;padding:16px;text-align:center}
 .ksg-card__body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:9px;flex:1}
 .ksg-card__cat{font-size:.78em;font-weight:700;color:var(--ksg-main);letter-spacing:.05em}
@@ -1480,7 +1480,7 @@ body.ksg-preset-magazine .ksg-nav__list a{letter-spacing:.06em}
 .ksg-card-link{display:flex;flex-direction:column;height:100%;background:#fff;border:1px solid var(--ksg-line);border-radius:calc(var(--ksg-radius) + 6px);overflow:hidden;color:var(--ksg-text);box-shadow:0 8px 26px rgba(0,0,0,.05);transition:box-shadow .2s,transform .2s,border-color .2s}
 .ksg-card-link:hover{box-shadow:var(--ksg-shadow);transform:translateY(-3px);border-color:color-mix(in srgb,var(--ksg-main) 45%,var(--ksg-line));text-decoration:none}
 .ksg-card-link__media{position:relative;display:block;aspect-ratio:16/10;overflow:hidden;background:var(--ksg-gray)}
-.ksg-card-link__media img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.ksg-card-link__media img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0;transition:transform .35s}
 .ksg-card-link:hover .ksg-card-link__media img{transform:scale(1.04)}
 .ksg-card-link__media .ksg-media-placeholder{width:100%;height:100%;aspect-ratio:auto}
 .ksg-card-link__badge{position:absolute;top:14px;left:14px;background:var(--ksg-main);color:#fff;font-size:.74em;font-weight:800;letter-spacing:.05em;padding:5px 14px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.22)}
