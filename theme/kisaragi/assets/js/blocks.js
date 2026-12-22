@@ -2195,6 +2195,7 @@
       body: { type: 'string', default: '' },
       btnText: { type: 'string', default: '' },
       btnUrl: { type: 'string', default: '' },
+      btnOpenInNew: { type: 'boolean', default: false },
       iconLeft: { type: 'string', default: '' },
       iconRight: { type: 'string', default: 'arrow-right' },
       reverse: { type: 'boolean', default: false },
@@ -2216,6 +2217,7 @@
             { label: 'ブラック', value: 'dark' }
           ]),
           text(props, 'btnUrl', 'ボタンのURL'),
+          toggle(props, 'btnOpenInNew', 'ボタンを新しいタブで開く'),
           iconPickerControl(props, 'iconLeft', 'ボタン左アイコン'),
           iconPickerControl(props, 'iconRight', 'ボタン右アイコン')
         ]),
@@ -2614,7 +2616,8 @@
       title: { type: 'string', default: '' },
       body: { type: 'string', default: '' },
       url: { type: 'string', default: '' },
-      linkText: { type: 'string', default: '詳しく見る' }
+      linkText: { type: 'string', default: '詳しく見る' },
+      openInNew: { type: 'boolean', default: false }
     },
     edit: function (props) {
       var a = props.attributes;
@@ -2622,7 +2625,8 @@
         inspector([
           imagePicker(props, 'image', '画像（スクリーンショット等）'),
           text(props, 'badge', 'バッジ（例: デモ01）'),
-          text(props, 'url', 'リンクURL')
+          text(props, 'url', 'リンクURL'),
+          toggle(props, 'openInNew', '新しいタブで開く')
         ]),
         el('div', useBlockProps({ className: 'ksg-card-link' }),
           el('span', { className: 'ksg-card-link__media' },
