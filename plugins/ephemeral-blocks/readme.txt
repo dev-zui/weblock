@@ -4,7 +4,7 @@ Tags: blocks, pricing table, testimonials, comparison table, ranking, faq, cta, 
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.14
+Stable tag: 0.0.15
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,9 @@ WeBlock Block Library は、どのWordPressテーマでも使えるブロック�
 完全無料で全機能を使えます。サポートはWeBlockフォーラムで受け付けています。
 
 == Changelog ==
+
+= 0.0.15 =
+* 後継プラグイン（フォルダ名: weblock-block-library、v0.1.0）への移行案内を追加しました。後継プラグインを有効化すると、この旧プラグインは自動的に無効化されます。ブロック名・保存形式に変更はありません。これが旧フォルダ名での最終版です。
 
 = 0.0.14 =
 * ダウンロードファイル名と更新サーバーのスラッグを旧名から「block-library」に変更しました（フォルダ名・ブロック名・保存形式に変更はありません）。
