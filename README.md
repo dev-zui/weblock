@@ -15,7 +15,7 @@ WordPressプラグイン・テーマ「KISARAGI」・Webアプリを、すべて
 
 - `plugins/` — WordPressプラグイン（Blocks / Forum / Membership /
   Custom Field / Contact / SEO / TOC / XML Sitemap / Search /
-  SMTP Mail / Cookie Setting / Popup Banner / Recruiting / Rich Table）
+  SMTP Mail / Cookie Consent / Popup Banner / Recruiting / Rich Table）
 - `theme/kisaragi/` — WordPressテーマ「KISARAGI」
 - `theme/kisaragi-child/` — KISARAGI子テーマ
 - `cms/` — WeBlock CMS（サーバーにアップロードして使うCMS）
