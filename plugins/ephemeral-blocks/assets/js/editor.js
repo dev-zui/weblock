@@ -1238,19 +1238,92 @@
 		}
 	} );
 
-	/* ---------------- Logo slider ---------------- */
+	/* ---------------- Logo slider ----------------
+	 * Rows: each row has its own images, direction and speed.
+	 * Backward compatibility: content saved by beta 0.0.10 (single
+	 * row) stores images/direction/speed at the top level and has no
+	 * `rows` attribute. While `rows` is empty the block keeps saving
+	 * exactly that legacy markup, so old blocks stay valid. Adding a
+	 * second row switches to the multi-row markup (`rows` filled,
+	 * one .eb-logo-slider__row per row); deleting back down to one
+	 * row converts back to the legacy form. The top-level
+	 * images/direction/speed are always kept in sync with the first
+	 * row as a fallback.
+	 */
+	function logoSliderIsMulti( attrs ) {
+		return !! ( attrs.rows && attrs.rows.length );
+	}
+
+	function logoSliderRows( attrs ) {
+		if ( logoSliderIsMulti( attrs ) ) {
+			return attrs.rows.map( function ( row ) {
+				row = row || {};
+				return {
+					images: row.images || [],
+					direction: 'right' === row.direction ? 'right' : 'left',
+					speed: row.speed || 60
+				};
+			} );
+		}
+		return [ {
+			images: attrs.images || [],
+			direction: 'right' === attrs.direction ? 'right' : 'left',
+			speed: attrs.speed || 60
+		} ];
+	}
+
+	function commitLogoSliderRows( rows, setAttributes ) {
+		var first = rows[ 0 ] || { images: [], direction: 'left', speed: 60 };
+		if ( rows.length <= 1 ) {
+			setAttributes( {
+				rows: [],
+				images: first.images || [],
+				direction: first.direction,
+				speed: first.speed
+			} );
+		} else {
+			setAttributes( {
+				rows: rows,
+				images: first.images || [],
+				direction: first.direction,
+				speed: first.speed
+			} );
+		}
+	}
+
+	function updateLogoSliderRow( attrs, setAttributes, index, patch ) {
+		var rows = logoSliderRows( attrs );
+		if ( ! rows[ index ] ) { return; }
+		Object.keys( patch ).forEach( function ( key ) {
+			rows[ index ][ key ] = patch[ key ];
+		} );
+		commitLogoSliderRows( rows, setAttributes );
+	}
+
 	function logoSliderStyle( attrs ) {
-		return {
+		var style = {
 			'--eb-logo-height': ( attrs.height || 80 ) + 'px',
 			'--eb-logo-height-sp': ( attrs.heightSp || 60 ) + 'px',
 			'--eb-logo-gap': ( null == attrs.gap ? 40 : attrs.gap ) + 'px'
 		};
+		if ( logoSliderIsMulti( attrs ) ) {
+			style[ '--eb-logo-row-gap' ] =
+				( null == attrs.rowGap ? 24 : attrs.rowGap ) + 'px';
+		}
+		return style;
 	}
 
 	function logoSliderClass( attrs ) {
-		return blockClass( 'eb-logo-slider', attrs )
-			+ ' is-direction-' + ( 'right' === attrs.direction ? 'right' : 'left' )
-			+ ( attrs.pauseOnHover ? ' is-pause-hover' : '' );
+		var cls = blockClass( 'eb-logo-slider', attrs );
+		if ( logoSliderIsMulti( attrs ) ) {
+			cls += ' is-multi-row';
+		} else {
+			cls += ' is-direction-' + ( 'right' === attrs.direction ? 'right' : 'left' );
+		}
+		if ( attrs.pauseOnHover ) {
+			cls += ' is-pause-hover';
+		}
+		return cls;
 	}
 
 	function logoItem( image, key, clone, tools ) {
@@ -1278,17 +1351,7 @@
 	 * In the editor the clone set is hidden and items get move/delete
 	 * tools instead of scrolling.
 	 */
-	function renderLogoSlider( attrs, setAttributes, editing ) {
-		var images = attrs.images || [];
-		function setImages( next ) { setAttributes( { images: next } ); }
-
-		if ( ! images.length ) {
-			return editing
-				? el( 'div', { className: 'eb-logo-slider__placeholder' },
-					'ロゴ画像がまだ選択されていません。下のボタンから複数選択できます。' )
-				: null;
-		}
-
+	function renderLogoSliderTrack( images, setImages, editing ) {
 		var set = el( 'div', { key: 'set', className: 'eb-logo-slider__set' },
 			images.map( function ( image, i ) {
 				return logoItem( image, i, false,
@@ -1304,9 +1367,28 @@
 			el( 'div', { className: 'eb-logo-slider__track' }, set, clone ) );
 	}
 
+	function renderLogoSliderSave( attrs ) {
+		if ( ! logoSliderIsMulti( attrs ) ) {
+			var images = attrs.images || [];
+			return images.length
+				? renderLogoSliderTrack( images, null, false )
+				: null;
+		}
+		return logoSliderRows( attrs ).map( function ( row, i ) {
+			if ( ! row.images.length ) {
+				return null;
+			}
+			return el( 'div', {
+				key: i,
+				className: 'eb-logo-slider__row is-direction-' + row.direction,
+				'data-eb-logo-speed': row.speed || 60
+			}, renderLogoSliderTrack( row.images, null, false ) );
+		} );
+	}
+
 	registerBlockType( 'ephemeral-blocks/logo-slider', {
 		title: 'ロゴスライダー',
-		description: 'ロゴ画像を画面の端から端まで無限ループで流すスライダーです。テーマのサイト幅・マージンを無視して全幅表示されます。',
+		description: 'ロゴ画像を画面の端から端まで無限ループで流すスライダーです。テーマのサイト幅・マージンを無視して全幅表示されます。行を複数に増やして、行ごとに流れる方向を変えることもできます。',
 		icon: 'images-alt2',
 		category: 'ephemeral-blocks',
 		keywords: [ 'ロゴ', 'スライダー', '無限ループ', 'フルワイド', '全幅', '取引先', '掲載メディア' ],
@@ -1315,6 +1397,8 @@
 			images: { type: 'array', default: [] },
 			direction: { type: 'string', default: 'left' },
 			speed: { type: 'number', default: 60 },
+			rows: { type: 'array', default: [] },
+			rowGap: { type: 'number', default: 24 },
 			height: { type: 'number', default: 80 },
 			heightSp: { type: 'number', default: 60 },
 			gap: { type: 'number', default: 40 },
@@ -1328,126 +1412,201 @@
 		edit: function ( props ) {
 			var attrs = props.attributes;
 			var set = props.setAttributes;
-			var images = attrs.images || [];
+			var rows = logoSliderRows( attrs );
 
-			function onSelectMedia( media ) {
-				var list = Array.isArray( media ) ? media : [ media ];
-				set( {
-					images: list.map( function ( m ) {
-						var prev = images.filter( function ( image ) {
-							return image.id === m.id;
-						} )[ 0 ];
-						return {
-							id: m.id,
-							url: m.url,
-							alt: m.alt || '',
-							link: prev ? ( prev.link || '' ) : ''
-						};
-					} )
-				} );
-			}
-
-			var mediaButton = MediaUpload
-				? el( MediaUploadCheck, { key: 'media-check' },
+			function mediaButtonForRow( rowIndex ) {
+				if ( ! MediaUpload ) {
+					return null;
+				}
+				var rowImages = rows[ rowIndex ].images;
+				return el( MediaUploadCheck, { key: 'media-check-' + rowIndex },
 					el( MediaUpload, {
-						onSelect: onSelectMedia,
+						onSelect: function ( media ) {
+							var list = Array.isArray( media ) ? media : [ media ];
+							updateLogoSliderRow( attrs, set, rowIndex, {
+								images: list.map( function ( m ) {
+									var prev = rowImages.filter( function ( image ) {
+										return image.id === m.id;
+									} )[ 0 ];
+									return {
+										id: m.id,
+										url: m.url,
+										alt: m.alt || '',
+										link: prev ? ( prev.link || '' ) : ''
+									};
+								} )
+							} );
+						},
 						allowedTypes: [ 'image' ],
 						multiple: true,
 						gallery: false,
-						value: images.map( function ( image ) { return image.id; } ),
+						value: rowImages.map( function ( image ) { return image.id; } ),
 						render: function ( obj ) {
 							return el( Button, {
 								variant: 'primary',
 								onClick: obj.open
-							}, images.length ? 'ロゴ画像を選択／追加' : 'ロゴ画像を選択' );
+							}, rowImages.length ? 'ロゴ画像を選択／追加' : 'ロゴ画像を選択' );
 						}
-					} ) )
+					} ) );
+			}
+
+			function addRow() {
+				var next = logoSliderRows( attrs );
+				var last = next[ next.length - 1 ];
+				next.push( {
+					images: [],
+					/* Alternate the direction so a new row flows the
+					 * other way until the user changes it. */
+					direction: 'right' === last.direction ? 'left' : 'right',
+					speed: last.speed || 60
+				} );
+				commitLogoSliderRows( next, set );
+			}
+
+			var rowPanels = [];
+			rows.forEach( function ( row, i ) {
+				rowPanels.push( el( 'p', {
+					key: 'row-label-' + i,
+					className: 'eb-logo-slider__panel-row-label'
+				}, ( i + 1 ) + '行目' ) );
+				rowPanels.push( el( SelectControl, {
+					key: 'row-direction-' + i,
+					label: '流れる方向',
+					value: row.direction,
+					options: [
+						{ label: '右から左へ', value: 'left' },
+						{ label: '左から右へ', value: 'right' }
+					],
+					onChange: function ( v ) {
+						updateLogoSliderRow( attrs, set, i, { direction: v } );
+					}
+				} ) );
+				rowPanels.push( el( RangeControl, {
+					key: 'row-speed-' + i,
+					label: '流れる速さ（px/秒）',
+					value: row.speed,
+					min: 10,
+					max: 200,
+					step: 5,
+					help: '数値が大きいほど速く流れます。ロゴの数によらず同じ速さになります。',
+					onChange: function ( v ) {
+						updateLogoSliderRow( attrs, set, i, { speed: v || 60 } );
+					}
+				} ) );
+			} );
+
+			var commonControls = [
+				el( RangeControl, {
+					key: 'height',
+					label: '画像の高さ・PC（px）',
+					value: attrs.height,
+					min: 24,
+					max: 200,
+					step: 2,
+					onChange: function ( v ) { set( { height: v || 80 } ); }
+				} ),
+				el( RangeControl, {
+					key: 'height-sp',
+					label: '画像の高さ・スマホ（px）',
+					value: attrs.heightSp,
+					min: 20,
+					max: 160,
+					step: 2,
+					onChange: function ( v ) { set( { heightSp: v || 60 } ); }
+				} ),
+				el( RangeControl, {
+					key: 'gap',
+					label: '画像と画像の間隔（px）',
+					value: attrs.gap,
+					min: 0,
+					max: 160,
+					step: 2,
+					onChange: function ( v ) { set( { gap: null == v ? 40 : v } ); }
+				} )
+			];
+			if ( rows.length > 1 ) {
+				commonControls.push( el( RangeControl, {
+					key: 'row-gap',
+					label: '行と行の間隔（px）',
+					value: null == attrs.rowGap ? 24 : attrs.rowGap,
+					min: 0,
+					max: 120,
+					step: 2,
+					onChange: function ( v ) { set( { rowGap: null == v ? 24 : v } ); }
+				} ) );
+			}
+			commonControls.push( el( ToggleControl, {
+				key: 'pause',
+				label: 'ホバーで一時停止',
+				checked: !! attrs.pauseOnHover,
+				onChange: function ( v ) { set( { pauseOnHover: v } ); }
+			} ) );
+
+			var linkControls = [];
+			rows.forEach( function ( row, r ) {
+				row.images.forEach( function ( image, i ) {
+					linkControls.push( el( TextControl, {
+						key: r + '-' + i,
+						label: ( rows.length > 1 ? ( r + 1 ) + '行目・' : '' )
+							+ ( image.alt || ( ( i + 1 ) + '件目のロゴ' ) ) + 'のリンクURL',
+						value: image.link || '',
+						onChange: function ( v ) {
+							var next = cloneItems( row.images );
+							next[ i ].link = v;
+							updateLogoSliderRow( attrs, set, r, { images: next } );
+						}
+					} ) );
+				} );
+			} );
+			var linkPanel = linkControls.length
+				? el( PanelBody, { key: 'links', title: 'ロゴのリンクURL（任意）', initialOpen: false },
+					linkControls )
 				: null;
 
-			var linkPanel = images.length
-				? el( PanelBody, { key: 'links', title: 'ロゴのリンクURL（任意）', initialOpen: false },
-					images.map( function ( image, i ) {
-						return el( TextControl, {
-							key: i,
-							label: ( image.alt || ( ( i + 1 ) + '件目のロゴ' ) ) + 'のリンクURL',
-							value: image.link || '',
-							onChange: function ( v ) {
-								var next = cloneItems( images );
-								next[ i ].link = v;
-								set( { images: next } );
-							}
-						} );
-					} ) )
-				: null;
+			var canvasRows = rows.map( function ( row, i ) {
+				return el( 'div', { key: 'edit-row-' + i, className: 'eb-logo-slider__edit-row' },
+					el( 'div', { className: 'eb-logo-slider__edit-row-header' },
+						el( 'span', { className: 'eb-logo-slider__edit-row-label' },
+							( i + 1 ) + '行目（'
+							+ ( 'right' === row.direction ? '左から右へ' : '右から左へ' )
+							+ '）' ),
+						el( 'span', { className: 'eb-logo-slider__row-tools' },
+							itemTools( rows, i, function ( next ) {
+								commitLogoSliderRows( next, set );
+							} ) )
+					),
+					row.images.length
+						? renderLogoSliderTrack( row.images, function ( nextImages ) {
+							updateLogoSliderRow( attrs, set, i, { images: nextImages } );
+						}, true )
+						: el( 'div', { className: 'eb-logo-slider__placeholder' },
+							( i + 1 ) + '行目のロゴ画像がまだ選択されていません。下のボタンから複数選択できます。' ),
+					el( 'div', { className: 'eb-logo-slider__actions' },
+						mediaButtonForRow( i ) )
+				);
+			} );
 
 			return editShell( props, [
 				el( PanelBody, { key: 'logo-slider', title: 'ロゴスライダーの設定', initialOpen: true },
-					el( SelectControl, {
-						label: '流れる方向',
-						value: attrs.direction,
-						options: [
-							{ label: '右から左へ', value: 'left' },
-							{ label: '左から右へ', value: 'right' }
-						],
-						onChange: function ( v ) { set( { direction: v } ); }
-					} ),
-					el( RangeControl, {
-						label: '流れる速さ（px/秒）',
-						value: attrs.speed,
-						min: 10,
-						max: 200,
-						step: 5,
-						help: '数値が大きいほど速く流れます。ロゴの数によらず同じ速さになります。',
-						onChange: function ( v ) { set( { speed: v || 60 } ); }
-					} ),
-					el( RangeControl, {
-						label: '画像の高さ・PC（px）',
-						value: attrs.height,
-						min: 24,
-						max: 200,
-						step: 2,
-						onChange: function ( v ) { set( { height: v || 80 } ); }
-					} ),
-					el( RangeControl, {
-						label: '画像の高さ・スマホ（px）',
-						value: attrs.heightSp,
-						min: 20,
-						max: 160,
-						step: 2,
-						onChange: function ( v ) { set( { heightSp: v || 60 } ); }
-					} ),
-					el( RangeControl, {
-						label: '画像と画像の間隔（px）',
-						value: attrs.gap,
-						min: 0,
-						max: 160,
-						step: 2,
-						onChange: function ( v ) { set( { gap: null == v ? 40 : v } ); }
-					} ),
-					el( ToggleControl, {
-						label: 'ホバーで一時停止',
-						checked: !! attrs.pauseOnHover,
-						onChange: function ( v ) { set( { pauseOnHover: v } ); }
-					} )
-				),
+					rowPanels.concat( commonControls ) ),
 				linkPanel
 			], el( 'div', { className: logoSliderClass( attrs ), style: logoSliderStyle( attrs ) },
-				renderLogoSlider( attrs, set, true ),
-				el( 'div', { className: 'eb-logo-slider__actions' }, mediaButton )
+				canvasRows,
+				addButton( 'add-logo-row', '行を追加', addRow )
 			) );
 		},
 		save: function ( props ) {
 			var attrs = props.attributes;
+			var rows = logoSliderRows( attrs );
 			var extra = {
 				className: logoSliderClass( attrs ),
 				style: logoSliderStyle( attrs ),
-				'data-eb-logo-speed': attrs.speed || 60
+				'data-eb-logo-speed': rows[ 0 ].speed || 60
 			};
 			var blockProps = useBlockProps && useBlockProps.save
 				? useBlockProps.save( extra )
 				: extra;
-			return el( 'div', blockProps, renderLogoSlider( attrs, null, false ) );
+			return el( 'div', blockProps, renderLogoSliderSave( attrs ) );
 		}
 	} );
-
 } )( window.wp );
