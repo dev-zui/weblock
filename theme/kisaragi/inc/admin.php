@@ -729,6 +729,22 @@ function kisaragi_admin_tab_other() {
 
 	</div>
 
+	<h2><?php esc_html_e( 'リダイレクト設定', 'kisaragi' ); ?></h2>
+	<div class="ksg-card wb-ui-card">
+	<p><?php esc_html_e( 'URLを変更したときの転送（301）を設定します。1行に1件、「転送元パス,転送先」の形式で書いてください。転送先はパス（/manual/install/）でも完全なURLでも構いません。', 'kisaragi' ); ?></p>
+	<?php kisaragi_admin_form_open( 'other' ); ?>
+	<table class="form-table" role="presentation">
+		<tr>
+			<th scope="row"><label for="ksg_redirects"><?php esc_html_e( 'リダイレクト一覧', 'kisaragi' ); ?></label></th>
+			<td>
+				<textarea id="ksg_redirects" name="ksg_settings[redirects]" class="large-text code" rows="8" placeholder="/install/,/manual/install/"><?php echo esc_textarea( kisaragi_setting( 'redirects' ) ); ?></textarea>
+			</td>
+		</tr>
+	</table>
+	<?php submit_button( __( '設定を保存', 'kisaragi' ) ); ?>
+	</form>
+	</div>
+
 	<h2><?php esc_html_e( '乗り換えサポート（他テーマのショートコード互換）', 'kisaragi' ); ?></h2>
 	<div class="ksg-card wb-ui-card">
 	<p><?php esc_html_e( 'SWELL・Cocoon・JIN等から乗り換えた際、既存記事に残ったショートコードがそのまま文字列表示されないよう、代表的なものをKISARAGIの見た目で描画するか、安全に非表示化します。他テーマの完全再現ではありません。広告タグ・ブログパーツは、同じIDのKISARAGI広告タグ／ブロックパーツがある場合のみ描画されます。商品リンク（Amazon等）はプレースホルダ表示になるため、アフィリエイトリンクは再設定してください。既に同名ショートコードを登録しているプラグインがある場合は、そちらが優先されます。', 'kisaragi' ); ?></p>
@@ -879,7 +895,7 @@ function kisaragi_sanitize_settings( $input, $current ) {
 	if ( array_key_exists( 'custom_formats', $input ) && is_scalar( $input['custom_formats'] ) ) {
 		$settings['custom_formats'] = sanitize_textarea_field( $input['custom_formats'] );
 	}
-	foreach ( array( 'border_boxes', 'icon_boxes', 'balloon_sets', 'editor_font_sizes' ) as $key ) {
+	foreach ( array( 'border_boxes', 'icon_boxes', 'balloon_sets', 'editor_font_sizes', 'redirects' ) as $key ) {
 		if ( array_key_exists( $key, $input ) && is_scalar( $input[ $key ] ) ) {
 			$settings[ $key ] = sanitize_textarea_field( $input[ $key ] );
 		}

@@ -9,10 +9,13 @@
  * パンくずは通常設定に従って表示する）。
  * 未指定・非公開・削除済みの場合は従来表示にフォールバックする。
  *
- * 設定場所:
- * - 投稿タイプ: カスタマイザー「アーカイブテンプレート」
- *   （theme_mod: ksg_archive_template_{投稿タイプ}）
- * - ターム: 各ターム編集画面（term meta: _ksg_archive_template_page）
+ * 設定場所（JIN:R方式）:
+ * - 固定ページ側: 各固定ページの編集画面「アーカイブテンプレート」で
+ *   対象アーカイブを指定する（post meta: _ksg_archive_target）。
+ *   形式は post_type:{投稿タイプ} / term:{タクソノミー}:{タームID} / home。
+ * - 互換フォールバック: カスタマイザー「アーカイブテンプレート」
+ *   （theme_mod: ksg_archive_template_{投稿タイプ}）とターム編集画面
+ *   （term meta: _ksg_archive_template_page）。ページ側の指定が優先。
  *
  * @package KISARAGI
  */
@@ -50,6 +53,101 @@ function kisaragi_archive_template_post_types() {
  *
  * @return int 固定ページID（未指定は0）。
  */
+/**
+ * 固定ページ側の指定（_ksg_archive_target）で使える対象一覧。
+ *
+ * @return array 対象キー => ラベル。
+ */
+function kisaragi_archive_template_targets() {
+	$targets = array( '' => __( '指定しない', 'kisaragi' ) );
+	$targets['home'] = __( 'ブログトップ（投稿一覧）', 'kisaragi' );
+	foreach ( kisaragi_archive_template_post_types() as $name => $type ) {
+		if ( 'post' === $name ) {
+			continue;
+		}
+		$targets[ 'post_type:' . $name ] = sprintf( __( '%s のアーカイブ', 'kisaragi' ), $type->label );
+	}
+	foreach ( get_taxonomies( array( 'public' => true ), 'objects' ) as $tax ) {
+		$terms = get_terms( array( 'taxonomy' => $tax->name, 'hide_empty' => false, 'number' => 200 ) );
+		if ( is_wp_error( $terms ) ) {
+			continue;
+		}
+		foreach ( $terms as $term ) {
+			$targets[ 'term:' . $tax->name . ':' . $term->term_id ] = sprintf( __( '%1$s: %2$s', 'kisaragi' ), $tax->label, $term->name );
+		}
+	}
+	/** This filter is documented in kisaragi_archive_template_post_types(). */
+	return apply_filters( 'kisaragi_archive_template_targets', $targets );
+}
+
+/**
+ * 固定ページ側の指定からテンプレートページIDを引く。
+ *
+ * @param string $target 対象キー（post_type:x / term:tax:id / home）。
+ * @return int 固定ページID（なければ0）。
+ */
+function kisaragi_archive_template_page_id_by_target( $target ) {
+	if ( '' === $target ) {
+		return 0;
+	}
+	$ids = get_posts( array(
+		'post_type'      => 'page',
+		'post_status'    => 'publish',
+		'posts_per_page' => 1,
+		'fields'         => 'ids',
+		'meta_key'       => '_ksg_archive_target', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- テンプレートページ検索に必要。
+		'meta_value'     => $target, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- 同上。
+	) );
+	return $ids ? (int) $ids[0] : 0;
+}
+
+/** 固定ページ編集画面に「アーカイブテンプレート」メタボックスを出す。 */
+function kisaragi_archive_template_meta_box() {
+	add_meta_box( 'ksg-archive-template', __( 'アーカイブテンプレート', 'kisaragi' ), 'kisaragi_archive_template_meta_box_html', 'page', 'side', 'default' );
+}
+add_action( 'add_meta_boxes', 'kisaragi_archive_template_meta_box' );
+
+/**
+ * アーカイブテンプレート・メタボックスの中身。
+ *
+ * @param WP_Post $post 編集中の固定ページ。
+ */
+function kisaragi_archive_template_meta_box_html( $post ) {
+	$current = (string) get_post_meta( $post->ID, '_ksg_archive_target', true );
+	wp_nonce_field( 'ksg_archive_target', 'ksg_archive_target_nonce' );
+	echo '<p>' . esc_html__( 'この固定ページを、選んだアーカイブのテンプレートとして使います。本文に記事リストブロック（アーカイブ連動）を置くと、そのアーカイブの記事が流れます。', 'kisaragi' ) . '</p>';
+	echo '<select name="ksg_archive_target" style="width:100%">';
+	foreach ( kisaragi_archive_template_targets() as $value => $label ) {
+		echo '<option value="' . esc_attr( $value ) . '"' . selected( $current, $value, false ) . '>' . esc_html( $label ) . '</option>';
+	}
+	echo '</select>';
+}
+
+/**
+ * アーカイブテンプレート指定を保存する。
+ *
+ * @param int $post_id 固定ページID。
+ */
+function kisaragi_archive_template_save( $post_id ) {
+	if ( ! isset( $_POST['ksg_archive_target_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ksg_archive_target_nonce'] ) ), 'ksg_archive_target' ) ) {
+		return;
+	}
+	if ( ! current_user_can( 'edit_page', $post_id ) ) {
+		return;
+	}
+	$value = isset( $_POST['ksg_archive_target'] ) ? sanitize_text_field( wp_unslash( $_POST['ksg_archive_target'] ) ) : '';
+	$targets = kisaragi_archive_template_targets();
+	if ( '' !== $value && ! isset( $targets[ $value ] ) ) {
+		$value = '';
+	}
+	if ( '' === $value ) {
+		delete_post_meta( $post_id, '_ksg_archive_target' );
+	} else {
+		update_post_meta( $post_id, '_ksg_archive_target', $value );
+	}
+}
+add_action( 'save_post_page', 'kisaragi_archive_template_save' );
+
 function kisaragi_archive_template_page_id() {
 	$page_id = 0;
 	$context = array( 'type' => '' );
@@ -81,6 +179,21 @@ function kisaragi_archive_template_page_id() {
 			'type'      => 'home',
 			'post_type' => 'post',
 		);
+	}
+	// 固定ページ側の指定（JIN:R方式）を最優先で引く。
+	$target = '';
+	if ( 'term' === $context['type'] ) {
+		$target = 'term:' . $context['taxonomy'] . ':' . $context['term_id'];
+	} elseif ( 'post_type_archive' === $context['type'] ) {
+		$target = 'post_type:' . $context['post_type'];
+	} elseif ( 'home' === $context['type'] ) {
+		$target = 'home';
+	}
+	if ( '' !== $target ) {
+		$by_page = kisaragi_archive_template_page_id_by_target( $target );
+		if ( $by_page ) {
+			$page_id = $by_page;
+		}
 	}
 	/**
 	 * アーカイブテンプレートページIDを変更する。
