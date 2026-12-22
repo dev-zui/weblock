@@ -460,6 +460,7 @@ function kisaragi_settings_defaults() {
 		'stop_breadcrumb'       => 0,
 		'stop_comments'         => 0,
 		'body_end_code'         => '',
+		'redirects'             => '',
 		'ogp_default_image'     => '',
 		// エディター
 		'editor_colors'         => '',
@@ -1945,3 +1946,61 @@ function kisaragi_stop_comments_open( $open ) {
 }
 add_filter( 'comments_open', 'kisaragi_stop_comments_open' );
 add_filter( 'pings_open', 'kisaragi_stop_comments_open' );
+
+/**
+ * リダイレクト設定（KISARAGI設定 > その他）。
+ * 1行に「転送元パス,転送先」を書くと301で転送する。
+ */
+function kisaragi_redirect_rules() {
+	$raw = (string) kisaragi_setting( 'redirects' );
+	$rules = array();
+	foreach ( preg_split( '/\r\n|\r|\n/', $raw ) as $line ) {
+		$line = trim( $line );
+		if ( '' === $line || '#' === $line[0] ) {
+			continue;
+		}
+		$parts = preg_split( '/\s*(?:,|→)\s*|\s+/u', $line, 2 );
+		if ( ! $parts || count( $parts ) < 2 ) {
+			continue;
+		}
+		$from = '/' . trim( $parts[0], '/' ) . '/';
+		$to = trim( $parts[1] );
+		if ( '' !== $to ) {
+			$rules[ $from ] = $to;
+		}
+	}
+	/**
+	 * リダイレクトルールを変更する。
+	 *
+	 * @param array $rules 転送元パス => 転送先。
+	 */
+	return apply_filters( 'kisaragi_redirect_rules', $rules );
+}
+
+/** リダイレクト設定に一致したら301転送する。 */
+function kisaragi_apply_redirects() {
+	if ( is_admin() || ! isset( $_SERVER['REQUEST_URI'] ) ) {
+		return;
+	}
+	$rules = kisaragi_redirect_rules();
+	if ( ! $rules ) {
+		return;
+	}
+	$path = (string) wp_parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH );
+	$home_path = (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH );
+	if ( $home_path && '/' !== $home_path && 0 === strpos( $path, $home_path ) ) {
+		$path = substr( $path, strlen( rtrim( $home_path, '/' ) ) );
+	}
+	$path = '/' . trim( $path, '/' ) . '/';
+	if ( ! isset( $rules[ $path ] ) ) {
+		return;
+	}
+	$to = $rules[ $path ];
+	$url = ( 0 === strpos( $to, 'http://' ) || 0 === strpos( $to, 'https://' ) ) ? $to : home_url( $to );
+	if ( home_url( $path ) === $url ) {
+		return;
+	}
+	wp_safe_redirect( $url, 301 );
+	exit;
+}
+add_action( 'template_redirect', 'kisaragi_apply_redirects', 1 );

@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック31種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.63
+Version: 1.10.65
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -650,6 +650,7 @@ a.ksg-news-list__cat:hover{background:var(--ksg-main);color:#fff;text-decoration
 /* Fullwidth */
 .ksg-fullwidth{position:relative;background-size:cover;background-position:center;overflow:hidden}
 .ksg-fullwidth__overlay{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+.ksg-fullwidth h1,.ksg-fullwidth h2,.ksg-fullwidth h3,.ksg-fullwidth h4,.ksg-fullwidth h5,.ksg-fullwidth h6{color:inherit}
 .ksg-fullwidth__inner{position:relative;z-index:1;width:min(var(--ksg-wide-width),100% - 40px);margin-inline:auto}
 .ksg-fullwidth__inner>:first-child{margin-top:0}
 .ksg-fullwidth__inner>:last-child{margin-bottom:0}
