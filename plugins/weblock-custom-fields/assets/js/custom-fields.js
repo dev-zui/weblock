@@ -406,7 +406,7 @@
 	var locationEl = document.getElementById('wbcf-location');
 	var paramLabels = {
 		post_type: '投稿タイプ', page: '固定ページ', page_template: 'ページテンプレート',
-		user_role: 'ユーザーロール', options_page: 'オプションページ'
+		user_role: 'ユーザーロール', options_page: '設定ページ'
 	};
 	function valueOptions(param, selected) {
 		var list = {

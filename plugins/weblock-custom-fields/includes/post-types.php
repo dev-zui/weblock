@@ -64,32 +64,53 @@ add_action( 'init', 'weblock_cf_register_custom_types' );
 function weblock_cf_types_admin_menu() {
 	add_submenu_page( 'weblock-cf', 'カスタム投稿タイプ', 'カスタム投稿タイプ', 'manage_options', 'weblock-cf-post-types', 'weblock_cf_post_types_page' );
 	add_submenu_page( 'weblock-cf', 'タクソノミー', 'タクソノミー', 'manage_options', 'weblock-cf-taxonomies', 'weblock_cf_taxonomies_page' );
+	// Create/edit views live on their own pages (same pattern as the field group builder):
+	// the list pages only link here via the "新規追加" button and the row edit links.
+	// An empty parent slug registers them as hidden pages (no menu entry of their own).
+	add_submenu_page( '', '投稿タイプを作成・編集', '投稿タイプを作成・編集', 'manage_options', 'weblock-cf-post-type-edit', 'weblock_cf_post_type_edit_page' );
+	add_submenu_page( '', 'タクソノミーを作成・編集', 'タクソノミーを作成・編集', 'manage_options', 'weblock-cf-taxonomy-edit', 'weblock_cf_taxonomy_edit_page' );
 }
 add_action( 'admin_menu', 'weblock_cf_types_admin_menu' );
 
 function weblock_cf_post_types_page() {
 	if ( ! current_user_can( 'manage_options' ) ) { return; }
 	$types = weblock_cf_post_types();
-	$edit_slug = isset( $_GET['edit'] ) ? sanitize_key( wp_unslash( $_GET['edit'] ) ) : ''; // phpcs:ignore
-	$edit = array( 'slug' => '', 'label' => '', 'singular' => '', 'public' => 1, 'has_archive' => 1, 'archive_slug' => '', 'rewrite_slug' => '', 'menu_icon' => 'dashicons-admin-post', 'hierarchical' => 0, 'show_in_rest' => 1, 'supports' => array( 'title', 'editor', 'thumbnail', 'excerpt', 'author', 'revisions' ) );
-	foreach ( $types as $t ) { if ( $t['slug'] === $edit_slug ) { $edit = array_merge( $edit, $t ); } }
-	$supports_all = array( 'title' => 'タイトル', 'editor' => 'エディター', 'thumbnail' => 'アイキャッチ画像', 'excerpt' => '抜粋', 'author' => '作成者', 'comments' => 'コメント', 'revisions' => 'リビジョン', 'page-attributes' => 'ページ属性（順序）', 'custom-fields' => 'カスタムフィールド' );
 	?>
 	<div class="wrap wbcf-wrap wb-ui">
-		<?php weblock_cf_admin_header( 'post-types', 'カスタム投稿タイプ', 'お知らせやマニュアルなど、用途に合わせた投稿の種類を作成できます。' ); ?>
+		<?php weblock_cf_admin_header( 'post-types', 'カスタム投稿タイプ', 'お知らせやマニュアルなど、用途に合わせた投稿の種類を作成できます。', array( 'label' => '＋ 新規追加', 'url' => admin_url( 'admin.php?page=weblock-cf-post-type-edit' ), 'primary' => true ) ); ?>
 		<?php weblock_cf_notice(); ?>
 		<div class="wb-ui-card">
 		<table class="wb-ui-table">
 			<thead><tr><th>ラベル</th><th>スラッグ</th><th>アーカイブ</th><th></th></tr></thead><tbody>
-			<?php if ( ! $types ) : ?><tr><td colspan="4" class="wb-ui-empty">まだありません。下のフォームから作成してください。</td></tr><?php endif; ?>
+			<?php if ( ! $types ) : ?><tr><td colspan="4" class="wb-ui-empty">まだありません。「新規追加」から作成してください。</td></tr><?php endif; ?>
 			<?php foreach ( $types as $t ) : ?>
-			<tr><td><?php echo esc_html( $t['label'] ); ?></td><td><code><?php echo esc_html( $t['slug'] ); ?></code></td>
+			<tr><td><strong><a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-post-type-edit&edit=' . $t['slug'] ) ); ?>"><?php echo esc_html( $t['label'] ); ?></a></strong></td><td><code><?php echo esc_html( $t['slug'] ); ?></code></td>
 			<td><?php echo ! empty( $t['has_archive'] ) ? esc_html( '/' . ( ! empty( $t['archive_slug'] ) ? $t['archive_slug'] : $t['slug'] ) . '/' ) : 'なし'; ?></td>
-			<td><span class="wb-ui-actions"><a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-post-types&edit=' . $t['slug'] ) ); ?>">編集</a>
+			<td><span class="wb-ui-actions"><a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-post-type-edit&edit=' . $t['slug'] ) ); ?>">編集</a>
 			<a class="is-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_post_type&slug=' . $t['slug'] ), 'wbcf_delete_post_type' ) ); ?>" onclick="return confirm('削除しますか？投稿データは残ります。');">削除</a></span></td></tr>
 			<?php endforeach; ?>
 			</tbody></table>
 		</div>
+	</div>
+	<?php
+}
+
+function weblock_cf_post_type_edit_page() {
+	if ( ! current_user_can( 'manage_options' ) ) { return; }
+	$types = weblock_cf_post_types();
+	$edit_slug = isset( $_GET['edit'] ) ? sanitize_key( wp_unslash( $_GET['edit'] ) ) : ''; // phpcs:ignore
+	$edit = array( 'slug' => '', 'label' => '', 'singular' => '', 'public' => 1, 'has_archive' => 1, 'archive_slug' => '', 'rewrite_slug' => '', 'menu_icon' => 'dashicons-admin-post', 'hierarchical' => 0, 'show_in_rest' => 1, 'supports' => array( 'title', 'editor', 'thumbnail', 'excerpt', 'author', 'revisions' ) );
+	$found = false;
+	foreach ( $types as $t ) { if ( $t['slug'] === $edit_slug ) { $edit = array_merge( $edit, $t ); $found = true; } }
+	if ( $edit_slug && ! $found ) {
+		echo '<div class="wrap"><p>投稿タイプが見つかりません。</p></div>';
+		return;
+	}
+	$supports_all = array( 'title' => 'タイトル', 'editor' => 'エディター', 'thumbnail' => 'アイキャッチ画像', 'excerpt' => '抜粋', 'author' => '作成者', 'comments' => 'コメント', 'revisions' => 'リビジョン', 'page-attributes' => 'ページ属性（順序）', 'custom-fields' => 'カスタムフィールド' );
+	?>
+	<div class="wrap wbcf-wrap wb-ui">
+		<?php weblock_cf_admin_header( 'post-types', $edit_slug ? '投稿タイプを編集' : '投稿タイプを追加', 'お知らせやマニュアルなど、用途に合わせた投稿の種類を作成できます。', array( 'label' => '一覧へ戻る', 'url' => admin_url( 'admin.php?page=weblock-cf-post-types' ) ) ); ?>
+		<?php weblock_cf_notice(); ?>
 		<div class="wb-ui-card">
 		<div class="wb-ui-card__head"><h2 class="wb-ui-card__title"><?php echo $edit_slug ? '投稿タイプを編集' : '投稿タイプを追加'; ?></h2></div>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wbcf-form">
@@ -163,26 +184,42 @@ add_action( 'admin_post_wbcf_delete_post_type', 'weblock_cf_handle_delete_post_t
 function weblock_cf_taxonomies_page() {
 	if ( ! current_user_can( 'manage_options' ) ) { return; }
 	$taxes = weblock_cf_taxonomies();
-	$edit_slug = isset( $_GET['edit'] ) ? sanitize_key( wp_unslash( $_GET['edit'] ) ) : ''; // phpcs:ignore
-	$edit = array( 'slug' => '', 'label' => '', 'object_types' => array( 'post' ), 'public' => 1, 'hierarchical' => 1, 'show_in_rest' => 1, 'rewrite_slug' => '' );
-	foreach ( $taxes as $t ) { if ( $t['slug'] === $edit_slug ) { $edit = array_merge( $edit, $t ); } }
-	$objects = get_post_types( array( 'show_ui' => true ), 'objects' );
 	?>
 	<div class="wrap wbcf-wrap wb-ui">
-		<?php weblock_cf_admin_header( 'taxonomies', 'タクソノミー', 'カテゴリやタグのような分類を作成できます。' ); ?>
+		<?php weblock_cf_admin_header( 'taxonomies', 'タクソノミー', 'カテゴリやタグのような分類を作成できます。', array( 'label' => '＋ 新規追加', 'url' => admin_url( 'admin.php?page=weblock-cf-taxonomy-edit' ), 'primary' => true ) ); ?>
 		<?php weblock_cf_notice(); ?>
 		<div class="wb-ui-card">
 		<table class="wb-ui-table">
 			<thead><tr><th>ラベル</th><th>スラッグ</th><th>対象</th><th></th></tr></thead><tbody>
-			<?php if ( ! $taxes ) : ?><tr><td colspan="4" class="wb-ui-empty">まだありません。下のフォームから作成してください。</td></tr><?php endif; ?>
+			<?php if ( ! $taxes ) : ?><tr><td colspan="4" class="wb-ui-empty">まだありません。「新規追加」から作成してください。</td></tr><?php endif; ?>
 			<?php foreach ( $taxes as $t ) : ?>
-			<tr><td><?php echo esc_html( $t['label'] ); ?></td><td><code><?php echo esc_html( $t['slug'] ); ?></code></td>
+			<tr><td><strong><a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-taxonomy-edit&edit=' . $t['slug'] ) ); ?>"><?php echo esc_html( $t['label'] ); ?></a></strong></td><td><code><?php echo esc_html( $t['slug'] ); ?></code></td>
 			<td><?php echo esc_html( implode( ', ', (array) $t['object_types'] ) ); ?></td>
-			<td><span class="wb-ui-actions"><a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-taxonomies&edit=' . $t['slug'] ) ); ?>">編集</a>
+			<td><span class="wb-ui-actions"><a href="<?php echo esc_url( admin_url( 'admin.php?page=weblock-cf-taxonomy-edit&edit=' . $t['slug'] ) ); ?>">編集</a>
 			<a class="is-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbcf_delete_taxonomy&slug=' . $t['slug'] ), 'wbcf_delete_taxonomy' ) ); ?>" onclick="return confirm('削除しますか？');">削除</a></span></td></tr>
 			<?php endforeach; ?>
 			</tbody></table>
 		</div>
+	</div>
+	<?php
+}
+
+function weblock_cf_taxonomy_edit_page() {
+	if ( ! current_user_can( 'manage_options' ) ) { return; }
+	$taxes = weblock_cf_taxonomies();
+	$edit_slug = isset( $_GET['edit'] ) ? sanitize_key( wp_unslash( $_GET['edit'] ) ) : ''; // phpcs:ignore
+	$edit = array( 'slug' => '', 'label' => '', 'object_types' => array( 'post' ), 'public' => 1, 'hierarchical' => 1, 'show_in_rest' => 1, 'rewrite_slug' => '' );
+	$found = false;
+	foreach ( $taxes as $t ) { if ( $t['slug'] === $edit_slug ) { $edit = array_merge( $edit, $t ); $found = true; } }
+	if ( $edit_slug && ! $found ) {
+		echo '<div class="wrap"><p>タクソノミーが見つかりません。</p></div>';
+		return;
+	}
+	$objects = get_post_types( array( 'show_ui' => true ), 'objects' );
+	?>
+	<div class="wrap wbcf-wrap wb-ui">
+		<?php weblock_cf_admin_header( 'taxonomies', $edit_slug ? 'タクソノミーを編集' : 'タクソノミーを追加', 'カテゴリやタグのような分類を作成できます。', array( 'label' => '一覧へ戻る', 'url' => admin_url( 'admin.php?page=weblock-cf-taxonomies' ) ) ); ?>
+		<?php weblock_cf_notice(); ?>
 		<div class="wb-ui-card">
 		<div class="wb-ui-card__head"><h2 class="wb-ui-card__title"><?php echo $edit_slug ? 'タクソノミーを編集' : 'タクソノミーを追加'; ?></h2></div>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wbcf-form">
