@@ -339,6 +339,11 @@ function kisaragi_customize_register( $wp_customize ) {
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_text', array( 'label' => __( 'お知らせバーのテキスト', 'kisaragi' ), 'type' => 'text' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_link_text', array( 'label' => __( 'お知らせバーのリンク文言', 'kisaragi' ), 'type' => 'text' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_link_url', array( 'label' => __( 'お知らせバーのリンクURL', 'kisaragi' ), 'type' => 'url' ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_bg', array( 'label' => __( 'お知らせバーの背景色（空欄でサブカラー）', 'kisaragi' ), 'type' => 'color' ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_text_color', array( 'label' => __( 'お知らせバーの文字色（空欄で白）', 'kisaragi' ), 'type' => 'color' ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_link_button', array( 'label' => __( 'お知らせバーのリンクをボタンにする', 'kisaragi' ), 'type' => 'checkbox' ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_btn_bg', array( 'label' => __( 'お知らせバーボタンの背景色（空欄でメインカラー）', 'kisaragi' ), 'type' => 'color' ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_btn_text', array( 'label' => __( 'お知らせバーボタンの文字色（空欄で白）', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_search', array( 'label' => __( '検索ボタンを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_sns', array( 'label' => __( 'SNSアイコンを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_text', array( 'label' => __( 'CTAボタンのテキスト（空欄で非表示）', 'kisaragi' ), 'type' => 'text' ) );
@@ -701,6 +706,12 @@ function kisaragi_customize_wordpress_panel( $wp_customize ) {
 		$basic->panel    = 'ksg_wordpress_panel';
 		$basic->title    = __( 'サイト基本設定', 'kisaragi' );
 		$basic->priority = 10;
+	}
+	// ヘッダーロゴは「サイト基本設定」ではなく「ヘッダー」セクションで設定できるように移す
+	$logo_control = $wp_customize->get_control( 'custom_logo' );
+	if ( $logo_control ) {
+		$logo_control->section  = 'ksg_header';
+		$logo_control->priority = 5;
 	}
 	$home = $wp_customize->get_section( 'static_front_page' );
 	if ( $home ) {
