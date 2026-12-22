@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック31種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.61
+Version: 1.10.62
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -140,9 +140,9 @@ body.admin-bar .ksg-header.is-sticky{top:32px}
 .ksg-header__actions{display:flex;align-items:center;gap:14px;flex-shrink:0}
 .ksg-icon-btn{background:none;border:none;cursor:pointer;color:var(--ksg-header-text);padding:8px;display:inline-flex}
 .ksg-icon-btn svg{width:21px;height:21px}
-.ksg-header__cta{padding:10px 22px;font-size:.9em}
+.ksg-header__cta{padding:10px 22px;font-size:.9em;background:var(--ksg-header-cta-bg,var(--ksg-btn-bg,var(--ksg-main)));border-color:var(--ksg-header-cta-bg,var(--ksg-btn-bg,var(--ksg-main)));color:var(--ksg-header-cta-text,var(--ksg-btn-text,#fff))}
 .ksg-header__phone{display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-decoration:none;line-height:1.25;white-space:nowrap}
-.ksg-header__phone-num{display:inline-flex;align-items:center;gap:6px;font-size:1.35em;font-weight:800;color:var(--ksg-main);letter-spacing:.02em}
+.ksg-header__phone-num{display:inline-flex;align-items:center;gap:6px;font-size:1.35em;font-weight:800;color:var(--ksg-header-phone,var(--ksg-main));letter-spacing:.02em}
 .ksg-header__phone-num svg{width:.95em;height:.95em;flex-shrink:0}
 .ksg-header__phone-note{font-size:.72em;color:var(--ksg-text);opacity:.85}
 .ksg-header__phone:hover .ksg-header__phone-num{text-decoration:underline}
