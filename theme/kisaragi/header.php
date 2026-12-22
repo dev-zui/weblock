@@ -52,7 +52,7 @@ if ( $ksg_corp_has_bar ) :
 			<?php if ( kisaragi_mod( 'topbar_text' ) ) : ?>
 				<span><?php echo esc_html( kisaragi_mod( 'topbar_text' ) ); ?>
 				<?php if ( kisaragi_mod( 'topbar_link_text' ) && kisaragi_mod( 'topbar_link_url' ) ) : ?>
-					<a href="<?php echo esc_url( kisaragi_mod( 'topbar_link_url' ) ); ?>"><?php echo esc_html( kisaragi_mod( 'topbar_link_text' ) ); ?></a>
+					<a<?php echo kisaragi_mod( 'topbar_link_button' ) ? ' class="ksg-topbar__btn"' : ''; ?> href="<?php echo esc_url( kisaragi_mod( 'topbar_link_url' ) ); ?>"><?php echo esc_html( kisaragi_mod( 'topbar_link_text' ) ); ?></a>
 				<?php endif; ?>
 				</span>
 			<?php endif; ?>

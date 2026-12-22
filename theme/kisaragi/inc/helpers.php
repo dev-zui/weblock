@@ -49,6 +49,11 @@ function kisaragi_defaults() {
 		'topbar_text'       => '',
 		'topbar_link_text'  => '',
 		'topbar_link_url'   => '',
+		'topbar_bg'         => '',
+		'topbar_text_color' => '',
+		'topbar_link_button' => 0,
+		'topbar_btn_bg'     => '',
+		'topbar_btn_text'   => '',
 		'header_search'     => 1,
 		'header_sns'        => 0,
 		'header_cta_text'   => '',
@@ -901,6 +906,10 @@ function kisaragi_css_vars() {
 		'--ksg-drawer-width-pc' => max( 15, min( 60, (int) kisaragi_mod( 'drawer_width_pc' ) ) ) . 'vw',
 		'--ksg-drawer-width-sp' => max( 50, min( 100, (int) kisaragi_mod( 'drawer_width_sp' ) ) ) . 'vw',
 		'--ksg-drawer-bg'   => sanitize_hex_color( (string) kisaragi_mod( 'drawer_bg' ) ) ? kisaragi_mod( 'drawer_bg' ) : '#ffffff',
+		'--ksg-topbar-bg'   => sanitize_hex_color( (string) kisaragi_mod( 'topbar_bg' ) ) ? kisaragi_mod( 'topbar_bg' ) : '',
+		'--ksg-topbar-text' => sanitize_hex_color( (string) kisaragi_mod( 'topbar_text_color' ) ) ? kisaragi_mod( 'topbar_text_color' ) : '',
+		'--ksg-topbar-btn-bg' => sanitize_hex_color( (string) kisaragi_mod( 'topbar_btn_bg' ) ) ? kisaragi_mod( 'topbar_btn_bg' ) : '',
+		'--ksg-topbar-btn-text' => sanitize_hex_color( (string) kisaragi_mod( 'topbar_btn_text' ) ) ? kisaragi_mod( 'topbar_btn_text' ) : '',
 		'--ksg-drawer-text' => sanitize_hex_color( (string) kisaragi_mod( 'drawer_text' ) ) ? kisaragi_mod( 'drawer_text' ) : '#222222',
 		'--ksg-drawer-overlay-opacity' => max( 0, min( 90, (int) kisaragi_mod( 'drawer_overlay_opacity' ) ) ) / 100,
 		'--ksg-drawer-z'    => max( 0, (int) kisaragi_mod( 'drawer_z_index' ) ),
@@ -925,6 +934,12 @@ function kisaragi_css_vars() {
 	 *
 	 * @param array $vars CSS変数名 => 値。
 	 */
+	// 空文字の変数は出力しない（var()のフォールバックを効かせるため）
+	foreach ( array( '--ksg-topbar-bg', '--ksg-topbar-text', '--ksg-topbar-btn-bg', '--ksg-topbar-btn-text' ) as $ksg_empty_var ) {
+		if ( isset( $vars[ $ksg_empty_var ] ) && '' === $vars[ $ksg_empty_var ] ) {
+			unset( $vars[ $ksg_empty_var ] );
+		}
+	}
 	$vars = apply_filters( 'kisaragi_css_vars', $vars );
 	list( $thumb_w, $thumb_h ) = kisaragi_thumb_ratio();
 	$vars['--ksg-thumb-ratio']   = $thumb_w . ' / ' . $thumb_h;
