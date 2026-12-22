@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック31種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.53
+Version: 1.10.54
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -109,21 +109,24 @@ body.admin-bar .ksg-header.is-sticky{top:32px}
 .ksg-logo img,.ksg-logo .custom-logo{width:var(--ksg-logo-width-pc,210px);max-width:min(60vw,100%);height:auto;display:block}
 .ksg-tagline{font-size:.8em;color:var(--ksg-muted);margin:2px 0 0}
 .ksg-nav{display:flex;align-items:center;gap:26px}
-.ksg-nav__list{display:flex;gap:26px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
-.ksg-nav__list>li{margin:0;position:relative}
+.ksg-nav__list{display:flex;gap:26px;list-style:none;margin:0;padding:0;flex-wrap:wrap;align-items:stretch}
+.ksg-nav__list>li{margin:0;position:relative;display:flex;align-items:center}
 .ksg-nav__list a{color:var(--ksg-header-text);font-weight:600;font-size:.95em;padding:6px 0;display:inline-block}
 .ksg-nav__list a:hover{color:var(--ksg-main);text-decoration:none}
-.ksg-nav__list>li.menu-item-has-children>a::after{content:"";display:inline-block;width:7px;height:7px;margin-left:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .18s;vertical-align:middle;opacity:.65}
+.ksg-nav__list>li.menu-item-has-children>a{display:inline-flex;align-items:center}
+.ksg-nav__list>li.menu-item-has-children>a::after{content:"";flex-shrink:0;width:6px;height:6px;margin-left:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-1px);transition:transform .18s;opacity:.6}
 .ksg-nav__list>li.menu-item-has-children:hover>a::after,.ksg-nav__list>li.menu-item-has-children:focus-within>a::after{transform:rotate(225deg) translateY(-1px)}
 .ksg-nav__list>li.current-menu-item>a,.ksg-nav__list>li.current-menu-ancestor>a,.ksg-nav__list>li.current-menu-parent>a{color:var(--ksg-main)}
-.ksg-nav__list .sub-menu{position:absolute;top:calc(100% + 10px);left:0;min-width:230px;max-width:300px;background:#fff;border:1px solid var(--ksg-line);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.14);list-style:none;margin:0;padding:8px;opacity:0;visibility:hidden;transform:translateY(6px);transition:.18s;z-index:50}
-.ksg-nav__list .sub-menu::before{content:"";position:absolute;top:-12px;left:0;right:0;height:12px}
-.ksg-nav__list>li.is-flip>.sub-menu{left:auto;right:0}
-.ksg-nav__list li:hover>.sub-menu,.ksg-nav__list li:focus-within>.sub-menu{opacity:1;visibility:visible;transform:none}
+.ksg-nav__list .sub-menu{position:absolute;top:calc(100% + 12px);left:50%;transform:translate(-50%,4px);min-width:200px;max-width:280px;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.1);list-style:none;margin:0;padding:6px 0;opacity:0;visibility:hidden;transition:opacity .18s,transform .18s,visibility .18s;z-index:50}
+.ksg-nav__list .sub-menu::before{content:"";position:absolute;top:-14px;left:0;right:0;height:14px}
+.ksg-nav__list>li.is-flip>.sub-menu{left:auto;right:0;transform:translateY(4px)}
+.ksg-nav__list>li.is-flip:hover>.sub-menu,.ksg-nav__list>li.is-flip:focus-within>.sub-menu{transform:none}
+.ksg-nav__list li:hover>.sub-menu,.ksg-nav__list li:focus-within>.sub-menu{opacity:1;visibility:visible;transform:translate(-50%,0)}
 .ksg-nav__list .sub-menu li{margin:0}
-.ksg-nav__list .sub-menu a{display:block;padding:10px 14px;border-radius:8px;font-weight:500;color:var(--ksg-text);line-height:1.5;transition:background .15s,color .15s}
-.ksg-nav__list .sub-menu a:hover,.ksg-nav__list .sub-menu a:focus-visible{background:color-mix(in srgb,var(--ksg-main) 8%,#fff);color:var(--ksg-main);text-decoration:none}
-.ksg-nav__list .sub-menu li.current-menu-item>a{color:var(--ksg-main);font-weight:700;background:color-mix(in srgb,var(--ksg-main) 8%,#fff)}
+.ksg-nav__list .sub-menu li+li{border-top:1px solid rgba(0,0,0,.05)}
+.ksg-nav__list .sub-menu a{display:block;padding:11px 20px;font-size:.9em;font-weight:500;color:var(--ksg-text);line-height:1.5;white-space:nowrap;transition:background .15s,color .15s}
+.ksg-nav__list .sub-menu a:hover,.ksg-nav__list .sub-menu a:focus-visible{background:rgba(0,0,0,.03);color:var(--ksg-main);text-decoration:none}
+.ksg-nav__list .sub-menu li.current-menu-item>a{color:var(--ksg-main);font-weight:700}
 .ksg-header__actions{display:flex;align-items:center;gap:14px;flex-shrink:0}
 .ksg-icon-btn{background:none;border:none;cursor:pointer;color:var(--ksg-header-text);padding:8px;display:inline-flex}
 .ksg-icon-btn svg{width:21px;height:21px}
@@ -167,16 +170,16 @@ body.admin-bar .ksg-header.is-sticky{top:32px}
 .ksg-drawer__list>li.current-menu-item>a,.ksg-drawer__list>li.current-menu-ancestor>a,.ksg-drawer__list>li.current-menu-parent>a{color:var(--ksg-main)}
 .ksg-drawer__list>li.menu-item-has-children>a{padding-right:52px}
 .ksg-drawer__toggle{position:absolute;top:4px;right:0;width:44px;height:44px;border:none;background:none;cursor:pointer;color:var(--ksg-drawer-text,#222);display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
-.ksg-drawer__toggle:hover{background:color-mix(in srgb,var(--ksg-drawer-text,#222) 8%,var(--ksg-drawer-bg,#fff));color:var(--ksg-main)}
+.ksg-drawer__toggle:hover{color:var(--ksg-main)}
 .ksg-drawer__toggle::before{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
 .ksg-drawer__list>li.is-open>.ksg-drawer__toggle::before{transform:rotate(225deg) translateY(-1px)}
-.ksg-drawer__list .sub-menu{list-style:none;margin:0 0 12px;padding:6px;background:color-mix(in srgb,var(--ksg-drawer-text,#222) 6%,var(--ksg-drawer-bg,#fff));border-radius:10px}
+.ksg-drawer__list .sub-menu{list-style:none;margin:0;padding:0 0 10px 18px}
 .ksg-drawer__list.is-enhanced .sub-menu{display:none}
 .ksg-drawer__list.is-enhanced>li.is-open>.sub-menu{display:block}
 .ksg-drawer__list .sub-menu li{border:none}
-.ksg-drawer__list .sub-menu a{padding:10px 12px;font-weight:500;font-size:.95em;border-radius:8px}
-.ksg-drawer__list .sub-menu a:hover{background:color-mix(in srgb,var(--ksg-drawer-text,#222) 12%,var(--ksg-drawer-bg,#fff))}
-.ksg-drawer__list .sub-menu li.current-menu-item>a{color:var(--ksg-main);font-weight:700;background:color-mix(in srgb,var(--ksg-drawer-text,#222) 12%,var(--ksg-drawer-bg,#fff))}
+.ksg-drawer__list .sub-menu a{padding:9px 2px;font-weight:500;font-size:.95em}
+.ksg-drawer__list .sub-menu a:hover{color:var(--ksg-main)}
+.ksg-drawer__list .sub-menu li.current-menu-item>a{color:var(--ksg-main);font-weight:700}
 body.ksg-no-scroll{overflow:hidden}
 body.ksg-drawer-open .ksg-mobile-fixed{visibility:hidden}
 
