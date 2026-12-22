@@ -495,6 +495,17 @@ function weblock_cf_location_summary( $location ) {
 		'page_template' => __( 'ページテンプレート', 'weblock-custom-fields' ),
 		'user_role'     => __( 'ユーザーロール', 'weblock-custom-fields' ),
 		'options_page'  => __( '設定ページ', 'weblock-custom-fields' ),
+		'post'          => __( '個別投稿', 'weblock-custom-fields' ),
+		'post_status'   => __( '投稿ステータス', 'weblock-custom-fields' ),
+		'post_format'   => __( '投稿フォーマット', 'weblock-custom-fields' ),
+		'post_taxonomy' => __( '投稿タクソノミー', 'weblock-custom-fields' ),
+		'page_type'     => __( 'ページタイプ', 'weblock-custom-fields' ),
+		'page_parent'   => __( '親ページ', 'weblock-custom-fields' ),
+		'taxonomy'      => __( 'タクソノミー', 'weblock-custom-fields' ),
+		'attachment'    => __( 'メディア', 'weblock-custom-fields' ),
+		'comment'       => __( 'コメント', 'weblock-custom-fields' ),
+		'widget'        => __( 'ウィジェット', 'weblock-custom-fields' ),
+		'nav_menu'      => __( 'メニュー', 'weblock-custom-fields' ),
 	);
 	$parts = array();
 	foreach ( (array) $location as $group ) {
@@ -567,6 +578,52 @@ function weblock_cf_edit_page() {
 						<th><?php esc_html_e( '状態', 'weblock-custom-fields' ); ?><p class="wb-ui-desc-text"><?php esc_html_e( '無効にすると編集画面に表示されません。', 'weblock-custom-fields' ); ?></p></th>
 						<td><label class="wb-ui-toggle"><input type="checkbox" name="active" value="1" <?php checked( ! $group || $group['active'] ); ?>> <span><?php esc_html_e( '有効', 'weblock-custom-fields' ); ?></span></label></td>
 					</tr>
+					<?php $wbcf_gs = $group && isset( $group['settings'] ) ? $group['settings'] : weblock_cf_group_settings_defaults(); ?>
+					<tr>
+						<th><label for="wbcf-gs-position"><?php esc_html_e( '表示位置', 'weblock-custom-fields' ); ?></label><p class="wb-ui-desc-text"><?php esc_html_e( '編集画面でメタボックスを表示する位置です。', 'weblock-custom-fields' ); ?></p></th>
+						<td><select id="wbcf-gs-position" name="group_position">
+							<option value="normal" <?php selected( $wbcf_gs['position'], 'normal' ); ?>><?php esc_html_e( '通常（本文の下）', 'weblock-custom-fields' ); ?></option>
+							<option value="side" <?php selected( $wbcf_gs['position'], 'side' ); ?>><?php esc_html_e( 'サイド', 'weblock-custom-fields' ); ?></option>
+							<option value="after_title" <?php selected( $wbcf_gs['position'], 'after_title' ); ?>><?php esc_html_e( 'タイトルの直下', 'weblock-custom-fields' ); ?></option>
+						</select></td>
+					</tr>
+					<tr>
+						<th><label for="wbcf-gs-style"><?php esc_html_e( 'スタイル', 'weblock-custom-fields' ); ?></label></th>
+						<td><select id="wbcf-gs-style" name="group_style">
+							<option value="default" <?php selected( $wbcf_gs['style'], 'default' ); ?>><?php esc_html_e( '標準', 'weblock-custom-fields' ); ?></option>
+							<option value="seamless" <?php selected( $wbcf_gs['style'], 'seamless' ); ?>><?php esc_html_e( 'シームレス（枠線なし）', 'weblock-custom-fields' ); ?></option>
+						</select></td>
+					</tr>
+					<tr>
+						<th><label for="wbcf-gs-label-placement"><?php esc_html_e( 'ラベルの配置', 'weblock-custom-fields' ); ?></label></th>
+						<td><select id="wbcf-gs-label-placement" name="group_label_placement">
+							<option value="top" <?php selected( $wbcf_gs['label_placement'], 'top' ); ?>><?php esc_html_e( '上', 'weblock-custom-fields' ); ?></option>
+							<option value="left" <?php selected( $wbcf_gs['label_placement'], 'left' ); ?>><?php esc_html_e( '左', 'weblock-custom-fields' ); ?></option>
+						</select></td>
+					</tr>
+					<tr>
+						<th><label for="wbcf-gs-instruction-placement"><?php esc_html_e( '説明の配置', 'weblock-custom-fields' ); ?></label></th>
+						<td><select id="wbcf-gs-instruction-placement" name="group_instruction_placement">
+							<option value="label" <?php selected( $wbcf_gs['instruction_placement'], 'label' ); ?>><?php esc_html_e( 'ラベルの下', 'weblock-custom-fields' ); ?></option>
+							<option value="field" <?php selected( $wbcf_gs['instruction_placement'], 'field' ); ?>><?php esc_html_e( 'フィールドの下', 'weblock-custom-fields' ); ?></option>
+						</select></td>
+					</tr>
+					<tr>
+						<th><?php esc_html_e( '非表示にする画面要素', 'weblock-custom-fields' ); ?><p class="wb-ui-desc-text"><?php esc_html_e( 'このグループが表示される編集画面で、標準の要素を非表示にします。', 'weblock-custom-fields' ); ?></p></th>
+						<td>
+							<?php foreach ( weblock_cf_hide_on_screen_options() as $hide_key => $hide_label ) : ?>
+								<label style="display:inline-block;margin:0 14px 6px 0"><input type="checkbox" name="group_hide_on_screen[]" value="<?php echo esc_attr( $hide_key ); ?>" <?php checked( in_array( $hide_key, (array) $wbcf_gs['hide_on_screen'], true ) ); ?>> <?php echo esc_html( $hide_label ); ?></label>
+							<?php endforeach; ?>
+						</td>
+					</tr>
+					<tr>
+						<th><label for="wbcf-gs-menu-order"><?php esc_html_e( '表示順', 'weblock-custom-fields' ); ?></label><p class="wb-ui-desc-text"><?php esc_html_e( '小さい数ほど上に表示されます。', 'weblock-custom-fields' ); ?></p></th>
+						<td><input type="number" id="wbcf-gs-menu-order" name="group_menu_order" value="<?php echo esc_attr( (int) $wbcf_gs['menu_order'] ); ?>" style="width:120px"></td>
+					</tr>
+					<tr>
+						<th><?php esc_html_e( 'REST API', 'weblock-custom-fields' ); ?><p class="wb-ui-desc-text"><?php esc_html_e( 'プラグイン設定でREST連携が有効なとき、このグループの値を weblock_fields に含めるか。', 'weblock-custom-fields' ); ?></p></th>
+						<td><label class="wb-ui-toggle"><input type="checkbox" name="group_show_in_rest" value="1" <?php checked( ! empty( $wbcf_gs['show_in_rest'] ) ); ?>> <span><?php esc_html_e( 'REST APIに含める', 'weblock-custom-fields' ); ?></span></label></td>
+					</tr>
 				</table>
 			</div>
 
@@ -606,6 +663,14 @@ function weblock_cf_edit_page() {
 		roles: <?php echo wp_json_encode( array_values( array_map( function ( $slug, $role ) { return array( 'value' => $slug, 'label' => $role['name'] ); }, array_keys( $roles ), $roles ) ) ); ?>,
 		pages: <?php echo wp_json_encode( array_values( array_map( function ( $page ) { return array( 'value' => (string) $page->ID, 'label' => $page->post_title ); }, $pages ) ) ); ?>,
 		optionsPages: <?php echo wp_json_encode( array_values( array_map( function ( $page ) { return array( 'value' => $page['slug'], 'label' => $page['title'] ); }, weblock_cf_options_pages() ) ) ); ?>,
+		posts: <?php echo wp_json_encode( array_values( array_map( function ( $p ) { return array( 'value' => (string) $p->ID, 'label' => get_the_title( $p ) . '（' . $p->post_type . '）' ); }, get_posts( array( 'post_type' => get_post_types( array( 'show_ui' => true ) ), 'post_status' => array( 'publish', 'draft', 'private' ), 'posts_per_page' => 200, 'orderby' => 'date', 'order' => 'DESC' ) ) ) ) ); ?>,
+		postStatuses: <?php echo wp_json_encode( array_values( array_map( function ( $st ) { return array( 'value' => $st->name, 'label' => $st->label ); }, get_post_stati( array(), 'objects' ) ) ) ); ?>,
+		postFormats: <?php echo wp_json_encode( array_values( array_map( function ( $slug, $label ) { return array( 'value' => $slug, 'label' => $label ); }, array_keys( get_post_format_strings() ), get_post_format_strings() ) ) ); ?>,
+		postTaxonomies: <?php echo wp_json_encode( call_user_func( function () { $out = array(); foreach ( get_taxonomies( array( 'show_ui' => true ), 'objects' ) as $tx ) { $terms = get_terms( array( 'taxonomy' => $tx->name, 'hide_empty' => false, 'number' => 200, 'orderby' => 'name' ) ); if ( is_wp_error( $terms ) ) { continue; } foreach ( $terms as $term ) { $out[] = array( 'value' => $tx->name . ':' . $term->slug, 'label' => $tx->label . '：' . $term->name ); } } return $out; } ) ); ?>,
+		pageTypes: <?php echo wp_json_encode( array( array( 'value' => 'front_page', 'label' => __( 'フロントページ', 'weblock-custom-fields' ) ), array( 'value' => 'posts_page', 'label' => __( '投稿一覧ページ', 'weblock-custom-fields' ) ), array( 'value' => 'top_level', 'label' => __( 'トップレベル（親なし）', 'weblock-custom-fields' ) ), array( 'value' => 'parent', 'label' => __( '子ページを持つ', 'weblock-custom-fields' ) ), array( 'value' => 'child', 'label' => __( '子ページ（親あり）', 'weblock-custom-fields' ) ) ) ); ?>,
+		attachments: <?php echo wp_json_encode( array( array( 'value' => 'image', 'label' => __( '画像', 'weblock-custom-fields' ) ), array( 'value' => 'video', 'label' => __( '動画', 'weblock-custom-fields' ) ), array( 'value' => 'audio', 'label' => __( '音声', 'weblock-custom-fields' ) ), array( 'value' => 'application', 'label' => __( 'アプリ／文書', 'weblock-custom-fields' ) ), array( 'value' => 'text', 'label' => __( 'テキスト', 'weblock-custom-fields' ) ) ) ); ?>,
+		widgets: <?php echo wp_json_encode( call_user_func( function () { global $wp_widget_factory; $out = array(); if ( isset( $wp_widget_factory ) && is_object( $wp_widget_factory ) && ! empty( $wp_widget_factory->widgets ) ) { foreach ( $wp_widget_factory->widgets as $widget ) { $out[] = array( 'value' => $widget->id_base, 'label' => $widget->name ); } } return $out; } ) ); ?>,
+		navMenus: <?php echo wp_json_encode( array_values( array_map( function ( $menu ) { return array( 'value' => $menu->slug, 'label' => $menu->name ); }, wp_get_nav_menus() ) ) ); ?>,
 		taxonomies: <?php echo wp_json_encode( array_values( array_map( function ( $tx ) { return array( 'value' => $tx->name, 'label' => $tx->label ); }, get_taxonomies( array( 'show_ui' => true ), 'objects' ) ) ) ); ?>,
 		groups: <?php echo wp_json_encode( array_values( array_map( function ( $g ) { return array( 'value' => $g['ID'], 'label' => $g['title'] ); }, $all_groups ) ) ); ?>
 	};
@@ -629,6 +694,15 @@ function weblock_cf_handle_save_group() {
 			'active'   => ! empty( $_POST['active'] ),
 			'fields'   => is_array( $fields ) ? $fields : array(),
 			'location' => is_array( $location ) ? $location : array(),
+			'settings' => array(
+				'position'              => isset( $_POST['group_position'] ) ? sanitize_key( wp_unslash( $_POST['group_position'] ) ) : 'normal',
+				'style'                 => isset( $_POST['group_style'] ) ? sanitize_key( wp_unslash( $_POST['group_style'] ) ) : 'default',
+				'label_placement'       => isset( $_POST['group_label_placement'] ) ? sanitize_key( wp_unslash( $_POST['group_label_placement'] ) ) : 'top',
+				'instruction_placement' => isset( $_POST['group_instruction_placement'] ) ? sanitize_key( wp_unslash( $_POST['group_instruction_placement'] ) ) : 'label',
+				'hide_on_screen'        => isset( $_POST['group_hide_on_screen'] ) ? (array) wp_unslash( $_POST['group_hide_on_screen'] ) : array(), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised in weblock_cf_sanitize_group_settings().
+				'menu_order'            => isset( $_POST['group_menu_order'] ) ? (int) $_POST['group_menu_order'] : 0,
+				'show_in_rest'          => ! empty( $_POST['group_show_in_rest'] ) ? 1 : 0,
+			),
 		),
 		$group_id
 	);
@@ -670,6 +744,7 @@ function weblock_cf_handle_export_group() {
 			'fields'   => weblock_cf_export_fields( $group['fields'] ),
 			'location' => $group['location'],
 			'active'   => $group['active'],
+			'settings' => isset( $group['settings'] ) ? $group['settings'] : array(),
 		),
 	);
 	header( 'Content-Type: application/json; charset=utf-8' );
@@ -707,6 +782,20 @@ function weblock_cf_export_fields( $fields ) {
 		}
 		if ( ! empty( $field['maxlength'] ) ) {
 			$item['maxlength'] = (int) $field['maxlength'];
+		}
+		// Detail settings added in 0.0.12: export only non-default values.
+		foreach ( array( 'prepend', 'append', 'rows', 'new_lines', 'other_choice', 'toggle_all', 'ui_style', 'ui_on_text', 'ui_off_text', 'toolbar', 'editor_tabs', 'first_day', 'enable_opacity', 'min_width', 'max_width', 'min_height', 'max_height', 'min_size', 'max_size', 'mime_types', 'preview_size', 'library', 'min_count', 'max_count', 'collapsed', 'display', 'prefix_label', 'prefix_name' ) as $extra_key ) {
+			if ( isset( $field[ $extra_key ] ) && '' !== $field[ $extra_key ] && 0 !== $field[ $extra_key ] && '0' !== $field[ $extra_key ] ) {
+				$item[ $extra_key ] = $field[ $extra_key ];
+			}
+		}
+		foreach ( array( 'filters', 'elements' ) as $extra_list_key ) {
+			if ( ! empty( $field[ $extra_list_key ] ) ) {
+				$item[ $extra_list_key ] = $field[ $extra_list_key ];
+			}
+		}
+		if ( isset( $field['media_upload'] ) && empty( $field['media_upload'] ) ) {
+			$item['media_upload'] = 0;
 		}
 		if ( ! empty( $field['sub_fields'] ) ) {
 			$item['sub_fields'] = weblock_cf_export_fields( $field['sub_fields'] );
@@ -889,7 +978,7 @@ function weblock_cf_options_page_render() {
 						$values[ $field['name'] ] = weblock_cf_raw_value( $field['name'], 'option' );
 					}
 					weblock_cf_render_tabs_nav( $group['fields'] );
-					weblock_cf_render_fields( $group['fields'], $values, 'wbcf_' . $group['ID'] );
+					weblock_cf_render_fields( $group['fields'], $values, 'wbcf_' . $group['ID'], isset( $group['settings'] ) ? $group['settings'] : null );
 					?>
 				</div>
 			<?php endforeach; ?>

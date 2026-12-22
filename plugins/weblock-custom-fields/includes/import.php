@@ -83,6 +83,15 @@ function weblock_cf_convert_acf_field( $acf_field ) {
 	if ( 'taxonomy_field' === $type ) {
 		$return_format = 'id' === $return_format ? 'id' : '';
 	}
+	if ( in_array( $type, array( 'select', 'checkbox', 'radio' ), true ) ) {
+		$return_format = 'array' === $return_format ? 'both' : ( 'value' === $return_format ? '' : $return_format );
+	}
+	if ( 'color_picker' === $type ) {
+		$return_format = 'array' === $return_format ? 'array' : '';
+	}
+	if ( 'link' === $type ) {
+		$return_format = 'url' === $return_format ? 'url' : '';
+	}
 	$taxonomy_ui_map = array(
 		'checkbox'     => 'checkbox',
 		'multi_select' => 'multi_select',
@@ -112,7 +121,7 @@ function weblock_cf_convert_acf_field( $acf_field ) {
 		'multiple'      => ! empty( $acf_field['multiple'] ) ? 1 : 0,
 		'layout'        => isset( $acf_field['layout'] ) ? $acf_field['layout'] : '',
 		'display_format' => isset( $acf_field['display_format'] ) ? $acf_field['display_format'] : '',
-		'value_format'  => in_array( $type, array( 'date_time_picker', 'time_picker' ), true ) ? $return_format : '',
+		'value_format'  => in_array( $type, array( 'date_time_picker', 'time_picker', 'date_picker' ), true ) ? ( isset( $acf_field['return_format'] ) ? $acf_field['return_format'] : '' ) : '',
 		'roles'         => isset( $acf_field['role'] ) ? (array) $acf_field['role'] : array(),
 		'post_types'    => $acf_post_types,
 		'taxonomy'      => isset( $acf_field['taxonomy'] ) ? $acf_field['taxonomy'] : '',
@@ -121,6 +130,37 @@ function weblock_cf_convert_acf_field( $acf_field ) {
 		'open'          => ! empty( $acf_field['open'] ) ? 1 : 0,
 		'multi_expand'  => ! empty( $acf_field['multi_expand'] ) ? 1 : 0,
 		'endpoint'      => ! empty( $acf_field['endpoint'] ) ? 1 : 0,
+		// Detail settings added in 0.0.12.
+		'prepend'       => isset( $acf_field['prepend'] ) ? $acf_field['prepend'] : '',
+		'append'        => isset( $acf_field['append'] ) ? $acf_field['append'] : '',
+		'rows'          => isset( $acf_field['rows'] ) ? $acf_field['rows'] : '',
+		'new_lines'     => isset( $acf_field['new_lines'] ) ? ( 'wpautop' === $acf_field['new_lines'] ? 'wpautop' : ( 'br' === $acf_field['new_lines'] ? 'br' : '' ) ) : '',
+		'other_choice'  => ! empty( $acf_field['other_choice'] ) ? 1 : 0,
+		'toggle_all'    => ! empty( $acf_field['toggle_all'] ) ? 1 : 0,
+		'ui_on_text'    => isset( $acf_field['ui_on_text'] ) ? $acf_field['ui_on_text'] : '',
+		'ui_off_text'   => isset( $acf_field['ui_off_text'] ) ? $acf_field['ui_off_text'] : '',
+		'toolbar'       => isset( $acf_field['toolbar'] ) && 'basic' === $acf_field['toolbar'] ? 'basic' : '',
+		'editor_tabs'   => isset( $acf_field['tabs'] ) ? ( 'visual' === $acf_field['tabs'] ? 'visual' : ( 'text' === $acf_field['tabs'] ? 'text' : '' ) ) : '',
+		'media_upload'  => isset( $acf_field['media_upload'] ) ? ( ! empty( $acf_field['media_upload'] ) ? 1 : 0 ) : 1,
+		'first_day'     => isset( $acf_field['first_day'] ) ? $acf_field['first_day'] : '',
+		'enable_opacity' => ! empty( $acf_field['enable_opacity'] ) ? 1 : 0,
+		'min_width'     => isset( $acf_field['min_width'] ) ? $acf_field['min_width'] : '',
+		'max_width'     => isset( $acf_field['max_width'] ) ? $acf_field['max_width'] : '',
+		'min_height'    => isset( $acf_field['min_height'] ) ? $acf_field['min_height'] : '',
+		'max_height'    => isset( $acf_field['max_height'] ) ? $acf_field['max_height'] : '',
+		'min_size'      => isset( $acf_field['min_size'] ) ? $acf_field['min_size'] : '',
+		'max_size'      => isset( $acf_field['max_size'] ) ? $acf_field['max_size'] : '',
+		'mime_types'    => isset( $acf_field['mime_types'] ) ? $acf_field['mime_types'] : ( isset( $acf_field['allowed_file_types'] ) ? $acf_field['allowed_file_types'] : '' ),
+		'preview_size'  => isset( $acf_field['preview_size'] ) ? $acf_field['preview_size'] : '',
+		'library'       => isset( $acf_field['library'] ) && 'uploadedTo' === $acf_field['library'] ? 'uploaded_to' : '',
+		'min_count'     => isset( $acf_field['min'] ) && in_array( $type, array( 'gallery', 'relationship', 'repeater', 'flexible_content' ), true ) ? $acf_field['min'] : ( isset( $acf_field['min_images'] ) ? $acf_field['min_images'] : '' ),
+		'max_count'     => isset( $acf_field['max'] ) && in_array( $type, array( 'gallery', 'relationship', 'repeater', 'flexible_content' ), true ) ? $acf_field['max'] : ( isset( $acf_field['max_images'] ) ? $acf_field['max_images'] : '' ),
+		'filters'       => isset( $acf_field['filters'] ) && is_array( $acf_field['filters'] ) ? array_values( array_map( function ( $f ) { return 'post_type' === $f ? 'post_type' : ( 'taxonomy' === $f ? 'taxonomy' : 'search' ); }, $acf_field['filters'] ) ) : array(),
+		'elements'      => isset( $acf_field['elements'] ) && false !== strpos( (string) $acf_field['elements'], 'featured_image' ) ? array( 'featured_image' ) : array(),
+		'collapsed'     => isset( $acf_field['collapsed'] ) ? $acf_field['collapsed'] : '',
+		'display'       => isset( $acf_field['display'] ) && 'group' === $acf_field['display'] ? 'group' : '',
+		'prefix_label'  => ! empty( $acf_field['prefix_label'] ) ? 1 : 0,
+		'prefix_name'   => ! empty( $acf_field['prefix_name'] ) ? 1 : 0,
 		'sub_fields'    => array(),
 		'layouts'       => array(),
 	);
@@ -174,7 +214,7 @@ function weblock_cf_convert_acf_location( $location ) {
 			if ( 'post_template' === $param ) {
 				$param = 'page_template';
 			}
-			if ( ! in_array( $param, array( 'post_type', 'page', 'page_template', 'user_role', 'options_page' ), true ) ) {
+			if ( ! in_array( $param, weblock_cf_location_params(), true ) ) {
 				continue;
 			}
 			$clean[] = array(
@@ -203,6 +243,20 @@ function weblock_cf_import_acf_group_array( $acf_group ) {
 			$fields[] = weblock_cf_convert_acf_field( $acf_field );
 		}
 	}
+	$position_map = array(
+		'normal'      => 'normal',
+		'side'        => 'side',
+		'acf_after_title' => 'after_title',
+	);
+	$settings = array(
+		'position'              => isset( $acf_group['position'] ) && isset( $position_map[ $acf_group['position'] ] ) ? $position_map[ $acf_group['position'] ] : 'normal',
+		'style'                 => isset( $acf_group['style'] ) && 'seamless' === $acf_group['style'] ? 'seamless' : 'default',
+		'label_placement'       => isset( $acf_group['label_placement'] ) && 'left' === $acf_group['label_placement'] ? 'left' : 'top',
+		'instruction_placement' => isset( $acf_group['instruction_placement'] ) && 'field' === $acf_group['instruction_placement'] ? 'field' : 'label',
+		'hide_on_screen'        => isset( $acf_group['hide_on_screen'] ) && is_array( $acf_group['hide_on_screen'] ) ? array_values( $acf_group['hide_on_screen'] ) : array(),
+		'menu_order'            => isset( $acf_group['menu_order'] ) ? (int) $acf_group['menu_order'] : 0,
+		'show_in_rest'          => isset( $acf_group['show_in_rest'] ) ? ( ! empty( $acf_group['show_in_rest'] ) ? 1 : 0 ) : 1,
+	);
 	return weblock_cf_save_group(
 		array(
 			'title'    => isset( $acf_group['title'] ) ? $acf_group['title'] : __( 'インポートしたグループ', 'weblock-custom-fields' ),
@@ -210,6 +264,7 @@ function weblock_cf_import_acf_group_array( $acf_group ) {
 			'active'   => ! isset( $acf_group['active'] ) || $acf_group['active'],
 			'fields'   => $fields,
 			'location' => weblock_cf_convert_acf_location( isset( $acf_group['location'] ) ? $acf_group['location'] : array() ),
+			'settings' => $settings,
 		)
 	);
 }
