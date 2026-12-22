@@ -304,7 +304,6 @@ function kisaragi_render_archive_template_page() {
 <main id="ksg-main" class="ksg-main">
 	<div class="ksg-container">
 		<?php kisaragi_breadcrumb(); ?>
-	</div>
 	<div class="ksg-archive-template-page ksg-entry__content">
 		<?php
 		// ブロック側が固定ページ文脈で描画できるよう一時的に差し替える。
@@ -316,6 +315,7 @@ function kisaragi_render_archive_template_page() {
 		echo apply_filters( 'the_content', $page->post_content );
 		wp_reset_postdata();
 		?>
+	</div>
 	</div>
 </main>
 	<?php

@@ -210,9 +210,13 @@ function kisaragi_block_schemas() {
 	);
 	$schemas = array(
 		'kisaragi/box'       => array_merge( $class_name, array(
-			'boxType' => $str( 'point' ),
-			'title'   => $str( 'ポイント' ),
-			'body'    => $str(),
+			'boxType'     => $str( 'point' ),
+			'title'       => $str( 'ポイント' ),
+			'body'        => $str(),
+			'bgColor'     => $str(),
+			'borderShow'  => array( 'type' => 'boolean', 'default' => true ),
+			'borderColor' => $str(),
+			'shadowBlur'  => $num( 20 ),
 		) ),
 		'kisaragi/cta'       => array_merge( $class_name, array(
 			'style'   => $str( 'box' ),
@@ -417,10 +421,13 @@ function kisaragi_block_schemas() {
 			'verticalAlign' => $str( 'stretch' ),
 		) ),
 		'kisaragi/rich-column' => array_merge( $class_name, array(
-			'bgColor'   => $str(),
-			'textColor' => $str(),
-			'padding'   => $num( 24 ),
-			'radius'    => $num( 12 ),
+			'bgColor'     => $str(),
+			'textColor'   => $str(),
+			'borderShow'  => array( 'type' => 'boolean', 'default' => true ),
+			'borderColor' => $str(),
+			'shadowBlur'  => $num( 0 ),
+			'padding'     => $num( 24 ),
+			'radius'      => $num( 12 ),
 		) ),
 		'kisaragi/rss'       => array_merge( $class_name, array(
 			'feedUrl'    => $str(),
@@ -787,11 +794,39 @@ function kisaragi_btn_inner( $attributes, $left_key, $right_key, $text_html, $ri
 }
 
 /* --- render callbacks --- */
+/**
+ * ボックス系ブロック共通の装飾スタイル（背景色・枠線・シャドウ）を返す。
+ * 未設定の項目はCSS側の初期値（タイプ別プリセット等）に任せる。
+ */
+function kisaragi_box_decoration_style( $attributes, $default_blur = 20 ) {
+	$styles = array();
+	$bg     = kisaragi_block_color( kisaragi_block_str( $attributes, 'bgColor' ) );
+	if ( $bg ) {
+		$styles[] = 'background-color:' . $bg;
+	}
+	$border_show = ! isset( $attributes['borderShow'] ) || ! empty( $attributes['borderShow'] );
+	$bd          = kisaragi_block_color( kisaragi_block_str( $attributes, 'borderColor' ) );
+	if ( ! $border_show ) {
+		$styles[] = 'border:none';
+	} elseif ( $bd ) {
+		$styles[] = 'border:1px solid ' . $bd;
+	}
+	$blur = isset( $attributes['shadowBlur'] ) ? max( 0, min( 60, (int) $attributes['shadowBlur'] ) ) : $default_blur;
+	if ( 0 === $blur ) {
+		$styles[] = 'box-shadow:none';
+	} elseif ( $blur !== $default_blur ) {
+		$styles[] = 'box-shadow:0 6px ' . $blur . 'px rgba(0,0,0,.06)';
+	}
+	return $styles ? implode( ';', $styles ) : '';
+}
+
 function kisaragi_render_box( $attributes ) {
 	$type  = kisaragi_block_enum( kisaragi_block_str( $attributes, 'boxType' ), array( 'point', 'info', 'warn', 'ng' ), 'point' );
 	$title = kisaragi_block_str( $attributes, 'title' );
 	$body  = kisaragi_block_str( $attributes, 'body' );
-	$html  = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-box ksg-box--' . $type ) ) . '">';
+	$deco  = kisaragi_box_decoration_style( $attributes, 20 );
+	$html  = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-box ksg-box--' . $type ) ) . '"'
+		. ( $deco ? ' style="' . esc_attr( $deco ) . '"' : '' ) . '>';
 	if ( kisaragi_block_has_text( $title ) ) {
 		$html .= '<div class="ksg-box__title">' . kisaragi_block_inline( $title ) . '</div>';
 	}
@@ -2191,14 +2226,18 @@ function kisaragi_render_rich_columns( $attributes, $content ) {
 function kisaragi_render_rich_column( $attributes, $content ) {
 	$bg      = kisaragi_block_color( kisaragi_block_str( $attributes, 'bgColor' ) );
 	$tx      = kisaragi_block_color( kisaragi_block_str( $attributes, 'textColor' ) );
+	$bd      = kisaragi_block_color( kisaragi_block_str( $attributes, 'borderColor' ) );
 	$padding = isset( $attributes['padding'] ) ? max( 0, min( 80, (int) $attributes['padding'] ) ) : 24;
 	$radius  = isset( $attributes['radius'] ) ? max( 0, min( 48, (int) $attributes['radius'] ) ) : 12;
 	$styles  = array();
-	// 背景色が無いカラムは余白・角丸を付けず、素のカラムとして扱う。
-	if ( $bg ) {
-		$styles[] = 'background-color:' . $bg;
+	// 背景色も枠線もシャドウも無いカラムは余白・角丸を付けず、素のカラムとして扱う。
+	$deco = kisaragi_box_decoration_style( $attributes, 0 );
+	if ( $bg || $bd || $deco ) {
 		$styles[] = 'padding:' . $padding . 'px';
 		$styles[] = 'border-radius:' . $radius . 'px';
+		if ( $deco ) {
+			$styles[] = $deco;
+		}
 	}
 	if ( $tx ) {
 		$styles[] = 'color:' . $tx;

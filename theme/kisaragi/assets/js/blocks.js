@@ -446,6 +446,29 @@
       }) : null
     );
   }
+  function boxDecorationControls(props) {
+    var a = props.attributes;
+    return [
+      colorControl(props, 'bgColor', '背景色（空欄で初期値）', true),
+      toggle(props, 'borderShow', '枠線を表示'),
+      colorControl(props, 'borderColor', '枠線の色（空欄で初期値）', true),
+      el(RangeControl, {
+        label: 'シャドウのぼかし（px、0でなし）',
+        value: a.shadowBlur != null ? a.shadowBlur : 0, min: 0, max: 60,
+        onChange: function (value) { props.setAttributes({ shadowBlur: value }); }
+      })
+    ];
+  }
+  function boxDecorationStyle(a, defaultBlur) {
+    var style = {};
+    if (a.bgColor) { style.backgroundColor = a.bgColor; }
+    if (a.borderShow === false) { style.border = 'none'; }
+    else if (a.borderColor) { style.border = '1px solid ' + a.borderColor; }
+    var blur = a.shadowBlur != null ? a.shadowBlur : defaultBlur;
+    if (blur === 0) { style.boxShadow = 'none'; }
+    else if (blur !== defaultBlur) { style.boxShadow = '0 6px ' + blur + 'px rgba(0,0,0,.06)'; }
+    return style;
+  }
   function colorControl(props, attr, label, withOpacity) {
     return el(KsgColorControl, {
       label: label,
@@ -704,18 +727,22 @@
       className: { type: 'string', default: '' },
       boxType: { type: 'string', default: 'point' },
       title: { type: 'string', default: 'ポイント' },
-      body: { type: 'string', default: '' }
+      body: { type: 'string', default: '' },
+      bgColor: { type: 'string', default: '' },
+      borderShow: { type: 'boolean', default: true },
+      borderColor: { type: 'string', default: '' },
+      shadowBlur: { type: 'number', default: 20 }
     },
     edit: function (props) {
       var a = props.attributes;
       return el(Fragment, null,
-        inspector(select(props, 'boxType', 'タイプ', [
+        inspector([select(props, 'boxType', 'タイプ', [
           { label: 'ポイント', value: 'point' },
           { label: '情報', value: 'info' },
           { label: '注意', value: 'warn' },
           { label: 'NG', value: 'ng' }
-        ])),
-        el('div', useBlockProps({ className: 'ksg-box ksg-box--' + a.boxType }),
+        ])].concat(boxDecorationControls(props))),
+        el('div', useBlockProps({ className: 'ksg-box ksg-box--' + a.boxType, style: boxDecorationStyle(a, 20) }),
           rich(props, 'title', 'div', 'ksg-box__title', 'タイトル'),
           rich(props, 'body', 'div', 'ksg-box__body', '本文を入力…')
         )
@@ -1961,14 +1988,16 @@
       className: { type: 'string', default: '' },
       bgColor: { type: 'string', default: '' },
       textColor: { type: 'string', default: '' },
+      borderShow: { type: 'boolean', default: true },
+      borderColor: { type: 'string', default: '' },
+      shadowBlur: { type: 'number', default: 0 },
       padding: { type: 'number', default: 24 },
       radius: { type: 'number', default: 12 }
     },
     edit: function (props) {
       var a = props.attributes;
-      var style = {};
-      if (a.bgColor) {
-        style.backgroundColor = a.bgColor;
+      var style = boxDecorationStyle(a, 0);
+      if (a.bgColor || a.borderColor || (a.shadowBlur != null && a.shadowBlur > 0)) {
         style.padding = a.padding + 'px';
         style.borderRadius = a.radius + 'px';
       }
@@ -1976,6 +2005,12 @@
       return el(Fragment, null,
         inspector([
           colorControl(props, 'bgColor', '背景色（空欄で背景なし）', true),
+          toggle(props, 'borderShow', '枠線を表示'),
+          colorControl(props, 'borderColor', '枠線の色（空欄で枠線なし）', true),
+          el(RangeControl, {
+            label: 'シャドウのぼかし（px、0でなし）', value: a.shadowBlur != null ? a.shadowBlur : 0, min: 0, max: 60,
+            onChange: function (value) { props.setAttributes({ shadowBlur: value }); }
+          }),
           colorControl(props, 'textColor', '文字色'),
           el(RangeControl, {
             label: '内側の余白（px、背景色設定時）', value: a.padding, min: 0, max: 80,
