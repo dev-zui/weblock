@@ -39,6 +39,43 @@ function kisaragi_sanitize_range( $value, $setting ) {
  *        choices, min, max, step, description
  *        page は固定ページ選択（dropdown-pages、未指定=0）
  */
+
+if ( class_exists( 'WP_Customize_Control' ) && ! class_exists( 'Kisaragi_Range_Control' ) ) {
+	/**
+	 * スライダー＋数値入力つきレンジコントロール。
+	 * スライダーだけでは現在値が分からないため、右側に数値入力欄と単位を表示する。
+	 */
+	class Kisaragi_Range_Control extends WP_Customize_Control {
+		/** @var string $type コントロール種別。 */
+		public $type = 'ksg-range';
+		/** @var string $unit 単位（px / % など）。 */
+		public $unit = '';
+
+		/** コントロールを表示する。 */
+		public function render_content() {
+			$attrs = $this->input_attrs;
+			$min   = isset( $attrs['min'] ) ? $attrs['min'] : 0;
+			$max   = isset( $attrs['max'] ) ? $attrs['max'] : 100;
+			$step  = isset( $attrs['step'] ) ? $attrs['step'] : 1;
+			?>
+			<?php if ( ! empty( $this->label ) ) : ?>
+				<span class="customize-control-title"><?php echo esc_html( $this->label ); ?></span>
+			<?php endif; ?>
+			<?php if ( ! empty( $this->description ) ) : ?>
+				<span class="description customize-control-description"><?php echo esc_html( $this->description ); ?></span>
+			<?php endif; ?>
+			<div class="ksg-range-wrap" style="display:flex;align-items:center;gap:10px">
+				<input type="range" style="flex:1" min="<?php echo esc_attr( $min ); ?>" max="<?php echo esc_attr( $max ); ?>" step="<?php echo esc_attr( $step ); ?>" value="<?php echo esc_attr( $this->value() ); ?>" <?php $this->link(); ?> />
+				<span style="display:inline-flex;align-items:center;gap:4px">
+					<input type="number" class="ksg-range-num" style="width:64px" min="<?php echo esc_attr( $min ); ?>" max="<?php echo esc_attr( $max ); ?>" step="<?php echo esc_attr( $step ); ?>" value="<?php echo esc_attr( $this->value() ); ?>" />
+					<?php if ( '' !== $this->unit ) : ?><span class="ksg-range-unit"><?php echo esc_html( $this->unit ); ?></span><?php endif; ?>
+				</span>
+			</div>
+			<?php
+		}
+	}
+}
+
 function kisaragi_add_setting( $wp_customize, $section, $key, $args ) {
 	/**
 	 * カスタマイザー設定項目の定義（ラベル・タイプ・選択肢等）を変更する。
@@ -102,6 +139,20 @@ function kisaragi_add_setting( $wp_customize, $section, $key, $args ) {
 			'max'  => isset( $args['max'] ) ? $args['max'] : 100,
 			'step' => isset( $args['step'] ) ? $args['step'] : 1,
 		);
+	}
+	if ( 'range' === $type && class_exists( 'Kisaragi_Range_Control' ) ) {
+		$unit = isset( $args['unit'] ) ? $args['unit'] : '';
+		if ( '' === $unit ) {
+			if ( false !== strpos( $args['label'], 'px' ) ) {
+				$unit = 'px';
+			} elseif ( false !== strpos( $args['label'], '%' ) || false !== strpos( $args['label'], '％' ) ) {
+				$unit = '%';
+			}
+		}
+		$range_control       = new Kisaragi_Range_Control( $wp_customize, 'ksg_' . $key, $control_args );
+		$range_control->unit = $unit;
+		$wp_customize->add_control( $range_control );
+		return;
 	}
 	$wp_customize->add_control( 'ksg_' . $key, $control_args );
 }
