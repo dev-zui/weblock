@@ -41,6 +41,8 @@ function kisaragi_metabox_select_fields() {
 		'_ksg_thumb_mode'     => array( __( 'アイキャッチ画像', 'kisaragi' ), array( '' => $inherit, 'show' => $show, 'hide' => $hide ) ),
 		'_ksg_share_mode'     => array( __( 'シェアボタン', 'kisaragi' ), array( '' => $inherit, 'show' => $show, 'hide' => $hide ) ),
 		'_ksg_related_mode'   => array( __( '関連記事', 'kisaragi' ), array( '' => $inherit, 'show' => $show, 'hide' => $hide ) ),
+		'_ksg_padding_top'    => array( __( 'ページ上部の余白', 'kisaragi' ), array( '' => __( 'デフォルト', 'kisaragi' ), 'none' => __( '余白なし', 'kisaragi' ), 'small' => __( '小（24px）', 'kisaragi' ), 'medium' => __( '中（48px）', 'kisaragi' ), 'large' => __( '大（96px）', 'kisaragi' ) ) ),
+		'_ksg_padding_bottom' => array( __( 'ページ下部の余白', 'kisaragi' ), array( '' => __( 'デフォルト', 'kisaragi' ), 'none' => __( '余白なし', 'kisaragi' ), 'small' => __( '小（24px）', 'kisaragi' ), 'medium' => __( '中（48px）', 'kisaragi' ), 'large' => __( '大（96px）', 'kisaragi' ) ) ),
 	);
 }
 
@@ -467,6 +469,49 @@ function kisaragi_post_custom_css() {
 		echo '<style id="ksg-post-custom-css">' . $css . '</style>' . "\n"; // phpcs:ignore
 	}
 }
+/**
+ * ページ単位のメイン上下余白（記事設定パネルのプルダウン）を #ksg-main へ反映する。
+ * アーカイブテンプレート使用時はテンプレート固定ページ側の設定を見る。
+ */
+function kisaragi_main_padding_css() {
+	$post_id = 0;
+	if ( is_singular() ) {
+		$post_id = get_queried_object_id();
+	} elseif ( function_exists( 'kisaragi_archive_template_page_id' ) ) {
+		$post_id = kisaragi_archive_template_page_id();
+	}
+	if ( ! $post_id ) {
+		return;
+	}
+	$map   = array(
+		'none'   => '0',
+		'small'  => '24px',
+		'medium' => '48px',
+		'large'  => '96px',
+	);
+	$rules = array();
+	$top   = (string) get_post_meta( $post_id, '_ksg_padding_top', true );
+	if ( isset( $map[ $top ] ) ) {
+		$rules[] = 'padding-top:' . $map[ $top ];
+	}
+	$bottom = (string) get_post_meta( $post_id, '_ksg_padding_bottom', true );
+	if ( isset( $map[ $bottom ] ) ) {
+		$rules[] = 'padding-bottom:' . $map[ $bottom ];
+	}
+	if ( ! $rules ) {
+		return;
+	}
+	/**
+	 * ページ単位のメイン余白CSSを変更する。
+	 *
+	 * @param string $css     CSS。
+	 * @param int    $post_id 投稿ID。
+	 */
+	$css = apply_filters( 'kisaragi_main_padding_css', '#ksg-main{' . implode( ';', $rules ) . '}', $post_id );
+	echo '<style id="ksg-main-padding">' . $css . '</style>' . "\n"; // phpcs:ignore
+}
+add_action( 'wp_head', 'kisaragi_main_padding_css', 98 );
+
 add_action( 'wp_head', 'kisaragi_post_custom_css', 99 );
 
 /* -------------------------------------------------------------------------
