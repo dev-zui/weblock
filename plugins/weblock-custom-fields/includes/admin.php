@@ -488,24 +488,7 @@ function weblock_cf_settings_page_edit_page() {
  * @return string
  */
 function weblock_cf_location_summary( $location ) {
-	$labels = array(
-		'post_type'     => __( '投稿タイプ', 'weblock-custom-fields' ),
-		'page'          => __( '固定ページ', 'weblock-custom-fields' ),
-		'page_template' => __( 'ページテンプレート', 'weblock-custom-fields' ),
-		'user_role'     => __( 'ユーザーロール', 'weblock-custom-fields' ),
-		'options_page'  => __( '設定ページ', 'weblock-custom-fields' ),
-		'post'          => __( '個別投稿', 'weblock-custom-fields' ),
-		'post_status'   => __( '投稿ステータス', 'weblock-custom-fields' ),
-		'post_format'   => __( '投稿フォーマット', 'weblock-custom-fields' ),
-		'post_taxonomy' => __( '投稿タクソノミー', 'weblock-custom-fields' ),
-		'page_type'     => __( 'ページタイプ', 'weblock-custom-fields' ),
-		'page_parent'   => __( '親ページ', 'weblock-custom-fields' ),
-		'taxonomy'      => __( 'タクソノミー', 'weblock-custom-fields' ),
-		'attachment'    => __( 'メディア', 'weblock-custom-fields' ),
-		'comment'       => __( 'コメント', 'weblock-custom-fields' ),
-		'widget'        => __( 'ウィジェット', 'weblock-custom-fields' ),
-		'nav_menu'      => __( 'メニュー', 'weblock-custom-fields' ),
-	);
+	$labels = weblock_cf_location_param_labels();
 	$parts = array();
 	foreach ( (array) $location as $group ) {
 		$rules = array();
@@ -638,10 +621,10 @@ function weblock_cf_edit_page() {
 			<div class="wb-ui-card" id="wbcf-sec-fields">
 				<div class="wb-ui-card__head">
 					<h2 class="wb-ui-card__title"><?php esc_html_e( 'フィールド', 'weblock-custom-fields' ); ?></h2>
-					<p class="wb-ui-card__desc"><?php esc_html_e( '各フィールドの「編集」で詳細設定を開けます。↑↓で並び替えできます。', 'weblock-custom-fields' ); ?></p>
+					<p class="wb-ui-card__desc"><?php esc_html_e( 'フィールド名の行をクリックすると設定が開きます。行はドラッグ（☰）または↑↓で並び替えできます。開いた中は「一般／バリデーション／表示／条件付きロジック」のタブで設定を切り替えます。', 'weblock-custom-fields' ); ?></p>
 				</div>
 				<div id="wbcf-builder"></div>
-				<p><button type="button" class="wb-ui-btn wb-ui-btn--primary" id="wbcf-add-field"><?php esc_html_e( '＋ フィールドを追加', 'weblock-custom-fields' ); ?></button></p>
+				<p><button type="button" class="wb-ui-btn wb-ui-btn--primary wbcf-add-field-btn" id="wbcf-add-field"><?php esc_html_e( '＋ フィールドを追加', 'weblock-custom-fields' ); ?></button></p>
 			</div>
 
 			<div class="wb-ui-card" id="wbcf-sec-location">
@@ -680,7 +663,16 @@ function weblock_cf_edit_page() {
 		widgets: <?php echo wp_json_encode( call_user_func( function () { global $wp_widget_factory; $out = array(); if ( isset( $wp_widget_factory ) && is_object( $wp_widget_factory ) && ! empty( $wp_widget_factory->widgets ) ) { foreach ( $wp_widget_factory->widgets as $widget ) { $out[] = array( 'value' => $widget->id_base, 'label' => $widget->name ); } } return $out; } ) ); ?>,
 		navMenus: <?php echo wp_json_encode( array_values( array_map( function ( $menu ) { return array( 'value' => $menu->slug, 'label' => $menu->name ); }, wp_get_nav_menus() ) ) ); ?>,
 		taxonomies: <?php echo wp_json_encode( array_values( array_map( function ( $tx ) { return array( 'value' => $tx->name, 'label' => $tx->label ); }, get_taxonomies( array( 'show_ui' => true ), 'objects' ) ) ) ); ?>,
-		groups: <?php echo wp_json_encode( array_values( array_map( function ( $g ) { return array( 'value' => $g['ID'], 'label' => $g['title'] ); }, $all_groups ) ) ); ?>
+		groups: <?php echo wp_json_encode( array_values( array_map( function ( $g ) { return array( 'value' => $g['ID'], 'label' => $g['title'] ); }, $all_groups ) ) ); ?>,
+		postCategories: <?php echo wp_json_encode( call_user_func( function () { $out = array(); $terms = get_terms( array( 'taxonomy' => 'category', 'hide_empty' => false, 'number' => 200, 'orderby' => 'name' ) ); if ( is_wp_error( $terms ) ) { return $out; } foreach ( $terms as $term ) { $out[] = array( 'value' => (string) $term->term_id, 'label' => $term->name ); } return $out; } ) ); ?>,
+		roleOptions: <?php echo wp_json_encode( array_merge( array( array( 'value' => 'all', 'label' => __( 'すべてのロール', 'weblock-custom-fields' ) ) ), array_values( array_map( function ( $slug, $role ) { return array( 'value' => $slug, 'label' => $role['name'] ); }, array_keys( $roles ), $roles ) ) ) ); ?>,
+		currentUserStates: <?php echo wp_json_encode( array( array( 'value' => 'logged_in', 'label' => __( 'ログインしている', 'weblock-custom-fields' ) ), array( 'value' => 'viewing_front', 'label' => __( 'サイトを表示している', 'weblock-custom-fields' ) ), array( 'value' => 'viewing_back', 'label' => __( '管理画面を表示している', 'weblock-custom-fields' ) ) ) ); ?>,
+		userForms: <?php echo wp_json_encode( array( array( 'value' => 'all', 'label' => __( 'すべて', 'weblock-custom-fields' ) ), array( 'value' => 'add', 'label' => __( '追加', 'weblock-custom-fields' ) ), array( 'value' => 'edit', 'label' => __( '編集', 'weblock-custom-fields' ) ), array( 'value' => 'register', 'label' => __( '登録', 'weblock-custom-fields' ) ) ) ); ?>,
+		locTaxonomies: <?php echo wp_json_encode( array_merge( array( array( 'value' => 'all', 'label' => __( 'すべてのタクソノミー', 'weblock-custom-fields' ) ) ), array_values( array_map( function ( $tx ) { return array( 'value' => $tx->name, 'label' => $tx->label ); }, get_taxonomies( array( 'show_ui' => true ), 'objects' ) ) ) ) ); ?>,
+		locWidgets: <?php echo wp_json_encode( call_user_func( function () { global $wp_widget_factory; $out = array( array( 'value' => 'all', 'label' => __( 'すべてのウィジェット', 'weblock-custom-fields' ) ) ); if ( isset( $wp_widget_factory ) && is_object( $wp_widget_factory ) && ! empty( $wp_widget_factory->widgets ) ) { foreach ( $wp_widget_factory->widgets as $widget ) { $out[] = array( 'value' => $widget->id_base, 'label' => $widget->name ); } } return $out; } ) ); ?>,
+		locNavMenus: <?php echo wp_json_encode( array_merge( array( array( 'value' => 'all', 'label' => __( 'すべてのメニュー', 'weblock-custom-fields' ) ) ), array_values( array_map( function ( $menu ) { return array( 'value' => $menu->slug, 'label' => $menu->name ); }, wp_get_nav_menus() ) ) ) ); ?>,
+		locAttachments: <?php echo wp_json_encode( array_merge( array( array( 'value' => 'all', 'label' => __( 'すべてのメディア', 'weblock-custom-fields' ) ) ), array( array( 'value' => 'image', 'label' => __( '画像', 'weblock-custom-fields' ) ), array( 'value' => 'video', 'label' => __( '動画', 'weblock-custom-fields' ) ), array( 'value' => 'audio', 'label' => __( '音声', 'weblock-custom-fields' ) ), array( 'value' => 'application', 'label' => __( 'アプリ／文書', 'weblock-custom-fields' ) ), array( 'value' => 'text', 'label' => __( 'テキスト', 'weblock-custom-fields' ) ) ) ) ); ?>,
+		blocks: <?php echo wp_json_encode( call_user_func( function () { $out = array( array( 'value' => 'all', 'label' => __( 'すべてのブロック', 'weblock-custom-fields' ) ) ); if ( class_exists( 'WP_Block_Type_Registry' ) ) { foreach ( WP_Block_Type_Registry::get_instance()->get_all_registered() as $block_name => $block_type ) { $out[] = array( 'value' => $block_name, 'label' => ! empty( $block_type->title ) ? $block_type->title . '（' . $block_name . '）' : $block_name ); } } return $out; } ) ); ?>
 	};
 	</script>
 	<?php

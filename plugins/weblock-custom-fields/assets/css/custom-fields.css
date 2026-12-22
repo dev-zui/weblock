@@ -195,6 +195,28 @@
 .wbcf-builder-checklist { display: flex; gap: 6px 16px; flex-wrap: wrap; }
 .wbcf-builder-checklist-label { display: block; font-weight: 600; font-size: 13px; color: #3c434a; margin-bottom: 6px; }
 
+/* --- Builder accordion rows, settings tabs, drag & drop (0.0.14) --- */
+.wbcf-builder-field__head { cursor: pointer; }
+.wbcf-builder-field__handle { cursor: grab; color: #a7aaad; font-size: 15px; line-height: 1; padding: 2px 2px 2px 0; user-select: none; }
+.wbcf-builder-field__handle:active { cursor: grabbing; }
+.wbcf-builder-field__order {
+	flex: none; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 999px;
+	background: #f6f7f7; border: 1px solid #e7e8ea; color: #646970;
+	display: inline-flex; align-items: center; justify-content: center;
+	font-size: 12px; font-weight: 700;
+}
+.wbcf-builder-field.is-dragging { opacity: .45; }
+.wbcf-builder-field.is-drop-target { outline: 2px dashed #c80100; outline-offset: -2px; background: #fdf0f0; }
+.wbcf-ftabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.wbcf-ftab {
+	padding: 8px 18px; border: 1px solid #dcdcde; border-radius: 999px; background: #fff;
+	font-size: 13px; font-weight: 700; color: #3c434a; cursor: pointer;
+}
+.wbcf-ftab:hover { border-color: #c80100; color: #c80100; }
+.wbcf-ftab.is-active { background: #c80100; border-color: #c80100; color: #fff; }
+.wbcf-ftab-panel[hidden] { display: none !important; }
+.wbcf-add-field-btn { display: block; width: 100%; padding: 16px; font-size: 15px; }
+
 /* --- Detail settings (0.0.12) --- */
 .wbcf-affix { display: inline-flex; align-items: stretch; gap: 0; max-width: 100%; }
 .wbcf-affix__text {
