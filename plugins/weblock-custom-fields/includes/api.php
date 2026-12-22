@@ -11,6 +11,94 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * ACF-style user array for the user field.
+ *
+ * @param int $id User ID.
+ * @return array|null
+ */
+function weblock_cf_user_array( $id ) {
+	$user = get_userdata( $id );
+	if ( ! $user ) {
+		return null;
+	}
+	return array(
+		'ID'           => (int) $user->ID,
+		'user_login'   => $user->user_login,
+		'display_name' => $user->display_name,
+		'user_email'   => $user->user_email,
+		'user_url'     => $user->user_url,
+		'roles'        => (array) $user->roles,
+	);
+}
+
+/**
+ * Format one user ID per a user field's return format.
+ *
+ * @param array $field Field definition.
+ * @param int   $id User ID.
+ * @return mixed WP_User|array|int|null
+ */
+function weblock_cf_format_user( $field, $id ) {
+	$id = absint( $id );
+	if ( ! $id ) {
+		return null;
+	}
+	$format = isset( $field['return_format'] ) ? $field['return_format'] : '';
+	if ( 'id' === $format ) {
+		return $id;
+	}
+	if ( 'object' === $format ) {
+		$user = get_userdata( $id );
+		return $user ? $user : null;
+	}
+	return weblock_cf_user_array( $id );
+}
+
+/**
+ * ACF-style term array for the taxonomy field.
+ *
+ * @param int $id Term ID.
+ * @return array|null
+ */
+function weblock_cf_term_array( $id ) {
+	$term = get_term( $id );
+	if ( ! $term || is_wp_error( $term ) ) {
+		return null;
+	}
+	return array(
+		'term_id'          => (int) $term->term_id,
+		'name'             => $term->name,
+		'slug'             => $term->slug,
+		'taxonomy'         => $term->taxonomy,
+		'description'      => $term->description,
+		'parent'           => (int) $term->parent,
+		'count'            => (int) $term->count,
+		'term_group'       => (int) $term->term_group,
+		'taxonomy_id'      => (int) $term->taxonomy_id,
+		'term_taxonomy_id' => (int) $term->term_taxonomy_id,
+		'link'             => get_term_link( $term ),
+	);
+}
+
+/**
+ * Format one term ID per a taxonomy field's return format.
+ *
+ * @param array $field Field definition.
+ * @param int   $id Term ID.
+ * @return mixed array|int|null
+ */
+function weblock_cf_format_term( $field, $id ) {
+	$id = absint( $id );
+	if ( ! $id ) {
+		return null;
+	}
+	if ( isset( $field['return_format'] ) && 'id' === $field['return_format'] ) {
+		return $id;
+	}
+	return weblock_cf_term_array( $id );
+}
+
+/**
  * Format a raw value for output based on field type.
  *
  * @param array $field Field definition (may be empty).
@@ -64,6 +152,48 @@ function weblock_cf_format_value( $field, $value ) {
 			return $out;
 		case 'true_false':
 			return ! empty( $value );
+		case 'range':
+			return is_numeric( $value ) ? $value + 0 : null;
+		case 'button_group':
+			$choices = weblock_cf_parse_choices( isset( $field['choices'] ) ? $field['choices'] : '' );
+			$label   = isset( $choices[ (string) $value ] ) ? $choices[ (string) $value ] : (string) $value;
+			$format  = isset( $field['return_format'] ) ? $field['return_format'] : '';
+			if ( 'label' === $format ) {
+				return $label;
+			}
+			if ( 'both' === $format ) {
+				return array(
+					'value' => (string) $value,
+					'label' => $label,
+				);
+			}
+			return (string) $value;
+		case 'user':
+			if ( ! empty( $field['multiple'] ) ) {
+				$out = array();
+				foreach ( (array) $value as $id ) {
+					$formatted = weblock_cf_format_user( $field, $id );
+					if ( null !== $formatted ) {
+						$out[] = $formatted;
+					}
+				}
+				return $out;
+			}
+			return weblock_cf_format_user( $field, $value );
+		case 'taxonomy_field':
+			$ui       = isset( $field['taxonomy_ui'] ) ? $field['taxonomy_ui'] : 'checkbox';
+			$multiple = ! empty( $field['multiple'] ) || in_array( $ui, array( 'checkbox', 'multi_select' ), true );
+			if ( $multiple ) {
+				$out = array();
+				foreach ( (array) $value as $id ) {
+					$formatted = weblock_cf_format_term( $field, $id );
+					if ( null !== $formatted ) {
+						$out[] = $formatted;
+					}
+				}
+				return $out;
+			}
+			return weblock_cf_format_term( $field, $value );
 		case 'wysiwyg':
 			return apply_filters( 'the_content', (string) $value ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 		case 'group':
@@ -386,6 +516,12 @@ function weblock_cf_shortcode( $atts ) {
 	if ( $value instanceof WP_Post ) {
 		return esc_html( get_the_title( $value ) );
 	}
+	if ( $value instanceof WP_User ) {
+		return esc_html( $value->display_name );
+	}
+	if ( is_object( $value ) ) {
+		return '';
+	}
 	if ( is_bool( $value ) ) {
 		return $value ? esc_html__( 'はい', 'weblock-custom-fields' ) : esc_html__( 'いいえ', 'weblock-custom-fields' );
 	}
@@ -450,7 +586,7 @@ function weblock_cf_rest_fields_value( $object ) {
 	$values = array();
 	foreach ( weblock_cf_groups_for_context( array( 'post' => $post ) ) as $group ) {
 		foreach ( $group['fields'] as $field ) {
-			if ( in_array( $field['type'], array( 'tab', 'message' ), true ) || '' === $field['name'] ) {
+			if ( in_array( $field['type'], array( 'tab', 'message', 'accordion' ), true ) || '' === $field['name'] ) {
 				continue;
 			}
 			$values[ $field['name'] ] = weblock_cf_get_field( $field['name'], $post->ID );

@@ -606,6 +606,7 @@ function weblock_cf_edit_page() {
 		roles: <?php echo wp_json_encode( array_values( array_map( function ( $slug, $role ) { return array( 'value' => $slug, 'label' => $role['name'] ); }, array_keys( $roles ), $roles ) ) ); ?>,
 		pages: <?php echo wp_json_encode( array_values( array_map( function ( $page ) { return array( 'value' => (string) $page->ID, 'label' => $page->post_title ); }, $pages ) ) ); ?>,
 		optionsPages: <?php echo wp_json_encode( array_values( array_map( function ( $page ) { return array( 'value' => $page['slug'], 'label' => $page['title'] ); }, weblock_cf_options_pages() ) ) ); ?>,
+		taxonomies: <?php echo wp_json_encode( array_values( array_map( function ( $tx ) { return array( 'value' => $tx->name, 'label' => $tx->label ); }, get_taxonomies( array( 'show_ui' => true ), 'objects' ) ) ) ); ?>,
 		groups: <?php echo wp_json_encode( array_values( array_map( function ( $g ) { return array( 'value' => $g['ID'], 'label' => $g['title'] ); }, $all_groups ) ) ); ?>
 	};
 	</script>
@@ -927,7 +928,7 @@ function weblock_cf_handle_save_options() {
 			: array();
 		$clean = array();
 		foreach ( $group['fields'] as $field ) {
-			if ( in_array( $field['type'], array( 'tab', 'message' ), true ) ) {
+			if ( in_array( $field['type'], array( 'tab', 'message', 'accordion' ), true ) ) {
 				continue;
 			}
 			$raw = isset( $submitted[ $field['name'] ] ) ? $submitted[ $field['name'] ] : null;
@@ -936,7 +937,7 @@ function weblock_cf_handle_save_options() {
 		// Validation (0.0.10): invalid fields keep their previous value.
 		$all_errors = array_merge( $all_errors, weblock_cf_validate_fields( $group['fields'], $clean ) );
 		foreach ( $group['fields'] as $field ) {
-			if ( in_array( $field['type'], array( 'tab', 'message' ), true ) ) {
+			if ( in_array( $field['type'], array( 'tab', 'message', 'accordion' ), true ) ) {
 				continue;
 			}
 			if ( '' !== weblock_cf_validate_value( $field, $clean[ $field['name'] ] ) ) {

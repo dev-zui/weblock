@@ -18,30 +18,33 @@ function weblock_cf_map_acf_type( $type ) {
 		'text'             => 'text',
 		'textarea'         => 'textarea',
 		'number'           => 'number',
-		'range'            => 'number',
+		'range'            => 'range',
 		'email'            => 'email',
 		'url'              => 'url',
 		'password'         => 'password',
 		'wysiwyg'          => 'wysiwyg',
-		'oembed'           => 'url',
+		'oembed'           => 'oembed',
 		'image'            => 'image',
 		'file'             => 'file',
 		'gallery'          => 'gallery',
 		'select'           => 'select',
 		'checkbox'         => 'checkbox',
 		'radio'            => 'radio',
-		'button_group'     => 'radio',
+		'button_group'     => 'button_group',
 		'true_false'       => 'true_false',
 		'date_picker'      => 'date_picker',
-		'date_time_picker' => 'date_picker',
-		'time_picker'      => 'text',
+		'date_time_picker' => 'date_time_picker',
+		'time_picker'      => 'time_picker',
 		'color_picker'     => 'color_picker',
+		'icon_picker'      => 'icon_picker',
 		'link'             => 'link',
 		'post_object'      => 'post_object',
-		'page_link'        => 'post_object',
+		'page_link'        => 'page_link',
 		'relationship'     => 'relationship',
-		'taxonomy'         => 'select',
-		'user'             => 'select',
+		'taxonomy'         => 'taxonomy_field',
+		'user'             => 'user',
+		// No native Google Map field (needs API key management):
+		// values keep working as a textarea, as before.
 		'google_map'       => 'textarea',
 		'repeater'         => 'repeater',
 		'flexible_content' => 'flexible_content',
@@ -49,7 +52,7 @@ function weblock_cf_map_acf_type( $type ) {
 		'clone'            => 'clone',
 		'tab'              => 'tab',
 		'message'          => 'message',
-		'accordion'        => 'tab',
+		'accordion'        => 'accordion',
 	);
 	return isset( $map[ $type ] ) ? $map[ $type ] : 'text';
 }
@@ -69,20 +72,55 @@ function weblock_cf_convert_acf_field( $acf_field ) {
 		}
 		$choices = implode( "\n", $lines );
 	}
+	$type           = weblock_cf_map_acf_type( isset( $acf_field['type'] ) ? $acf_field['type'] : 'text' );
+	$return_format  = isset( $acf_field['return_format'] ) ? $acf_field['return_format'] : '';
+	$acf_post_types = isset( $acf_field['post_type'] ) ? (array) $acf_field['post_type'] : array();
+	// Return format vocabularies differ per type: normalise the ones
+	// whose meaning changed with the native types added in 0.0.11.
+	if ( 'button_group' === $type && 'value' === $return_format ) {
+		$return_format = '';
+	}
+	if ( 'taxonomy_field' === $type ) {
+		$return_format = 'id' === $return_format ? 'id' : '';
+	}
+	$taxonomy_ui_map = array(
+		'checkbox'     => 'checkbox',
+		'multi_select' => 'multi_select',
+		'radio_button' => 'radio',
+		'radio'        => 'radio',
+		'select'       => 'select',
+	);
 	$field = array(
 		'key'           => isset( $acf_field['key'] ) ? $acf_field['key'] : '',
 		'label'         => isset( $acf_field['label'] ) ? $acf_field['label'] : '',
 		'name'          => isset( $acf_field['name'] ) ? $acf_field['name'] : '',
-		'type'          => weblock_cf_map_acf_type( isset( $acf_field['type'] ) ? $acf_field['type'] : 'text' ),
+		'type'          => $type,
 		'required'      => ! empty( $acf_field['required'] ) ? 1 : 0,
 		'instructions'  => isset( $acf_field['instructions'] ) ? $acf_field['instructions'] : '',
 		'default'       => isset( $acf_field['default_value'] ) && is_scalar( $acf_field['default_value'] ) ? $acf_field['default_value'] : '',
 		'placeholder'   => isset( $acf_field['placeholder'] ) ? $acf_field['placeholder'] : '',
 		'choices'       => $choices,
-		'post_type'     => isset( $acf_field['post_type'] ) ? ( is_array( $acf_field['post_type'] ) ? reset( $acf_field['post_type'] ) : $acf_field['post_type'] ) : '',
-		'return_format' => isset( $acf_field['return_format'] ) ? $acf_field['return_format'] : '',
+		'post_type'     => $acf_post_types ? reset( $acf_post_types ) : '',
+		'return_format' => $return_format,
 		'button_label'  => isset( $acf_field['button_label'] ) ? $acf_field['button_label'] : '',
 		'message'       => isset( $acf_field['message'] ) ? $acf_field['message'] : '',
+		// Settings for the native types added in 0.0.11.
+		'min'           => isset( $acf_field['min'] ) ? $acf_field['min'] : '',
+		'max'           => isset( $acf_field['max'] ) ? $acf_field['max'] : '',
+		'step'          => isset( $acf_field['step'] ) ? $acf_field['step'] : '',
+		'allow_null'    => ! empty( $acf_field['allow_null'] ) ? 1 : 0,
+		'multiple'      => ! empty( $acf_field['multiple'] ) ? 1 : 0,
+		'layout'        => isset( $acf_field['layout'] ) ? $acf_field['layout'] : '',
+		'display_format' => isset( $acf_field['display_format'] ) ? $acf_field['display_format'] : '',
+		'value_format'  => in_array( $type, array( 'date_time_picker', 'time_picker' ), true ) ? $return_format : '',
+		'roles'         => isset( $acf_field['role'] ) ? (array) $acf_field['role'] : array(),
+		'post_types'    => $acf_post_types,
+		'taxonomy'      => isset( $acf_field['taxonomy'] ) ? $acf_field['taxonomy'] : '',
+		'taxonomy_ui'   => isset( $acf_field['field_type'] ) && isset( $taxonomy_ui_map[ $acf_field['field_type'] ] ) ? $taxonomy_ui_map[ $acf_field['field_type'] ] : 'checkbox',
+		'add_term'      => ! empty( $acf_field['add_term'] ) ? 1 : 0,
+		'open'          => ! empty( $acf_field['open'] ) ? 1 : 0,
+		'multi_expand'  => ! empty( $acf_field['multi_expand'] ) ? 1 : 0,
+		'endpoint'      => ! empty( $acf_field['endpoint'] ) ? 1 : 0,
 		'sub_fields'    => array(),
 		'layouts'       => array(),
 	);
