@@ -1,0 +1,196 @@
+/*
+ * WeBlock File Manager — plugin-specific styles.
+ * Shared look comes from admin-ui.css (wb-ui-*); everything here is
+ * prefixed wbfm-. Inputs are 16px so mobile browsers do not zoom.
+ * No thick coloured line on a single edge.
+ */
+
+.wbfm [hidden] { display: none !important; }
+
+.wbfm input[type="text"],
+.wbfm input[type="search"],
+.wbfm textarea,
+.wbfm select {
+	font-size: 16px;
+}
+
+/* ---------- Tabs ---------- */
+.wbfm-tabs {
+	display: flex; gap: 6px; flex-wrap: wrap;
+	margin: 0 0 18px;
+}
+.wbfm-tab {
+	appearance: none; cursor: pointer;
+	background: var(--wb-ui-bg); color: var(--wb-ui-ink);
+	border: 1px solid var(--wb-ui-border); border-radius: 999px;
+	padding: 9px 20px; font-size: 14px; font-weight: 600; line-height: 1.4;
+}
+.wbfm-tab:hover { border-color: var(--wb-ui-accent); color: var(--wb-ui-accent); }
+.wbfm-tab.is-active {
+	background: var(--wb-ui-accent); border-color: var(--wb-ui-accent); color: #fff;
+}
+.wbfm-panel { display: none; }
+.wbfm-panel.is-active { display: block; }
+
+/* ---------- Shared bits ---------- */
+.wbfm-toolbar {
+	display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+	margin: 0 0 12px;
+}
+.wbfm-notice {
+	background: var(--wb-ui-accent-soft); color: var(--wb-ui-ink);
+	border: 1px solid var(--wb-ui-border); border-radius: var(--wb-ui-radius-sm);
+	padding: 10px 14px; margin: 0 0 12px; font-size: 14px;
+}
+.wbfm-notice.is-error {
+	background: #fdf0f0; color: #8a1f1f;
+}
+.wbfm-table {
+	width: 100%; border-collapse: collapse;
+	background: var(--wb-ui-bg);
+	border: 1px solid var(--wb-ui-border); border-radius: var(--wb-ui-radius-sm);
+	overflow: hidden;
+}
+.wbfm-table th, .wbfm-table td {
+	padding: 9px 12px; text-align: left; font-size: 14px;
+	border-bottom: 1px solid var(--wb-ui-border-soft);
+	vertical-align: top; word-break: break-all;
+}
+.wbfm-table thead th {
+	background: var(--wb-ui-bg-soft); font-weight: 700; white-space: nowrap;
+}
+.wbfm-table tbody tr:hover { background: var(--wb-ui-bg-soft); }
+.wbfm-col-size, .wbfm-col-date { white-space: nowrap; width: 130px; }
+.wbfm-col-actions { white-space: nowrap; width: 1%; }
+.wbfm-row-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.wbfm-mini-btn {
+	appearance: none; cursor: pointer;
+	background: var(--wb-ui-bg); color: var(--wb-ui-ink);
+	border: 1px solid var(--wb-ui-border); border-radius: 8px;
+	padding: 4px 10px; font-size: 13px; line-height: 1.5;
+}
+.wbfm-mini-btn:hover { border-color: var(--wb-ui-accent); color: var(--wb-ui-accent); }
+.wbfm-mini-btn:disabled { opacity: .45; cursor: not-allowed; }
+.wbfm-mini-btn:disabled:hover { border-color: var(--wb-ui-border); color: var(--wb-ui-ink); }
+.wbfm-entry-name { font-weight: 600; }
+.wbfm-entry-name.is-dir { color: var(--wb-ui-accent); cursor: pointer; }
+.wbfm-locked-tag {
+	display: inline-block; margin-left: 8px; padding: 1px 8px;
+	border: 1px solid var(--wb-ui-border); border-radius: 999px;
+	font-size: 12px; color: var(--wb-ui-muted); font-weight: 400;
+}
+
+/* ---------- Breadcrumb ---------- */
+.wbfm-breadcrumb {
+	display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+	margin: 0 0 12px; font-size: 14px;
+}
+.wbfm-breadcrumb button {
+	appearance: none; background: none; border: none; cursor: pointer;
+	color: var(--wb-ui-accent); font-size: 14px; font-weight: 600; padding: 2px 4px;
+}
+.wbfm-breadcrumb .wbfm-crumb-sep { color: var(--wb-ui-muted); }
+
+/* ---------- Editor ---------- */
+.wbfm-editor {
+	margin-top: 18px;
+	border: 1px solid var(--wb-ui-border); border-radius: var(--wb-ui-radius-sm);
+	background: var(--wb-ui-bg); overflow: hidden;
+}
+.wbfm-editor-head {
+	display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+	padding: 10px 14px; background: var(--wb-ui-bg-soft);
+	border-bottom: 1px solid var(--wb-ui-border-soft);
+}
+.wbfm-editor-name { font-weight: 700; font-size: 14px; }
+.wbfm-editor-locked { color: #8a1f1f; font-size: 13px; }
+.wbfm-editor-actions { margin-left: auto; display: flex; gap: 8px; }
+.wbfm-editor-body { display: flex; align-items: stretch; max-height: 560px; }
+.wbfm-editor-lines {
+	margin: 0; padding: 12px 8px 12px 12px; overflow: hidden;
+	text-align: right; color: var(--wb-ui-muted);
+	font: 13px/1.55 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+	background: var(--wb-ui-bg-soft); user-select: none; flex: 0 0 auto;
+}
+.wbfm-editor-text {
+	flex: 1 1 auto; border: none; resize: vertical; min-height: 320px;
+	padding: 12px 14px; background: #fff; color: var(--wb-ui-ink);
+	font: 13px/1.55 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+	tab-size: 4; white-space: pre; overflow: auto;
+}
+.wbfm-editor-text:focus { outline: none; box-shadow: inset 0 0 0 2px var(--wb-ui-accent); }
+
+/* ---------- Database ---------- */
+.wbfm-db-layout { display: flex; gap: 20px; align-items: flex-start; }
+.wbfm-db-tables {
+	flex: 0 0 260px; max-height: 720px; overflow: auto;
+	background: var(--wb-ui-bg); border: 1px solid var(--wb-ui-border);
+	border-radius: var(--wb-ui-radius-sm); padding: 12px;
+}
+.wbfm-db-tables h3 { margin: 0 0 10px; font-size: 14px; }
+.wbfm-db-tables ul { margin: 0; padding: 0; list-style: none; }
+.wbfm-db-tables li {
+	padding: 7px 9px; border-radius: 8px; cursor: pointer; font-size: 13px;
+	word-break: break-all;
+}
+.wbfm-db-tables li:hover { background: var(--wb-ui-bg-soft); }
+.wbfm-db-tables li.is-active { background: var(--wb-ui-accent-soft); font-weight: 700; }
+.wbfm-db-tables .wbfm-db-meta { display: block; color: var(--wb-ui-muted); font-size: 12px; }
+.wbfm-db-main { flex: 1 1 auto; min-width: 0; }
+.wbfm-search { min-width: 260px; padding: 7px 12px; border: 1px solid var(--wb-ui-border); border-radius: 8px; }
+.wbfm-db-pager { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.wbfm-db-scroll { overflow: auto; max-height: 560px; }
+.wbfm-db-scroll .wbfm-table td { max-width: 320px; }
+.wbfm-cell-null { color: var(--wb-ui-muted); font-style: italic; }
+.wbfm-sql { margin-top: 22px; }
+.wbfm-sql h3 { font-size: 15px; margin: 0 0 10px; }
+.wbfm-sql-text {
+	width: 100%; min-height: 110px; padding: 12px 14px;
+	border: 1px solid var(--wb-ui-border); border-radius: var(--wb-ui-radius-sm);
+	font: 14px/1.55 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+.wbfm-sql-note { color: var(--wb-ui-muted); font-size: 13px; margin-left: 10px; }
+.wbfm-warn { color: #8a1f1f; font-size: 14px; }
+.wbfm-upload-label { cursor: pointer; }
+
+/* ---------- Settings ---------- */
+.wbfm-check { display: block; margin: 14px 0; font-size: 15px; cursor: pointer; }
+.wbfm-check input { margin-right: 8px; }
+.wbfm-protect-list { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
+
+/* ---------- Modal ---------- */
+.wbfm-modal-backdrop {
+	position: fixed; inset: 0; z-index: 100050;
+	background: rgba(16, 18, 22, .5);
+	display: flex; align-items: center; justify-content: center;
+	padding: 20px;
+}
+.wbfm-modal {
+	background: #fff; border-radius: var(--wb-ui-radius);
+	max-width: 560px; width: 100%; max-height: 86vh; overflow: auto;
+	padding: 22px; box-shadow: var(--wb-ui-shadow);
+}
+.wbfm-modal-title { margin: 0 0 12px; font-size: 17px; }
+.wbfm-modal-body { font-size: 14px; }
+.wbfm-modal-body input[type="text"] {
+	width: 100%; padding: 9px 12px;
+	border: 1px solid var(--wb-ui-border); border-radius: 8px;
+}
+.wbfm-modal-body textarea {
+	width: 100%; min-height: 64px; padding: 9px 12px;
+	border: 1px solid var(--wb-ui-border); border-radius: 8px;
+	font-size: 16px;
+}
+.wbfm-modal-body label { display: block; margin: 10px 0 4px; font-weight: 600; }
+.wbfm-modal-actions {
+	display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px;
+}
+.wbfm-modal-actions .wb-ui-btn--danger {
+	background: var(--wb-ui-accent); border-color: var(--wb-ui-accent); color: #fff;
+}
+
+@media (max-width: 900px) {
+	.wbfm-db-layout { flex-direction: column; }
+	.wbfm-db-tables { flex: 1 1 auto; width: 100%; max-height: 260px; }
+	.wbfm-modal-actions .wb-ui-btn { flex: 1 1 auto; }
+}
