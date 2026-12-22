@@ -82,7 +82,7 @@ do_action( 'kisaragi_after_topbar' );
  */
 do_action( 'kisaragi_before_header' );
 ?>
-<header class="ksg-header ksg-header--<?php echo esc_attr( kisaragi_mod( 'header_layout' ) ); ?><?php echo kisaragi_mod( 'header_sticky' ) ? ' is-sticky' : ''; ?><?php echo kisaragi_mod( 'header_hamburger_pc' ) ? ' is-hamburger-pc' : ''; ?>" id="ksg-header">
+<header class="ksg-header ksg-header--<?php echo esc_attr( kisaragi_mod( 'header_layout' ) ); ?> ksg-header--nav-<?php echo esc_attr( kisaragi_mod( 'nav_align' ) ); ?><?php echo kisaragi_mod( 'header_sticky' ) ? ' is-sticky' : ''; ?><?php echo kisaragi_mod( 'header_hamburger_pc' ) ? ' is-hamburger-pc' : ''; ?>" id="ksg-header">
 	<div class="ksg-container ksg-header__inner">
 		<?php
 		/**
@@ -123,7 +123,7 @@ do_action( 'kisaragi_before_header' );
 		do_action( 'kisaragi_before_header_nav' );
 		?>
 
-		<nav class="ksg-nav" aria-label="<?php esc_attr_e( 'ヘッダーメニュー', 'kisaragi' ); ?>">
+		<nav class="ksg-nav ksg-nav--align-<?php echo esc_attr( kisaragi_mod( 'nav_align' ) ); ?>" aria-label="<?php esc_attr_e( 'ヘッダーメニュー', 'kisaragi' ); ?>">
 			<?php
 			if ( has_nav_menu( 'header' ) ) {
 				wp_nav_menu( array(

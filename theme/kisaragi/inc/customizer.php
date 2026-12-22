@@ -317,6 +317,11 @@ function kisaragi_customize_register( $wp_customize ) {
 			'corporate' => __( 'コーポレート（ロゴ左＋ナビ右＋CTA強調）', 'kisaragi' ),
 		),
 	) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'nav_align', array(
+		'label'   => __( 'グローバルナビの位置', 'kisaragi' ),
+		'type'    => 'select',
+		'choices' => array( 'left' => __( '左寄せ', 'kisaragi' ), 'center' => __( '中央寄せ', 'kisaragi' ), 'right' => __( '右寄せ', 'kisaragi' ) ),
+	) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_sticky', array( 'label' => __( 'スクロール追従', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_height_pc', array( 'label' => __( 'ヘッダーの高さ（PC・px）', 'kisaragi' ), 'type' => 'range', 'min' => 40, 'max' => 160, 'description' => __( 'コーポレートレイアウトではこの値に12px足した高さになります。', 'kisaragi' ) ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_height_sp', array( 'label' => __( 'ヘッダーの高さ（スマホ・px）', 'kisaragi' ), 'type' => 'range', 'min' => 40, 'max' => 160, 'description' => __( '画面幅860px以下で適用されます。コーポレートレイアウトではこの値から8px引いた高さになります。', 'kisaragi' ) ) );
