@@ -462,6 +462,7 @@ function kisaragi_block_schemas() {
 			'body'     => $str(),
 			'btnText'   => $str(),
 			'btnUrl'    => $str(),
+			'btnOpenInNew' => $bool( false ),
 			'iconLeft'  => $str(),
 			'iconRight' => $str( 'arrow-right' ),
 			'reverse'   => $bool( false ),
@@ -534,6 +535,7 @@ function kisaragi_block_schemas() {
 			'body'     => $str(),
 			'url'      => $str(),
 			'linkText' => $str( '詳しく見る' ),
+			'openInNew' => $bool( false ),
 		) ),
 		'kisaragi/menu-list'    => array_merge( $class_name, array(
 			'align'   => $str(),
@@ -2592,7 +2594,8 @@ function kisaragi_render_media_text( $attributes ) {
 		$html .= '<div class="ksg-media-text__text">' . kisaragi_block_rich( $body ) . '</div>';
 	}
 	if ( kisaragi_block_has_text( $btn ) ) {
-		$html .= '<a class="ksg-btn ksg-btn--primary" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btnUrl' ) ) . '">'
+		$html .= '<a class="ksg-btn ksg-btn--primary" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btnUrl' ) ) . '"'
+			. ( ! empty( $attributes['btnOpenInNew'] ) ? ' target="_blank" rel="noopener noreferrer"' : '' ) . '>'
 			. kisaragi_btn_inner( $attributes, 'iconLeft', 'iconRight', kisaragi_block_inline( $btn ) ) . '</a>';
 	}
 	return $html . '</div></div></div>';
@@ -2763,7 +2766,8 @@ function kisaragi_render_card_link( $attributes ) {
 	$title = kisaragi_block_str( $attributes, 'title' );
 	$body  = kisaragi_block_str( $attributes, 'body' );
 	$link  = kisaragi_block_str( $attributes, 'linkText' );
-	$html  = '<a class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-card-link' ) ) . '" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'url' ) ) . '">';
+	$html  = '<a class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-card-link' ) ) . '" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'url' ) ) . '"'
+		. ( ! empty( $attributes['openInNew'] ) ? ' target="_blank" rel="noopener noreferrer"' : '' ) . '>';
 	$html .= '<span class="ksg-card-link__media">';
 	if ( $image ) {
 		$html .= '<img src="' . $image . '" alt="" loading="lazy" decoding="async">';
