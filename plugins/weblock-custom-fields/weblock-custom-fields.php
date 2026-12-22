@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       カスタムフィールドを簡単に作れるプラグイン。リピーター・フレキシブルコンテンツ・ギャラリー・設定ページ・クローン・関係フィールドまで全て無料。よく使われる取得関数と互換性があり、他のカスタムフィールドプラグインからの移行にも対応。
  * Update URI:        https://weblock.works
- * Version:           0.0.8
+ * Version:           0.0.9
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_CF_VERSION', '0.0.8' );
+define( 'WEBLOCK_CF_VERSION', '0.0.9' );
 define( 'WEBLOCK_CF_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_CF_URL', plugin_dir_url( __FILE__ ) );
 
@@ -34,6 +34,7 @@ require_once WEBLOCK_CF_DIR . 'includes/admin.php';
 require_once WEBLOCK_CF_DIR . 'includes/import.php';
 require_once WEBLOCK_CF_DIR . 'includes/api.php';
 require_once WEBLOCK_CF_DIR . 'includes/post-types.php';
+require_once WEBLOCK_CF_DIR . 'includes/icon-picker.php';
 
 /**
  * Admin assets (builder, metabox, options pages).
@@ -50,6 +51,7 @@ function weblock_cf_admin_assets( $hook ) {
 	}
 	wp_enqueue_media();
 	wp_enqueue_style( 'wp-color-picker' );
+	wp_enqueue_style( 'dashicons' );
 	wp_enqueue_style(
 		'weblock-admin-ui',
 		WEBLOCK_CF_URL . 'assets/admin-ui.css',
@@ -66,6 +68,13 @@ function weblock_cf_admin_assets( $hook ) {
 		'weblock-custom-fields',
 		WEBLOCK_CF_URL . 'assets/js/custom-fields.js',
 		array( 'jquery', 'wp-color-picker' ),
+		WEBLOCK_CF_VERSION,
+		true
+	);
+	wp_enqueue_script(
+		'weblock-custom-fields-icon-picker',
+		WEBLOCK_CF_URL . 'assets/js/icon-picker.js',
+		array(),
 		WEBLOCK_CF_VERSION,
 		true
 	);
@@ -87,4 +96,4 @@ add_action( 'admin_enqueue_scripts', 'weblock_cf_admin_assets' );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'custom-fields', __FILE__, '0.0.8', 'WeBlock Custom Fields' );
+weblock_update_checker_init( 'custom-fields', __FILE__, '0.0.9', 'WeBlock Custom Fields' );
