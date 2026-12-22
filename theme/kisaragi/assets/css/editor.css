@@ -89,7 +89,7 @@
 .editor-styles-wrapper .ksg-hero__inner,
 .editor-styles-wrapper .ksg-section__inner,
 .editor-styles-wrapper .ksg-fullwidth__inner{
-  width:min(var(--ksg-wide-width),100% - 40px);
+  width:min(var(--ksg-wide-width),calc(100% - 40px));
   margin-left:auto;
   margin-right:auto;
 }
@@ -187,14 +187,14 @@
 /* ---- リッチカラム ---- */
 .editor-styles-wrapper .ksg-rich-columns{display:grid;grid-template-columns:repeat(var(--ksg-rc-pc,3),minmax(0,1fr));gap:var(--ksg-rc-gap,24px)}
 .editor-styles-wrapper .ksg-rich-columns>.block-editor-inner-blocks{grid-column:1/-1}
-.editor-styles-wrapper .ksg-rich-columns .block-editor-block-list__layout{display:grid;grid-template-columns:repeat(var(--ksg-rc-pc,3),minmax(0,1fr));gap:var(--ksg-rc-gap,24px)}
-.editor-styles-wrapper .ksg-rich-columns.is-ratio-2-1 .block-editor-block-list__layout{grid-template-columns:2fr 1fr}
-.editor-styles-wrapper .ksg-rich-columns.is-ratio-1-2 .block-editor-block-list__layout{grid-template-columns:1fr 2fr}
-.editor-styles-wrapper .ksg-rich-columns.is-ratio-3-1 .block-editor-block-list__layout{grid-template-columns:3fr 1fr}
-.editor-styles-wrapper .ksg-rich-columns.is-ratio-1-3 .block-editor-block-list__layout{grid-template-columns:1fr 3fr}
-.editor-styles-wrapper .ksg-rich-columns.is-ratio-2-1-1 .block-editor-block-list__layout{grid-template-columns:2fr 1fr 1fr}
-.editor-styles-wrapper .ksg-rich-columns.is-ratio-1-2-1 .block-editor-block-list__layout{grid-template-columns:1fr 2fr 1fr}
-.editor-styles-wrapper .ksg-rich-columns.is-ratio-1-1-2 .block-editor-block-list__layout{grid-template-columns:1fr 1fr 2fr}
+.editor-styles-wrapper .ksg-rich-columns>.block-editor-inner-blocks>.block-editor-block-list__layout{display:grid;grid-template-columns:repeat(var(--ksg-rc-pc,3),minmax(0,1fr));gap:var(--ksg-rc-gap,24px)}
+.editor-styles-wrapper .ksg-rich-columns.is-ratio-2-1>.block-editor-inner-blocks>.block-editor-block-list__layout{grid-template-columns:2fr 1fr}
+.editor-styles-wrapper .ksg-rich-columns.is-ratio-1-2>.block-editor-inner-blocks>.block-editor-block-list__layout{grid-template-columns:1fr 2fr}
+.editor-styles-wrapper .ksg-rich-columns.is-ratio-3-1>.block-editor-inner-blocks>.block-editor-block-list__layout{grid-template-columns:3fr 1fr}
+.editor-styles-wrapper .ksg-rich-columns.is-ratio-1-3>.block-editor-inner-blocks>.block-editor-block-list__layout{grid-template-columns:1fr 3fr}
+.editor-styles-wrapper .ksg-rich-columns.is-ratio-2-1-1>.block-editor-inner-blocks>.block-editor-block-list__layout{grid-template-columns:2fr 1fr 1fr}
+.editor-styles-wrapper .ksg-rich-columns.is-ratio-1-2-1>.block-editor-inner-blocks>.block-editor-block-list__layout{grid-template-columns:1fr 2fr 1fr}
+.editor-styles-wrapper .ksg-rich-columns.is-ratio-1-1-2>.block-editor-inner-blocks>.block-editor-block-list__layout{grid-template-columns:1fr 1fr 2fr}
 .editor-styles-wrapper .ksg-rich-column{min-width:0}
 .editor-styles-wrapper .ksg-rich-column.has-text-color h1:not(.has-text-color),.editor-styles-wrapper .ksg-rich-column.has-text-color h2:not(.has-text-color),.editor-styles-wrapper .ksg-rich-column.has-text-color h3:not(.has-text-color),.editor-styles-wrapper .ksg-rich-column.has-text-color h4:not(.has-text-color),.editor-styles-wrapper .ksg-rich-column.has-text-color h5:not(.has-text-color),.editor-styles-wrapper .ksg-rich-column.has-text-color h6:not(.has-text-color),.editor-styles-wrapper .ksg-rich-column.has-text-color a:not(.has-text-color){color:inherit}
 
@@ -373,10 +373,10 @@
 .editor-styles-wrapper .ksg-stats>.block-editor-inner-blocks,
 .editor-styles-wrapper .ksg-pricing>.block-editor-inner-blocks,
 .editor-styles-wrapper .ksg-menu-list>.block-editor-inner-blocks{grid-column:1/-1}
-.editor-styles-wrapper .ksg-feature-grid .block-editor-block-list__layout,
-.editor-styles-wrapper .ksg-stats .block-editor-block-list__layout,
-.editor-styles-wrapper .ksg-pricing .block-editor-block-list__layout,
-.editor-styles-wrapper .ksg-menu-list .block-editor-block-list__layout{display:grid;gap:24px}
+.editor-styles-wrapper .ksg-feature-grid>.block-editor-inner-blocks>.block-editor-block-list__layout,
+.editor-styles-wrapper .ksg-stats>.block-editor-inner-blocks>.block-editor-block-list__layout,
+.editor-styles-wrapper .ksg-pricing>.block-editor-inner-blocks>.block-editor-block-list__layout,
+.editor-styles-wrapper .ksg-menu-list>.block-editor-inner-blocks>.block-editor-block-list__layout{display:grid;gap:24px}
 .editor-styles-wrapper .ksg-feature-grid.is-cols-2 .block-editor-block-list__layout{grid-template-columns:repeat(2,minmax(0,1fr))}
 .editor-styles-wrapper .ksg-feature-grid.is-cols-3 .block-editor-block-list__layout{grid-template-columns:repeat(3,minmax(0,1fr))}
 .editor-styles-wrapper .ksg-feature-grid.is-cols-4 .block-editor-block-list__layout{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -386,7 +386,7 @@
 .editor-styles-wrapper .ksg-pricing.is-cols-2 .block-editor-block-list__layout{grid-template-columns:repeat(2,minmax(0,1fr))}
 .editor-styles-wrapper .ksg-pricing.is-cols-3 .block-editor-block-list__layout{grid-template-columns:repeat(3,minmax(0,1fr))}
 .editor-styles-wrapper .ksg-pricing.is-cols-4 .block-editor-block-list__layout{grid-template-columns:repeat(4,minmax(0,1fr))}
-.editor-styles-wrapper .ksg-menu-list .block-editor-block-list__layout{gap:8px 56px}
+.editor-styles-wrapper .ksg-menu-list>.block-editor-inner-blocks>.block-editor-block-list__layout{gap:8px 56px}
 .editor-styles-wrapper .ksg-menu-list.is-cols-2 .block-editor-block-list__layout{grid-template-columns:repeat(2,minmax(0,1fr))}
 .editor-styles-wrapper .ksg-feature-item,
 .editor-styles-wrapper .ksg-stat-item,
@@ -455,10 +455,10 @@
 .editor-styles-wrapper .ksg-feature-item,
 .editor-styles-wrapper .ksg-banner-link{width:100%;box-sizing:border-box}
 /* 親グリッド系の子カードも列幅いっぱいに（ラッパー含む） */
-.editor-styles-wrapper .ksg-feature-grid .block-editor-block-list__layout>.wp-block,
-.editor-styles-wrapper .ksg-stats .block-editor-block-list__layout>.wp-block,
-.editor-styles-wrapper .ksg-pricing .block-editor-block-list__layout>.wp-block,
-.editor-styles-wrapper .ksg-menu-list .block-editor-block-list__layout>.wp-block{min-width:0;width:100%}
+.editor-styles-wrapper .ksg-feature-grid>.block-editor-inner-blocks>.block-editor-block-list__layout>.wp-block,
+.editor-styles-wrapper .ksg-stats>.block-editor-inner-blocks>.block-editor-block-list__layout>.wp-block,
+.editor-styles-wrapper .ksg-pricing>.block-editor-inner-blocks>.block-editor-block-list__layout>.wp-block,
+.editor-styles-wrapper .ksg-menu-list>.block-editor-inner-blocks>.block-editor-block-list__layout>.wp-block{min-width:0;width:100%}
 .editor-styles-wrapper .ksg-stat-item,
 .editor-styles-wrapper .ksg-pricing-item,
 .editor-styles-wrapper .ksg-menu-item{width:100%;box-sizing:border-box}
