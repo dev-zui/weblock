@@ -14,10 +14,22 @@
 .ksg-icon-picker__item .ksg-icon,.ksg-icon-picker__item svg{width:24px;height:24px}
 .ksg-icon-picker__empty{grid-column:1/-1;color:#646970;font-size:13px;margin:4px 0}
 .ksg-color-control{margin-bottom:14px}
-.ksg-color-control__row{display:flex;align-items:center;gap:8px}
-.ksg-color-control__row input[type="color"]{width:44px;height:36px;padding:2px;border:1px solid #dcdcde;border-radius:6px;background:#fff;cursor:pointer;flex-shrink:0}
-.ksg-color-control__row .components-base-control{flex:1;margin-bottom:0}
-.ksg-color-control__row input[type="text"]{font-size:16px}
+.ksg-color-control__row{display:flex;align-items:center;gap:10px}
+.ksg-color-control__swatch{width:30px;height:30px;border-radius:50%;border:1px solid #c3c4c7;cursor:pointer;flex-shrink:0;padding:0;box-shadow:inset 0 0 0 2px #fff}
+.ksg-color-control__swatch.is-empty{background:repeating-conic-gradient(#e0e0e0 0% 25%,#fff 0% 50%) 50%/10px 10px}
+.ksg-color-control__swatch:hover{border-color:#2271b1}
+.ksg-color-control__hint{font-size:13px;color:#50575e;flex:1;min-width:0;overflow-wrap:anywhere}
+.ksg-color-control__panel{margin-top:10px;border:1px solid #dcdcde;border-radius:8px;padding:10px;background:#fff}
+.ksg-color-control__palette{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.ksg-color-control__palette-item{width:28px;height:28px;border-radius:50%;border:1px solid #c3c4c7;cursor:pointer;padding:0;box-shadow:inset 0 0 0 2px #fff}
+.ksg-color-control__palette-item:hover{border-color:#2271b1}
+.ksg-color-control__palette-item.is-selected{border-color:#2271b1;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #2271b1}
+.ksg-color-control__custom{display:flex;align-items:center;gap:8px}
+.ksg-color-control__custom input[type="color"]{width:44px;height:36px;padding:2px;border:1px solid #dcdcde;border-radius:6px;background:#fff;cursor:pointer;flex-shrink:0}
+.ksg-color-control__custom .components-base-control{flex:1;margin-bottom:0}
+.ksg-color-control__custom input[type="text"]{font-size:16px}
+.ksg-color-control .components-range-control{margin-top:10px}
+.ksg-color-control .components-range-control input[type="number"]{font-size:16px}
 
 /* KISARAGI設定パネル・セクションのロゴマーク（SWELL方式） */
 #accordion-panel-ksg_panel > h3.accordion-section-title,

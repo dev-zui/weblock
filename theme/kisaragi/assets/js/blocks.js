@@ -354,41 +354,109 @@
       rich(props, textAttr, 'span', 'ksg-btn__text', placeholder),
       btnIconEl(right, 'right'));
   }
-  function colorControl(props, attr, label) {
-    var value = props.attributes[attr] || '';
+  /* 色指定UI（SWELL式）: 丸スウォッチ→パレット＋カスタム色、背景色には不透明度スライダー。
+     保存値は従来どおり文字列。不透明度100はhex、100未満はrgbaで保存し既存値と互換。 */
+  function ksgParseColor(value) {
+    var v = String(value || '').trim();
+    var m = v.match(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
+    if (m) {
+      var h = m[1];
+      if (h.length === 3) { h = h.split('').map(function (c) { return c + c; }).join(''); }
+      return { hex: '#' + h.toLowerCase(), alpha: 100 };
+    }
+    m = v.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/);
+    if (m) {
+      var toHex = function (n) { return ('0' + Math.min(255, +n).toString(16)).slice(-2); };
+      var a = m[4] === undefined ? 100 : Math.round(parseFloat(m[4]) * 100);
+      return { hex: '#' + toHex(m[1]) + toHex(m[2]) + toHex(m[3]), alpha: Math.max(0, Math.min(100, a)) };
+    }
+    return null;
+  }
+  function ksgComposeColor(hex, alpha) {
+    if (alpha >= 100) { return hex; }
+    var n = parseInt(hex.slice(1), 16);
+    var a = String(Math.round(alpha) / 100);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  var KSG_COLOR_PALETTE = ['#c80100', '#ea580c', '#f59e0b', '#0a7d42', '#1d4ed8', '#7c3aed',
+    '#db2777', '#8a5a2b', '#111111', '#222222', '#6b7280', '#f7f7f7', '#ffffff'];
+  function KsgColorControl(props) {
+    var openState = wp.element.useState(false);
+    var open = openState[0];
+    var setOpen = openState[1];
+    var value = props.value || '';
+    var parsed = ksgParseColor(value);
+    var alpha = parsed ? parsed.alpha : 100;
+    function setColor(hex, nextAlpha) {
+      props.onChange(ksgComposeColor(hex, nextAlpha === undefined ? alpha : nextAlpha));
+    }
     return el('div', { className: 'ksg-color-control' },
-      el('p', { className: 'ksg-icon-picker__label' }, label),
+      el('p', { className: 'ksg-icon-picker__label' }, props.label),
       el('div', { className: 'ksg-color-control__row' },
-        el('input', {
-          type: 'color',
-          value: /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#c80100',
-          onChange: function (e) {
-            var next = {};
-            next[attr] = e.target.value;
-            props.setAttributes(next);
-          }
+        el('button', {
+          type: 'button',
+          className: 'ksg-color-control__swatch' + (value ? '' : ' is-empty'),
+          style: value ? { background: value } : {},
+          'aria-expanded': open,
+          'aria-label': props.label + 'を選択',
+          onClick: function () { setOpen(!open); }
         }),
-        el(TextControl, {
-          label: label,
-          hideLabelFromVision: true,
-          placeholder: '#c80100（空欄で既定色）',
-          value: value,
-          onChange: function (v) {
-            var next = {};
-            next[attr] = v;
-            props.setAttributes(next);
-          }
-        }),
+        el('span', { className: 'ksg-color-control__hint' }, value ? value : '好きな色を選択できます。'),
         value ? el(Button, {
           variant: 'link', isDestructive: true,
-          onClick: function () {
-            var next = {};
-            next[attr] = '';
-            props.setAttributes(next);
-          }
+          onClick: function () { props.onChange(''); }
         }, 'クリア') : null
-      )
+      ),
+      open ? el('div', { className: 'ksg-color-control__panel' },
+        el('div', { className: 'ksg-color-control__palette' },
+          KSG_COLOR_PALETTE.map(function (c) {
+            return el('button', {
+              key: c, type: 'button',
+              className: 'ksg-color-control__palette-item' + (parsed && parsed.hex === c ? ' is-selected' : ''),
+              style: { background: c },
+              'aria-label': c,
+              onClick: function () { setColor(c); }
+            });
+          })
+        ),
+        el('div', { className: 'ksg-color-control__custom' },
+          el('input', {
+            type: 'color',
+            value: parsed ? parsed.hex : '#c80100',
+            'aria-label': 'カスタム色',
+            onChange: function (e) { setColor(e.target.value); }
+          }),
+          el(TextControl, {
+            label: props.label,
+            hideLabelFromVision: true,
+            placeholder: '#c80100（空欄で既定色）',
+            value: value,
+            onChange: function (v) { props.onChange(v); }
+          })
+        )
+      ) : null,
+      props.withOpacity ? el(RangeControl, {
+        label: props.label.replace(/（.*）$/, '') + 'の不透明度',
+        value: alpha,
+        min: 0, max: 100, step: 1,
+        disabled: !parsed,
+        onChange: function (nextAlpha) {
+          if (parsed) { setColor(parsed.hex, nextAlpha); }
+        }
+      }) : null
     );
+  }
+  function colorControl(props, attr, label, withOpacity) {
+    return el(KsgColorControl, {
+      label: label,
+      value: props.attributes[attr] || '',
+      withOpacity: !!withOpacity,
+      onChange: function (value) {
+        var next = {};
+        next[attr] = value;
+        props.setAttributes(next);
+      }
+    });
   }
   /* カスタムSVGプレビュー（画像URLはimg、SVGコードはプレースホルダ表示。実描画はサーバーで安全化） */
   function customIconPreview(custom, icon, color) {
@@ -844,7 +912,7 @@
             { label: '右', value: 'right' }
           ]),
           imagePicker(props, 'image', 'アイコン画像'),
-          text(props, 'color', 'アイコン背景色（例 #c80100）')
+          colorControl(props, 'color', 'アイコン背景色', true)
         ]),
         el('div', useBlockProps({ className: 'ksg-balloon' + (a.side === 'right' ? ' ksg-balloon--right' : '') }),
           el('div', { className: 'ksg-balloon__avatar', style: a.color ? { background: a.color } : {} },
@@ -961,8 +1029,8 @@
             { label: 'グラデーション', value: 'gradient' }
           ]),
           isArticle && a.layout === 'split' ? null : imagePicker(props, 'bgImage', isArticle ? '背景画像（アイキャッチが無い記事用）' : '背景画像'),
-          text(props, 'bgColor', '背景色（例 #111111）'),
-          text(props, 'textColor', '文字色（例 #ffffff）'),
+          colorControl(props, 'bgColor', '背景色', true),
+          colorControl(props, 'textColor', '文字色'),
           el(RangeControl, {
             label: 'オーバーレイの濃さ（%）', value: a.overlay, min: 0, max: 90,
             onChange: function (value) { props.setAttributes({ overlay: value }); }
@@ -1375,9 +1443,9 @@
             { label: '見出し塗り', value: 'filled' },
             { label: 'やわらか', value: 'soft' }
           ]),
-          colorControl(props, 'titleBgColor', '見出し背景色'),
+          colorControl(props, 'titleBgColor', '見出し背景色', true),
           colorControl(props, 'titleTextColor', '見出し文字色'),
-          colorControl(props, 'bodyBgColor', '内容背景色'),
+          colorControl(props, 'bodyBgColor', '内容背景色', true),
           colorControl(props, 'bodyTextColor', '内容文字色'),
           toggle(props, 'faqSchema', 'FAQ構造化データを出力')
         ]),
@@ -1567,8 +1635,8 @@
       return el(Fragment, null,
         inspector([
           imagePicker(props, 'bgImage', '背景画像'),
-          text(props, 'bgColor', '背景色（例 #111111）'),
-          text(props, 'textColor', '文字色（例 #ffffff）'),
+          colorControl(props, 'bgColor', '背景色', true),
+          colorControl(props, 'textColor', '文字色'),
           el(RangeControl, {
             label: 'オーバーレイの濃さ（%）', value: a.overlay, min: 0, max: 90,
             onChange: function (value) { props.setAttributes({ overlay: value }); }
@@ -1907,8 +1975,8 @@
       if (a.textColor) { style.color = a.textColor; }
       return el(Fragment, null,
         inspector([
-          text(props, 'bgColor', '背景色（例 #f7f7f7。空欄で背景なし）'),
-          text(props, 'textColor', '文字色（例 #111111）'),
+          colorControl(props, 'bgColor', '背景色（空欄で背景なし）', true),
+          colorControl(props, 'textColor', '文字色'),
           el(RangeControl, {
             label: '内側の余白（px、背景色設定時）', value: a.padding, min: 0, max: 80,
             onChange: function (value) { props.setAttributes({ padding: value }); }
@@ -2622,7 +2690,7 @@
             { label: '円', value: 'circle' },
             { label: '四角（角丸）', value: 'square' }
           ]),
-          a.shape !== 'none' ? colorControl(props, 'bgColor', '背景色') : null,
+          a.shape !== 'none' ? colorControl(props, 'bgColor', '背景色', true) : null,
           select(props, 'align', '配置', [
             { label: '左', value: 'left' },
             { label: '中央', value: 'center' },

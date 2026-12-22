@@ -246,7 +246,7 @@ do_action( 'kisaragi_after_search_overlay' );
 do_action( 'kisaragi_before_drawer' );
 ?>
 <div class="ksg-drawer-overlay" data-ksg-drawer-overlay></div>
-<aside class="ksg-drawer" data-ksg-drawer aria-label="<?php esc_attr_e( 'モバイルメニュー', 'kisaragi' ); ?>">
+<aside class="ksg-drawer<?php echo 'left' === kisaragi_mod( 'drawer_direction' ) ? ' ksg-drawer--left' : ''; ?>" data-ksg-drawer aria-label="<?php esc_attr_e( 'モバイルメニュー', 'kisaragi' ); ?>">
 	<?php
 	/**
 	 * ドロワーメニュー内側の先頭に出力する。
@@ -254,7 +254,20 @@ do_action( 'kisaragi_before_drawer' );
 	do_action( 'kisaragi_drawer_start' );
 	?>
 	<div class="ksg-drawer__head">
-		<span class="ksg-logo"><?php bloginfo( 'name' ); ?></span>
+		<?php
+		/**
+		 * ドロワー上部のロゴ／サイト名を表示するかどうかを変更する。
+		 *
+		 * @param bool $show 表示する場合は true。
+		 */
+		if ( apply_filters( 'kisaragi_drawer_title_show', (bool) kisaragi_mod( 'drawer_title_show' ) ) ) :
+			if ( has_custom_logo() ) :
+				?><span class="ksg-logo ksg-drawer__logo"><?php the_custom_logo(); ?></span><?php
+			else :
+				?><span class="ksg-logo ksg-drawer__title"><?php bloginfo( 'name' ); ?></span><?php
+			endif;
+		endif;
+		?>
 		<button type="button" class="ksg-icon-btn" data-ksg-drawer-close aria-label="<?php esc_attr_e( 'メニューを閉じる', 'kisaragi' ); ?>">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
 		</button>
@@ -272,11 +285,18 @@ do_action( 'kisaragi_before_drawer' );
 	?>
 	<?php
 	/**
-	 * ドロワー内検索フォームの直前に出力する。
+	 * ドロワー内検索フォームを表示するかどうかを変更する。
+	 *
+	 * @param bool $show 表示する場合は true。
 	 */
-	do_action( 'kisaragi_before_drawer_search' );
+	if ( apply_filters( 'kisaragi_drawer_search_show', (bool) kisaragi_mod( 'drawer_search_show' ) ) ) :
+		/**
+		 * ドロワー内検索フォームの直前に出力する。
+		 */
+		do_action( 'kisaragi_before_drawer_search' );
+		get_search_form();
+	endif;
 	?>
-	<?php get_search_form(); ?>
 	<?php
 	/**
 	 * ドロワーメニュー（検索・SNS・ウィジェット含む）の後半、SNSの直前に出力する。
