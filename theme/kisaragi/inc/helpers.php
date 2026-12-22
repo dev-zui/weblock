@@ -42,6 +42,7 @@ function kisaragi_defaults() {
 		'thumb_ratio_h'     => 9,
 		// ヘッダー
 		'header_layout'     => 'left',
+		'nav_align'         => 'right',
 		'header_sticky'     => 1,
 		'header_bg'         => '#ffffff',
 		'header_text'       => '#111111',

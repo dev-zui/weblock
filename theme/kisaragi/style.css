@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック31種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.58
+Version: 1.10.61
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -103,14 +103,23 @@ body.admin-bar .ksg-header.is-sticky{top:32px}
 .ksg-header.is-scrolled{box-shadow:0 4px 20px rgba(0,0,0,.07)}
 .ksg-header__inner{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:var(--ksg-header-height-pc,72px);padding-block:10px}
 .ksg-header--center .ksg-header__inner{flex-direction:column;justify-content:center;gap:10px;text-align:center;padding-block:22px 14px}
+.ksg-header--center .ksg-nav{margin-left:0;align-self:center}
 .ksg-header--nav-below .ksg-header__inner{flex-wrap:wrap}
-.ksg-header--nav-below .ksg-nav{order:3;width:100%;border-top:1px solid var(--ksg-line);padding-top:10px}
+.ksg-header--nav-below .ksg-nav{order:3;width:100%;border-top:1px solid var(--ksg-line);padding-top:10px;margin-left:0;justify-content:flex-end}
 .ksg-logo{display:inline-flex;align-items:center;flex-shrink:0;max-width:100%;color:var(--ksg-header-text);font-family:var(--ksg-font-heading);font-weight:800;font-size:1.5em;letter-spacing:.04em;line-height:1.2}
 .ksg-logo:hover{text-decoration:none}
 .ksg-header__brand{min-width:0;flex:0 1 auto}
 .ksg-logo img,.ksg-logo .custom-logo{width:var(--ksg-logo-width-pc,210px);max-width:min(60vw,100%);height:auto;display:block}
 .ksg-tagline{font-size:.8em;color:var(--ksg-muted);margin:2px 0 0}
-.ksg-nav{display:flex;align-items:stretch;gap:26px}
+.ksg-nav{display:flex;align-items:stretch;gap:26px;margin-left:auto}
+ .ksg-nav--align-left{margin-left:0}
+.ksg-header--nav-left .ksg-header__inner{justify-content:flex-start}
+.ksg-header--nav-left .ksg-header__actions{margin-left:auto}
+.ksg-header--nav-center .ksg-header__inner{justify-content:flex-start}
+.ksg-header--nav-center .ksg-header__actions{margin-left:0}
+.ksg-nav--align-center{margin-left:auto;margin-right:auto}
+.ksg-header--nav-below .ksg-nav--align-left{justify-content:flex-start}
+.ksg-header--nav-below .ksg-nav--align-center{justify-content:center}
 .ksg-nav__list{display:flex;gap:26px;list-style:none;margin:0;padding:0;flex-wrap:wrap;align-items:stretch;height:100%}
 .ksg-nav__list>li{margin:0;position:relative;display:flex;align-items:center}
 .ksg-nav__list a{color:var(--ksg-header-text);font-weight:600;font-size:.95em;padding:6px 0;display:inline-block}
