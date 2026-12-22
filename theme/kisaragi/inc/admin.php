@@ -232,39 +232,9 @@ function kisaragi_admin_checkbox_row( $key, $label, $description = '', $checked 
  * タブ: 基本設定
  * ---------------------------------------------------------------------- */
 function kisaragi_admin_tab_basic() {
-	$sections = array(
-		'ksg_design'      => __( 'サイト全体デザイン', 'kisaragi' ),
-		'ksg_header'      => __( 'ヘッダー', 'kisaragi' ),
-		'ksg_drawer'      => __( 'ハンバーガーメニュー', 'kisaragi' ),
-		'ksg_footer'      => __( 'フッター・スマホ固定メニュー', 'kisaragi' ),
-		'ksg_top'         => __( 'トップページ・記事一覧', 'kisaragi' ),
-		'ksg_archive_template' => __( 'アーカイブテンプレート', 'kisaragi' ),
-		'ksg_single'      => __( '記事ページ', 'kisaragi' ),
-		'ksg_corporate'   => __( '会社情報', 'kisaragi' ),
-		'ksg_sns'         => __( 'SNSリンク', 'kisaragi' ),
-		'ksg_ads'         => __( '広告枠', 'kisaragi' ),
-		'ksg_parts'       => __( 'ブロックパーツ配置', 'kisaragi' ),
-		'ksg_side_buttons' => __( 'PC追従ボタン', 'kisaragi' ),
-		'ksg_maintenance' => __( 'メンテナンス・404', 'kisaragi' ),
-		'ksg_advanced'    => __( '高度な設定', 'kisaragi' ),
-	);
 	$site_icon_id = (int) get_option( 'site_icon' );
 	$site_icon_url = $site_icon_id ? wp_get_attachment_image_url( $site_icon_id, 'thumbnail' ) : '';
 	?>
-	<h2><?php esc_html_e( 'カスタマイザー（デザイン）', 'kisaragi' ); ?></h2>
-	<div class="ksg-card wb-ui-card">
-	<table class="widefat striped">
-		<tbody>
-		<?php foreach ( $sections as $id => $label ) : ?>
-			<tr>
-				<td><?php echo esc_html( $label ); ?></td>
-				<td><a class="button" href="<?php echo esc_url( admin_url( 'customize.php?autofocus[section]=' . $id ) ); ?>"><?php esc_html_e( '設定する', 'kisaragi' ); ?></a></td>
-			</tr>
-		<?php endforeach; ?>
-		</tbody>
-	</table>
-	</div>
-
 	<h2><?php esc_html_e( 'サイト全体', 'kisaragi' ); ?></h2>
 	<div class="ksg-card wb-ui-card">
 	<?php kisaragi_admin_form_open( 'basic' ); ?>
@@ -279,6 +249,11 @@ function kisaragi_admin_tab_basic() {
 			'news_enabled',
 			__( 'お知らせ（カスタム投稿）', 'kisaragi' ),
 			__( 'テーマ標準のカスタム投稿タイプ「お知らせ」（一覧: /news/、カテゴリー付き）を使います。オフにすると管理画面メニューとフロントのお知らせページが無効になります（登録済みのお知らせ記事は削除されず、再度オンにすると戻ります）。', 'kisaragi' )
+		);
+		kisaragi_admin_checkbox_row(
+			'remove_empty_p_enabled',
+			__( '空の段落（pタグ）を自動削除', 'kisaragi' ),
+			__( '何も書かれていない段落ブロックは、空のpタグとして表示せず自動で取り除きます。段落ブロックで余白を作りたい場合は、スペーサーブロックを使ってください。', 'kisaragi' )
 		);
 		?>
 		<tr>
@@ -851,7 +826,7 @@ function kisaragi_sanitize_settings( $input, $current ) {
 		'speed_lazy_images', 'speed_lazy_iframes', 'speed_disable_emoji',
 		'speed_disable_embed', 'speed_prefetch', 'speed_font_preconnect', 'speed_pjax',
 		'compat_enabled', 'compat_swell', 'compat_cocoon', 'compat_generic',
-		'tracking_enabled', 'news_enabled', 'youtube_pip_enabled',
+		'tracking_enabled', 'news_enabled', 'youtube_pip_enabled', 'remove_empty_p_enabled',
 		'schema_website', 'schema_breadcrumb',
 		'stop_seo', 'stop_toc', 'stop_pv', 'stop_smooth_scroll', 'stop_patterns',
 		'stop_news', 'stop_ad_cpt', 'stop_part_cpt', 'stop_youtube_pip',
@@ -959,7 +934,7 @@ function kisaragi_save_settings_handler() {
 		: array();
 	// チェックボックスは未送信＝OFFとして扱う（タブ内の項目のみ）。
 	$tab_checkboxes = array(
-		'basic' => array( 'news_enabled', 'youtube_pip_enabled' ),
+		'basic' => array( 'news_enabled', 'youtube_pip_enabled', 'remove_empty_p_enabled' ),
 		'speed' => array( 'speed_lazy_images', 'speed_lazy_iframes', 'speed_disable_emoji', 'speed_disable_embed', 'speed_prefetch', 'speed_font_preconnect', 'speed_pjax' ),
 		'other' => array( 'compat_enabled', 'compat_swell', 'compat_cocoon', 'compat_generic' ),
 		'ads'   => array( 'tracking_enabled' ),

@@ -2994,6 +2994,35 @@ function kisaragi_block_display_filter( $block_content, $block ) {
 }
 add_filter( 'render_block', 'kisaragi_block_display_filter', 20, 2 );
 
+/**
+ * 何も書かれていない段落ブロックは、空のpタグを出力せず自動で取り除く。
+ * KISARAGI設定「基本設定」の「空の段落（pタグ）を自動削除」がオフのときは止まる。
+ */
+function kisaragi_remove_empty_paragraph( $block_content, $block ) {
+	if ( ! is_array( $block ) || 'core/paragraph' !== ( isset( $block['blockName'] ) ? $block['blockName'] : '' ) ) {
+		return $block_content;
+	}
+	if ( ! kisaragi_setting( 'remove_empty_p_enabled' ) ) {
+		return $block_content;
+	}
+	// 画像・埋め込み等を含む段落は対象外。
+	if ( preg_match( '/<(img|svg|iframe|video|audio|embed|object|hr)\b/i', (string) $block_content ) ) {
+		return $block_content;
+	}
+	$text = str_replace( array( '&nbsp;', "\xc2\xa0" ), '', wp_strip_all_tags( (string) $block_content ) );
+	if ( '' !== trim( $text ) ) {
+		return $block_content;
+	}
+	/**
+	 * 空の段落を取り除くかどうかを変更する。
+	 *
+	 * @param bool $remove 取り除く場合はtrue。
+	 */
+	return apply_filters( 'kisaragi_remove_empty_paragraph', true ) ? '' : $block_content;
+}
+add_filter( 'render_block', 'kisaragi_remove_empty_paragraph', 15, 2 );
+
+
 /* -------------------------------------------------------------------------
  * Block styles
  * ---------------------------------------------------------------------- */
