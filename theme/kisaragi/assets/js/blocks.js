@@ -110,6 +110,39 @@
     );
   }
 
+  function videoPicker(props, attr, label) {
+    return el(MediaUploadCheck, null,
+      el(MediaUpload, {
+        onSelect: function (media) {
+          var next = {};
+          next[attr] = media.url;
+          props.setAttributes(next);
+        },
+        allowedTypes: ['video'],
+        render: function (obj) {
+          return el('div', { style: { marginBottom: '14px' } },
+            el('p', { style: { fontWeight: 600, marginBottom: '6px' } }, label),
+            props.attributes[attr]
+              ? el('video', { src: props.attributes[attr], muted: true, loop: true, autoPlay: true, playsInline: true, style: { maxWidth: '100%', marginBottom: '8px', display: 'block' } })
+              : null,
+            el(Button, { variant: 'secondary', onClick: obj.open }, props.attributes[attr] ? '動画を変更' : '動画を選択'),
+            props.attributes[attr]
+              ? el(Button, {
+                  variant: 'link',
+                  isDestructive: true,
+                  onClick: function () {
+                    var next = {};
+                    next[attr] = '';
+                    props.setAttributes(next);
+                  }
+                }, '削除')
+              : null
+          );
+        }
+      })
+    );
+  }
+
   function textarea(props, attr, label, help) {
     return el(TextareaControl, {
       label: label,
@@ -965,7 +998,7 @@
   function heroStyle(a) {
     var style = {};
     if (a.bgColor && a.bgStyle !== 'gradient') { style.backgroundColor = a.bgColor; }
-    if (a.bgImage) { style.backgroundImage = 'url(' + a.bgImage + ')'; }
+    if (a.bgImage && !a.bgVideo) { style.backgroundImage = 'url(' + a.bgImage + ')'; }
     if (a.textColor) { style.color = a.textColor; }
     return style;
   }
@@ -985,6 +1018,9 @@
       bgStyle: { type: 'string', default: 'solid' },
       align: { type: 'string', default: 'full' },
       bgImage: { type: 'string', default: '' },
+      bgVideo: { type: 'string', default: '' },
+      videoMute: { type: 'boolean', default: true },
+      videoLoop: { type: 'boolean', default: true },
       bgColor: { type: 'string', default: '' },
       textColor: { type: 'string', default: '' },
       overlay: { type: 'number', default: 35 },
@@ -1079,6 +1115,9 @@
             { label: 'グラデーション', value: 'gradient' }
           ]),
           isArticle && a.layout === 'split' ? null : imagePicker(props, 'bgImage', isArticle ? '背景画像（アイキャッチが無い記事用）' : '背景画像'),
+          !isArticle ? videoPicker(props, 'bgVideo', '背景動画（mp4 / WebM）') : null,
+          !isArticle && a.bgVideo ? toggle(props, 'videoMute', 'ミュート') : null,
+          !isArticle && a.bgVideo ? toggle(props, 'videoLoop', 'ループ再生') : null,
           colorControl(props, 'bgColor', '背景色', true),
           colorControl(props, 'textColor', '文字色'),
           el(RangeControl, {
@@ -1116,6 +1155,8 @@
             )
           );
           return el('section', useBlockProps({ className: heroClass(view), style: heroStyle(a) }),
+            a.source === 'custom' && a.bgVideo && a.layout !== 'split'
+              ? el('video', { className: 'ksg-hero__video', src: a.bgVideo, autoPlay: true, muted: true, loop: !!a.videoLoop, playsInline: true, poster: a.bgImage || undefined }) : null,
             el('div', { className: 'ksg-hero__overlay', style: { opacity: a.overlay / 100 } }),
             a.layout === 'split'
               ? el('div', { className: 'ksg-hero__inner ksg-hero__inner--split' }, text,

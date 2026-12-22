@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック31種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.82
+Version: 1.10.83
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -383,6 +383,12 @@ body.ksg-has-mobile-fixed .ksg-yt-embed__frame.is-pip{bottom:calc(68px + env(saf
 .ksg-hero.is-height-large{min-height:680px}
 .ksg-hero.is-height-full{min-height:100svh}
 .ksg-hero__overlay{position:absolute;inset:0;background:#000;opacity:.35}
+.ksg-hero__video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ksg-hero__sound{position:absolute;right:16px;bottom:16px;z-index:4;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.45);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ksg-hero__sound svg{width:20px;height:20px}
+.ksg-hero__sound .ksg-hero__sound-on{display:none}
+.ksg-hero__sound.is-sound-on .ksg-hero__sound-on{display:block}
+.ksg-hero__sound.is-sound-on .ksg-hero__sound-off{display:none}
 .ksg-hero__inner{position:relative;z-index:1;width:min(var(--ksg-wide-width),calc(100% - 40px));margin-inline:auto;padding:72px 0}
 .ksg-hero.align-center .ksg-hero__inner{text-align:center}
 .ksg-hero__eyebrow{letter-spacing:.28em;font-size:.8em;font-weight:700;color:var(--ksg-main);margin:0 0 16px}
