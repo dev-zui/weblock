@@ -51,11 +51,11 @@
 .eb-comparison .eb-yes{color:var(--eb-accent);font-weight:900}
 .eb-comparison .eb-no{color:#b6bdc9}
 .eb-comparison td.eb-mark{overflow:hidden;position:relative}
-.eb-comparison td.eb-mark::before{content:attr(data-mark);font-size:88px;font-weight:900;left:50%;line-height:1;pointer-events:none;position:absolute;top:50%;transform:translate(-50%,-50%);z-index:0}
-.eb-comparison td.eb-mark--excellent::before{color:rgba(37,99,235,.22)}
-.eb-comparison td.eb-mark--good::before{color:rgba(37,99,235,.13)}
-.eb-comparison td.eb-mark--fair::before{color:rgba(22,163,74,.2)}
-.eb-comparison td.eb-mark--poor::before{color:rgba(220,38,38,.18)}
+.eb-comparison td.eb-mark::before{content:attr(data-mark);font-size:48px;font-weight:900;left:50%;line-height:1;pointer-events:none;position:absolute;top:50%;transform:translate(-50%,-50%);z-index:0}
+.eb-comparison td.eb-mark--excellent::before{color:rgba(37,99,235,.15)}
+.eb-comparison td.eb-mark--good::before{color:rgba(37,99,235,.09)}
+.eb-comparison td.eb-mark--fair::before{color:rgba(22,163,74,.14)}
+.eb-comparison td.eb-mark--poor::before{color:rgba(220,38,38,.12)}
 .eb-comparison__cell{position:relative;z-index:1}
 
 /* Ranking */
