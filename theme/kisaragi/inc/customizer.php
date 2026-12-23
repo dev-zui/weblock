@@ -76,6 +76,45 @@ if ( class_exists( 'WP_Customize_Control' ) && ! class_exists( 'Kisaragi_Range_C
 	}
 }
 
+if ( class_exists( 'WP_Customize_Control' ) && ! class_exists( 'Kisaragi_Heading_Control' ) ) {
+	/**
+	 * カスタマイザーのグループ見出しコントロール。
+	 * 設定値を持たない表示専用の帯見出し（値は変更されないため保存対象にならない）。
+	 */
+	class Kisaragi_Heading_Control extends WP_Customize_Control {
+		/** @var string $type コントロール種別。 */
+		public $type = 'ksg-heading';
+
+		/** コントロールを表示する。 */
+		public function render_content() {
+			if ( ! empty( $this->label ) ) :
+				?>
+				<span class="customize-control-title"><?php echo esc_html( $this->label ); ?></span>
+				<?php
+			endif;
+		}
+	}
+}
+
+/**
+ * カスタマイザーにグループ見出しを1つ追加する（表示専用・保存対象外）。
+ *
+ * @param WP_Customize_Manager $wp_customize カスタマイザー。
+ * @param string               $section      セクションID。
+ * @param string               $id           見出しID（セクション内で一意）。
+ * @param string               $label        見出し文言。
+ */
+function kisaragi_add_heading( $wp_customize, $section, $id, $label ) {
+	$wp_customize->add_setting( 'ksg_heading_' . $id, array(
+		'default'           => '',
+		'sanitize_callback' => 'sanitize_text_field',
+	) );
+	$wp_customize->add_control( new Kisaragi_Heading_Control( $wp_customize, 'ksg_heading_' . $id, array(
+		'label'   => $label,
+		'section' => $section,
+	) ) );
+}
+
 function kisaragi_add_setting( $wp_customize, $section, $key, $args ) {
 	/**
 	 * カスタマイザー設定項目の定義（ラベル・タイプ・選択肢等）を変更する。
@@ -270,6 +309,7 @@ function kisaragi_customize_register( $wp_customize ) {
 	 * @param array $design_presets プリセットキー => ラベル。
 	 */
 	$design_presets = apply_filters( 'kisaragi_design_presets', $design_presets );
+	kisaragi_add_heading( $wp_customize, 'ksg_design', 'design_preset', __( 'デザインプリセット', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'design_preset', array(
 		'label'       => __( 'デザインプリセット', 'kisaragi' ),
 		'type'        => 'select',
@@ -297,11 +337,13 @@ function kisaragi_customize_register( $wp_customize ) {
 		'choices' => $color_presets,
 		'description' => __( '選ぶとメイン／サブ／リンク色に反映されます。その後ピッカーで微調整もできます。', 'kisaragi' ),
 	) );
+	kisaragi_add_heading( $wp_customize, 'ksg_design', 'design_color', __( 'カラー設定', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'main_color', array( 'label' => __( 'メインカラー', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'sub_color', array( 'label' => __( 'サブカラー（見出し等）', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'text_color', array( 'label' => __( 'テキスト色', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'bg_color', array( 'label' => __( '背景色', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'link_color', array( 'label' => __( 'リンク色', 'kisaragi' ), 'type' => 'color' ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_design', 'design_font', __( 'フォント設定', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'body_font', array( 'label' => __( '本文フォント', 'kisaragi' ), 'type' => 'select', 'choices' => $font_choices, 'description' => __( 'Google Fontsは選択したものだけ読み込みます。', 'kisaragi' ) ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'heading_font', array( 'label' => __( '見出しフォント', 'kisaragi' ), 'type' => 'select', 'choices' => $font_choices ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'google_font_code', array(
@@ -325,12 +367,14 @@ function kisaragi_customize_register( $wp_customize ) {
 		'type'    => 'select',
 		'choices' => array( '1.6' => '1.6', '1.75' => '1.75', '1.85' => '1.85', '2.0' => '2.0' ),
 	) );
+	kisaragi_add_heading( $wp_customize, 'ksg_design', 'design_layout', __( 'レイアウト', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'content_width', array( 'label' => __( 'コンテンツ幅（px）', 'kisaragi' ), 'type' => 'range', 'min' => 640, 'max' => 1000, 'step' => 20 ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'sidebar_position', array(
 		'label'   => __( 'サイドバー位置', 'kisaragi' ),
 		'type'    => 'select',
 		'choices' => array( 'right' => __( '右', 'kisaragi' ), 'left' => __( '左', 'kisaragi' ), 'none' => __( 'なし', 'kisaragi' ) ),
 	) );
+	kisaragi_add_heading( $wp_customize, 'ksg_design', 'design_heading', __( '見出しデザイン', 'kisaragi' ) );
 	// 見出しデザイン初期値（H1〜H6）。見出しブロックごとの設定で個別に変更できる。
 	$heading_choices = kisaragi_heading_styles();
 	for ( $level = 1; $level <= 6; $level++ ) {
@@ -341,6 +385,7 @@ function kisaragi_customize_register( $wp_customize ) {
 			'description' => 1 === $level ? __( '見出しブロックごとの設定（見出しデザイン）で、ブロック単位に個別変更できます。', 'kisaragi' ) : '',
 		) );
 	}
+	kisaragi_add_heading( $wp_customize, 'ksg_design', 'design_radius', __( '角丸・サムネイル', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'radius', array( 'label' => __( 'ボタン・カードの角丸（px）', 'kisaragi' ), 'type' => 'range', 'min' => 0, 'max' => 30 ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'thumb_ratio', array(
 		'label'       => __( 'サムネイル比率', 'kisaragi' ),
@@ -359,6 +404,7 @@ function kisaragi_customize_register( $wp_customize ) {
 	kisaragi_add_setting( $wp_customize, 'ksg_design', 'thumb_ratio_h', array( 'label' => __( 'サムネイル比率（カスタム・縦）', 'kisaragi' ), 'type' => 'number', 'min' => 1, 'max' => 32 ) );
 
 	/* ヘッダー */
+	kisaragi_add_heading( $wp_customize, 'ksg_header', 'header_layout', __( 'レイアウト', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_layout', array(
 		'label'   => __( 'レイアウト', 'kisaragi' ),
 		'type'    => 'select',
@@ -377,21 +423,28 @@ function kisaragi_customize_register( $wp_customize ) {
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_sticky', array( 'label' => __( 'スクロール追従', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_height_pc', array( 'label' => __( 'ヘッダーの高さ（PC・px）', 'kisaragi' ), 'type' => 'range', 'min' => 40, 'max' => 160, 'description' => __( 'コーポレートレイアウトではこの値に12px足した高さになります。', 'kisaragi' ) ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_height_sp', array( 'label' => __( 'ヘッダーの高さ（スマホ・px）', 'kisaragi' ), 'type' => 'range', 'min' => 40, 'max' => 160, 'description' => __( '画面幅860px以下で適用されます。コーポレートレイアウトではこの値から8px引いた高さになります。', 'kisaragi' ) ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_header', 'header_logo', __( 'ロゴの設定', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_logo_width_pc', array( 'label' => __( 'ロゴ画像の幅（PC・px）', 'kisaragi' ), 'type' => 'range', 'min' => 60, 'max' => 400, 'step' => 2 ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_logo_width_sp', array( 'label' => __( 'ロゴ画像の幅（スマホ・px）', 'kisaragi' ), 'type' => 'range', 'min' => 60, 'max' => 300, 'step' => 2, 'description' => __( '画面幅の55%を超える場合は55%に収まります。', 'kisaragi' ) ) );
 	/* ハンバーガーメニュー（ドロワー） */
+	kisaragi_add_heading( $wp_customize, 'ksg_drawer', 'drawer_basic', __( '基本設定', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_drawer', 'header_hamburger_pc', array( 'label' => __( 'PCでもハンバーガーメニューを表示', 'kisaragi' ), 'type' => 'checkbox', 'description' => __( 'PCのナビゲーションはそのまま残し、ハンバーガーボタンを追加で表示します。', 'kisaragi' ) ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_drawer', 'drawer_direction', array( 'label' => __( '開く方向', 'kisaragi' ), 'type' => 'select', 'choices' => array( 'right' => __( '右から', 'kisaragi' ), 'left' => __( '左から', 'kisaragi' ) ) ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_drawer', 'drawer_width_pc', array( 'label' => __( '幅（PC・画面幅の%）', 'kisaragi' ), 'type' => 'range', 'min' => 15, 'max' => 60 ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_drawer', 'drawer_width_sp', array( 'label' => __( '幅（スマホ・画面幅の%）', 'kisaragi' ), 'type' => 'range', 'min' => 50, 'max' => 100 ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_drawer', 'drawer_items', __( '表示項目', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_drawer', 'drawer_title_show', array( 'label' => __( '上部にロゴ／サイト名を表示', 'kisaragi' ), 'type' => 'checkbox', 'description' => __( 'ロゴ画像が設定されている場合はロゴ画像、なければサイト名を表示します。サイト名が長い場合は折り返して収まります。', 'kisaragi' ) ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_drawer', 'drawer_search_show', array( 'label' => __( 'メニュー内に検索ボックスを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_drawer', 'drawer_color', __( 'カラー設定', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_drawer', 'drawer_bg', array( 'label' => __( '背景色', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_drawer', 'drawer_text', array( 'label' => __( '文字色', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_drawer', 'drawer_overlay_opacity', array( 'label' => __( 'オーバーレイの濃さ（%）', 'kisaragi' ), 'type' => 'range', 'min' => 0, 'max' => 90, 'description' => __( 'メニューを開いたときに背景を暗くする半透明レイヤーの濃さです。0で透明になります。', 'kisaragi' ) ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_drawer', 'drawer_other', __( 'その他', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_drawer', 'drawer_z_index', array( 'label' => __( '重なり順（z-index）', 'kisaragi' ), 'type' => 'number', 'min' => 0, 'max' => 2147483647, 'description' => __( '本文内の固定バナー等より前に出したい場合は、その要素より大きい値にしてください。オーバーレイは自動でこの値の1つ下、検索画面は1つ上になります。', 'kisaragi' ) ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_header', 'header_color', __( 'カラー設定', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_bg', array( 'label' => __( '背景色', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_text', array( 'label' => __( '文字色', 'kisaragi' ), 'type' => 'color' ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_header', 'header_topbar', __( '上部お知らせバー', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_show', array( 'label' => __( '上部お知らせバーを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_text', array( 'label' => __( 'お知らせバーのテキスト', 'kisaragi' ), 'type' => 'text' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_link_text', array( 'label' => __( 'お知らせバーのリンク文言', 'kisaragi' ), 'type' => 'text' ) );
@@ -401,14 +454,23 @@ function kisaragi_customize_register( $wp_customize ) {
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_link_button', array( 'label' => __( 'お知らせバーのリンクをボタンにする', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_btn_bg', array( 'label' => __( 'お知らせバーボタンの背景色（空欄でメインカラー）', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'topbar_btn_text', array( 'label' => __( 'お知らせバーボタンの文字色（空欄で白）', 'kisaragi' ), 'type' => 'color' ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_header', 'header_search', __( '検索・SNS', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_search', array( 'label' => __( '検索ボタンを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_sns', array( 'label' => __( 'SNSアイコンを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_header', 'header_cta', __( 'CTAボタン', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_text', array( 'label' => __( 'CTAボタンのテキスト（空欄で非表示）', 'kisaragi' ), 'type' => 'text' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_url', array( 'label' => __( 'CTAボタンのURL', 'kisaragi' ), 'type' => 'url' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_bg', array( 'label' => __( 'CTAボタンの背景色（空欄でボタンの色）', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_text_color', array( 'label' => __( 'CTAボタンの文字色（空欄でボタンの文字色）', 'kisaragi' ), 'type' => 'color' ) );
+	$cta_gradient_choices = array( '' => __( '使わない（単色）', 'kisaragi' ) );
+	foreach ( kisaragi_gradient_presets() as $ksg_grad ) {
+		$cta_gradient_choices[ $ksg_grad['slug'] ] = $ksg_grad['name'];
+	}
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_gradient', array( 'label' => __( 'CTAボタンの背景グラデーション', 'kisaragi' ), 'type' => 'select', 'choices' => $cta_gradient_choices, 'description' => __( 'KISARAGI設定「アセット」で登録したグラデーションから選べます。選ぶと背景色より優先されます。', 'kisaragi' ) ) );
+	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_new_tab', array( 'label' => __( 'CTAボタンを新しいタブで開く', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_icon_left', array( 'label' => __( 'CTAボタンの左アイコン', 'kisaragi' ), 'type' => 'icon' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_cta_icon_right', array( 'label' => __( 'CTAボタンの右アイコン', 'kisaragi' ), 'type' => 'icon' ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_header', 'header_phone', __( '電話番号', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_phone_color', array( 'label' => __( '電話番号の色（空欄でメインカラー）', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_phone', array(
 		'label'       => __( '電話番号リンク（空欄で非表示）', 'kisaragi' ),
@@ -420,6 +482,7 @@ function kisaragi_customize_register( $wp_customize ) {
 		'type'        => 'text',
 		'description' => __( '例: 【受付時間】9:00〜18:00　土日祝日除く', 'kisaragi' ),
 	) );
+	kisaragi_add_heading( $wp_customize, 'ksg_header', 'header_under', __( 'ヘッダー下ウィジェット', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_header', 'header_under_widget_scope', array(
 		'label'   => __( '「ヘッダー下」ウィジェットの表示範囲', 'kisaragi' ),
 		'type'    => 'select',
@@ -427,6 +490,7 @@ function kisaragi_customize_register( $wp_customize ) {
 	) );
 
 	/* コーポレート（会社情報） */
+	kisaragi_add_heading( $wp_customize, 'ksg_corporate', 'corp_bar', __( 'コーポレートバー', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_corporate', 'corp_topbar_show', array(
 		'label'       => __( 'ヘッダー上部バー（会社情報）を表示', 'kisaragi' ),
 		'type'        => 'checkbox',
@@ -437,6 +501,7 @@ function kisaragi_customize_register( $wp_customize ) {
 	kisaragi_add_setting( $wp_customize, 'ksg_corporate', 'corp_hours', array( 'label' => __( '営業時間（上部バー）', 'kisaragi' ), 'type' => 'text' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_corporate', 'corp_contact_text', array( 'label' => __( 'お問い合わせボタンの文言（空欄で非表示）', 'kisaragi' ), 'type' => 'text' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_corporate', 'corp_contact_url', array( 'label' => __( 'お問い合わせボタンのURL', 'kisaragi' ), 'type' => 'url' ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_corporate', 'corp_company', __( '会社情報', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_corporate', 'company_show', array(
 		'label'       => __( 'フッターに会社情報を表示', 'kisaragi' ),
 		'type'        => 'checkbox',
@@ -448,10 +513,12 @@ function kisaragi_customize_register( $wp_customize ) {
 	kisaragi_add_setting( $wp_customize, 'ksg_corporate', 'company_hours', array( 'label' => __( '営業時間（フッター）', 'kisaragi' ), 'type' => 'text' ) );
 
 	/* フッター */
+	kisaragi_add_heading( $wp_customize, 'ksg_footer', 'footer_main', __( 'フッター', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_footer', 'footer_bg', array( 'label' => __( '背景色', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_footer', 'footer_text', array( 'label' => __( '文字色', 'kisaragi' ), 'type' => 'color' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_footer', 'copyright', array( 'label' => __( 'コピーライト文（空欄で自動生成）', 'kisaragi' ), 'type' => 'text' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_footer', 'backtotop', array( 'label' => __( 'トップへ戻るボタンを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_footer', 'footer_mobile', __( 'スマホ固定メニュー', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_footer', 'mobile_fixed_show', array(
 		'label'       => __( 'スマホ固定フッターを表示', 'kisaragi' ),
 		'type'        => 'checkbox',
@@ -513,6 +580,7 @@ function kisaragi_customize_register( $wp_customize ) {
 	}
 
 	/* PC追従ボタン（画面端の縦型タブ、最大3個、PC幅のみ） */
+	kisaragi_add_heading( $wp_customize, 'ksg_side_buttons', 'side_basic', __( '基本設定', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_side_buttons', 'side_button_show', array(
 		'label'       => __( 'PC追従ボタンを表示', 'kisaragi' ),
 		'type'        => 'checkbox',
@@ -540,6 +608,7 @@ function kisaragi_customize_register( $wp_customize ) {
 		'transport'   => 'postMessage',
 		'description' => __( '「スクロール後に表示」のとき、この量スクロールしたら表示します。', 'kisaragi' ),
 	) );
+	kisaragi_add_heading( $wp_customize, 'ksg_side_buttons', 'side_items', __( 'ボタン項目', 'kisaragi' ) );
 	for ( $ksg_i = 1; $ksg_i <= 3; $ksg_i++ ) {
 		/* translators: %d: ボタン番号 */
 		$ksg_prefix = sprintf( __( 'ボタン%d', 'kisaragi' ), $ksg_i );
@@ -573,6 +642,7 @@ function kisaragi_customize_register( $wp_customize ) {
 	}
 
 	/* トップページ */
+	kisaragi_add_heading( $wp_customize, 'ksg_top', 'top_hero', __( 'メインビジュアル', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_top', 'hero_show', array( 'label' => __( 'メインビジュアルを表示（最新投稿表示時）', 'kisaragi' ), 'type' => 'checkbox', 'description' => __( '固定ページをフロントページにした場合は、そのページのブロックで自由に作れます（KISARAGIヒーローブロック推奨）。', 'kisaragi' ) ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_top', 'hero_eyebrow', array( 'label' => __( '小見出し（英字等）', 'kisaragi' ), 'type' => 'text' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_top', 'hero_title', array( 'label' => __( 'タイトル', 'kisaragi' ), 'type' => 'textarea' ) );
@@ -593,6 +663,7 @@ function kisaragi_customize_register( $wp_customize ) {
 		'type'    => 'select',
 		'choices' => array( 'center' => __( '中央', 'kisaragi' ), 'left' => __( '左', 'kisaragi' ) ),
 	) );
+	kisaragi_add_heading( $wp_customize, 'ksg_top', 'top_list', __( '記事一覧', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_top', 'top_pickup_show', array( 'label' => __( 'ピックアップ記事セクションを表示（先頭固定記事）', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_top', 'top_latest_show', array( 'label' => __( '新着記事セクションを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_top', 'top_latest_count', array( 'label' => __( '新着記事の件数', 'kisaragi' ), 'type' => 'range', 'min' => 2, 'max' => 24 ) );
@@ -627,6 +698,7 @@ function kisaragi_customize_register( $wp_customize ) {
 	) );
 	kisaragi_add_setting( $wp_customize, 'ksg_top', 'top_popular_show', array( 'label' => __( '人気記事セクションを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_top', 'top_popular_count', array( 'label' => __( '人気記事の件数', 'kisaragi' ), 'type' => 'range', 'min' => 2, 'max' => 24 ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_top', 'top_banner', __( 'ピックアップバナー', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_top', 'pickup_banner_show', array( 'label' => __( 'ピックアップバナーを表示', 'kisaragi' ), 'type' => 'checkbox', 'description' => __( 'メインビジュアル／トップコンテンツの下に、画像付きリンクのバナー列を表示します。', 'kisaragi' ) ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_top', 'pickup_banner_source', array(
 		'label'   => __( 'ピックアップバナーの取得元', 'kisaragi' ),
@@ -638,6 +710,7 @@ function kisaragi_customize_register( $wp_customize ) {
 	kisaragi_add_setting( $wp_customize, 'ksg_top', 'pickup_banner_count', array( 'label' => __( 'ピックアップバナーの枚数', 'kisaragi' ), 'type' => 'range', 'min' => 2, 'max' => 8 ) );
 
 	/* 記事ページ */
+	kisaragi_add_heading( $wp_customize, 'ksg_single', 'single_entry', __( '記事の表示', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_single', 'entry_thumb_show', array( 'label' => __( '記事のアイキャッチ画像を表示', 'kisaragi' ), 'type' => 'checkbox', 'description' => __( '投稿・お知らせ・固定ページの詳細ページに適用されます。記事ごとの設定が優先されます。一覧のサムネイルやSNSシェア画像には影響しません。', 'kisaragi' ) ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_single', 'entry_thumb_position', array(
 		'label'   => __( 'アイキャッチ画像の表示位置', 'kisaragi' ),
@@ -645,13 +718,16 @@ function kisaragi_customize_register( $wp_customize ) {
 		'choices' => array( 'below_title' => __( 'タイトルの下（標準）', 'kisaragi' ), 'above_title' => __( 'タイトルの上', 'kisaragi' ) ),
 	) );
 	kisaragi_add_setting( $wp_customize, 'ksg_single', 'toc_show', array( 'label' => __( '目次を自動生成（H2/H3）', 'kisaragi' ), 'type' => 'checkbox' ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_single', 'single_author', __( '著者・関連記事', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_single', 'author_box', array( 'label' => __( '著者ボックスを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_single', 'related_show', array( 'label' => __( '関連記事を表示', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_single', 'related_count', array( 'label' => __( '関連記事の件数', 'kisaragi' ), 'type' => 'range', 'min' => 2, 'max' => 6 ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_single', 'single_share', __( 'シェア・その他', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_single', 'share_show', array( 'label' => __( 'SNSシェアボタンを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_single', 'reading_time', array( 'label' => __( '読了時間を表示', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_single', 'updated_date', array( 'label' => __( '更新日を表示', 'kisaragi' ), 'type' => 'checkbox' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_single', 'breadcrumb_show', array( 'label' => __( 'パンくずリストを表示', 'kisaragi' ), 'type' => 'checkbox' ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_single', 'single_pr', __( 'PR表記', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_single', 'pr_show', array( 'label' => __( 'PR表記（広告表記）を自動表示', 'kisaragi' ), 'type' => 'checkbox', 'description' => __( '記事ごとの設定でも個別に表示できます。', 'kisaragi' ) ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_single', 'pr_text', array( 'label' => __( 'PR表記の文言', 'kisaragi' ), 'type' => 'text' ) );
 
@@ -708,11 +784,14 @@ function kisaragi_customize_register( $wp_customize ) {
 	}
 
 	/* 高度な設定 */
+	kisaragi_add_heading( $wp_customize, 'ksg_advanced', 'adv_code', __( '追加コード', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_advanced', 'head_code', array( 'label' => __( 'head内コード（解析タグ等）', 'kisaragi' ), 'type' => 'raw' ) );
+	kisaragi_add_heading( $wp_customize, 'ksg_advanced', 'adv_ogp', __( 'OGP・構造化データ', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_advanced', 'ogp_show', array( 'label' => __( 'OGP / Twitterカードを出力', 'kisaragi' ), 'type' => 'checkbox', 'description' => __( 'SEOプラグインを使う場合はOFFにしてください。', 'kisaragi' ) ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_advanced', 'schema_show', array( 'label' => __( 'Article構造化データを出力', 'kisaragi' ), 'type' => 'checkbox' ) );
 
 	/* メンテナンス・404 */
+	kisaragi_add_heading( $wp_customize, 'ksg_maintenance', 'main_mode', __( 'メンテナンスモード', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_maintenance', 'maintenance_enabled', array(
 		'label'       => __( 'メンテナンスモード', 'kisaragi' ),
 		'type'        => 'checkbox',
@@ -737,6 +816,7 @@ function kisaragi_customize_register( $wp_customize ) {
 			86400 => __( '24時間', 'kisaragi' ),
 		),
 	) );
+	kisaragi_add_heading( $wp_customize, 'ksg_maintenance', 'main_404', __( '404ページ', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_maintenance', 'notfound_page', array(
 		'label'       => __( '404ページの固定ページ', 'kisaragi' ),
 		'type'        => 'page',
