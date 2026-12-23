@@ -89,6 +89,13 @@ function kisaragi_blocks_editor_assets() {
 		'ads'        => kisaragi_ad_options(),
 		'balloons'   => kisaragi_balloon_sets(),
 		'postTypes'  => kisaragi_post_type_options(),
+		'gradientPresets' => kisaragi_gradient_presets(),
+		'customColors'    => array_map(
+			static function ( $color ) {
+				return $color['color'];
+			},
+			kisaragi_editor_color_set()
+		),
 	) );
 	wp_localize_script( 'kisaragi-blocks', 'kisaragiBlocks', $blocks_data );
 }
@@ -257,6 +264,7 @@ function kisaragi_block_schemas() {
 			'image'     => $str(),
 			'frame'     => $str( 'shadow' ),
 			'bgStyle'   => $str( 'solid' ),
+			'gradientPreset' => $str(),
 			'align'     => $str( 'full' ),
 			'bgImage'   => $str(),
 			'bgVideo'   => $str(),
@@ -296,6 +304,7 @@ function kisaragi_block_schemas() {
 		'kisaragi/section'   => array_merge( $class_name, array(
 			'align'   => $str( 'full' ),
 			'bg'      => $str( 'none' ),
+			'gradientPreset' => $str(),
 			'pad'     => $str( 'medium' ),
 			'bgImage' => $str(),
 			'eyebrow' => $str(),
@@ -1040,9 +1049,16 @@ function kisaragi_render_hero( $attributes ) {
 	$video_loop = ! isset( $attributes['videoLoop'] ) || ! empty( $attributes['videoLoop'] );
 	$bg_color = kisaragi_block_color( kisaragi_block_str( $attributes, 'bgColor' ) );
 	$tx_color = kisaragi_block_color( kisaragi_block_str( $attributes, 'textColor' ) );
+	$gradient = null;
+	if ( 'gradient' === $bg_style ) {
+		$gradient = kisaragi_gradient_preset( kisaragi_block_str( $attributes, 'gradientPreset' ) );
+	}
 	$styles   = array();
 	if ( $bg_color && 'gradient' !== $bg_style ) {
 		$styles[] = 'background-color:' . $bg_color;
+	}
+	if ( $gradient && ! $bg_image ) {
+		$styles[] = 'background:' . $gradient['css'];
 	}
 	if ( $bg_image && ! $bg_video ) {
 		$styles[] = 'background-image:url(' . $bg_image . ')';
@@ -1166,6 +1182,8 @@ function kisaragi_render_hero( $attributes ) {
 				$styles[] = 'background-image:url(' . $thumb . ')';
 			} elseif ( $bg_image ) {
 				$styles[] = 'background-image:url(' . $bg_image . ')';
+			} elseif ( 'gradient' === $bg_style && $gradient ) {
+				$styles[] = 'background:' . $gradient['css'];
 			} elseif ( 'gradient' !== $bg_style ) {
 				$base .= ' is-bg-gradient';
 			}
@@ -1286,8 +1304,20 @@ function kisaragi_render_section( $attributes, $content ) {
 	$sub           = kisaragi_block_str( $attributes, 'sub' );
 	$base          = 'ksg-section is-pad-' . $pad . ( 'none' === $bg ? '' : ' is-bg-' . $bg )
 		. ( 'left' === $heading_align ? ' is-heading-left' : '' );
+	$section_styles = array();
+	if ( 'gradient' === $bg ) {
+		$gradient = kisaragi_gradient_preset( kisaragi_block_str( $attributes, 'gradientPreset' ) );
+		if ( $gradient ) {
+			$section_styles[] = 'background:' . $gradient['css'];
+		}
+	}
+	if ( $bg_image ) {
+		$section_styles[] = 'background-image:url(' . $bg_image . ')';
+		$section_styles[] = 'background-size:cover';
+		$section_styles[] = 'background-position:center';
+	}
 	$html          = '<section class="' . esc_attr( kisaragi_block_classes( $attributes, $base ) ) . '"'
-		. ( $bg_image ? ' style="' . esc_attr( 'background-image:url(' . $bg_image . ');background-size:cover;background-position:center' ) . '"' : '' ) . '>';
+		. ( $section_styles ? ' style="' . esc_attr( implode( ';', $section_styles ) ) . '"' : '' ) . '>';
 	$html         .= '<div class="ksg-section__inner">';
 	if ( kisaragi_block_has_text( $eyebrow ) || kisaragi_block_has_text( $heading ) || kisaragi_block_has_text( $sub ) ) {
 		$html .= '<div class="ksg-section__head">';
