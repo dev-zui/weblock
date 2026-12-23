@@ -61,6 +61,8 @@ function kisaragi_defaults() {
 		'header_cta_url'    => '',
 		'header_cta_bg'     => '',
 		'header_cta_text_color' => '',
+		'header_cta_gradient' => '',
+		'header_cta_new_tab' => 0,
 		'header_cta_icon_left'  => '',
 		'header_cta_icon_right' => '',
 		'header_phone_color' => '',
@@ -1038,6 +1040,7 @@ function kisaragi_css_vars() {
 		'--ksg-topbar-btn-bg' => sanitize_hex_color( (string) kisaragi_mod( 'topbar_btn_bg' ) ) ? kisaragi_mod( 'topbar_btn_bg' ) : '',
 		'--ksg-topbar-btn-text' => sanitize_hex_color( (string) kisaragi_mod( 'topbar_btn_text' ) ) ? kisaragi_mod( 'topbar_btn_text' ) : '',
 		'--ksg-header-cta-bg' => sanitize_hex_color( (string) kisaragi_mod( 'header_cta_bg' ) ) ? kisaragi_mod( 'header_cta_bg' ) : '',
+		'--ksg-header-cta-bg-image' => ( $ksg_cta_grad = kisaragi_gradient_preset( (string) kisaragi_mod( 'header_cta_gradient' ) ) ) ? $ksg_cta_grad['css'] : '',
 		'--ksg-header-cta-text' => sanitize_hex_color( (string) kisaragi_mod( 'header_cta_text_color' ) ) ? kisaragi_mod( 'header_cta_text_color' ) : '',
 		'--ksg-header-phone' => sanitize_hex_color( (string) kisaragi_mod( 'header_phone_color' ) ) ? kisaragi_mod( 'header_phone_color' ) : '',
 		'--ksg-drawer-text' => sanitize_hex_color( (string) kisaragi_mod( 'drawer_text' ) ) ? kisaragi_mod( 'drawer_text' ) : '#222222',
@@ -1076,7 +1079,7 @@ function kisaragi_css_vars() {
 	 * @param array $vars CSS変数名 => 値。
 	 */
 	// 空文字の変数は出力しない（var()のフォールバックを効かせるため）
-	foreach ( array( '--ksg-topbar-bg', '--ksg-topbar-text', '--ksg-topbar-btn-bg', '--ksg-topbar-btn-text', '--ksg-header-cta-bg', '--ksg-header-cta-text', '--ksg-header-phone' ) as $ksg_empty_var ) {
+	foreach ( array( '--ksg-topbar-bg', '--ksg-topbar-text', '--ksg-topbar-btn-bg', '--ksg-topbar-btn-text', '--ksg-header-cta-bg', '--ksg-header-cta-bg-image', '--ksg-header-cta-text', '--ksg-header-phone' ) as $ksg_empty_var ) {
 		if ( isset( $vars[ $ksg_empty_var ] ) && '' === $vars[ $ksg_empty_var ] ) {
 			unset( $vars[ $ksg_empty_var ] );
 		}

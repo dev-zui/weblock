@@ -61,3 +61,8 @@
 .ksg-editor-panel .components-checkbox-control{margin-bottom:10px}
 .ksg-editor-panel .components-base-control__label{margin-bottom:6px}
 .ksg-editor-panel .components-base-control__help{margin-top:6px;line-height:1.6}
+
+/* KISARAGI カスタマイザーのグループ見出し */
+.customize-control-ksg-heading{margin:22px -12px 12px;padding:9px 12px;background:#fff;border-top:1px solid #dcdcde;border-bottom:1px solid #dcdcde;float:none;width:auto}
+.customize-control-ksg-heading .customize-control-title{margin:0;font-size:13px;font-weight:700;color:#1d2327;display:flex;align-items:center;gap:7px}
+.customize-control-ksg-heading .customize-control-title::before{content:"";width:15px;height:15px;flex:none;background:url(../img/logo-mark-40.png) center/contain no-repeat}
