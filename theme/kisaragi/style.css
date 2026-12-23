@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック31種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.91
+Version: 1.10.92
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -1359,7 +1359,7 @@ body.ksg-preset-corporate .ksg-main--front,body.ksg-preset-minimal .ksg-main--fr
   .ksg-hero.has-sp-bg .ksg-hero__text{display:flex;flex-direction:column}
   .ksg-hero.has-sp-bg .ksg-hero__buttons{order:4}
   .ksg-hero.has-sp-bg .ksg-hero__sub{order:5}
-  .ksg-hero.has-sp-bg .ksg-hero__sp-bg{background-size:auto 62%}
+  .ksg-hero.has-sp-bg .ksg-hero__sp-bg{background-size:auto 52%}
 }
 
 @media(max-width:860px){

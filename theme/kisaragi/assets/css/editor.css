@@ -353,6 +353,30 @@
 .editor-styles-wrapper .ksg-section.is-heading-left .ksg-section__head{text-align:left}
 .editor-styles-wrapper .ksg-hero.is-bg-gradient{background:radial-gradient(circle at 88% 8%,color-mix(in srgb,var(--ksg-main) 52%,transparent),transparent 48%),linear-gradient(135deg,#141414 0%,#262626 54%,color-mix(in srgb,var(--ksg-main) 62%,#141414) 125%)}
 .editor-styles-wrapper .ksg-hero__inner--split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;align-items:center}
+/* ヒーロー: SP用画像の出し分け＋画像の下揃え */
+.editor-styles-wrapper .ksg-hero__visual-sp{display:none}
+@media(max-width:860px){
+  .editor-styles-wrapper .ksg-hero__visual:has(.ksg-hero__visual-sp) .ksg-hero__visual-pc{display:none}
+  .editor-styles-wrapper .ksg-hero__visual-sp{display:block}
+}
+.editor-styles-wrapper .ksg-hero.is-visual-bottom{align-items:stretch}
+.editor-styles-wrapper .ksg-hero.is-visual-bottom .ksg-hero__inner--split{align-items:end;padding-bottom:0}
+.editor-styles-wrapper .ksg-hero.is-visual-bottom .ksg-hero__text{padding-bottom:72px}
+.editor-styles-wrapper .ksg-hero.is-visual-bottom .ksg-hero__visual .ksg-frame{margin:0}
+.editor-styles-wrapper .ksg-hero.is-visual-bottom .ksg-hero__visual img{display:block}
+/* ヒーロー: SP画像を背景に入れるモード（テキストの背面・右下） */
+.editor-styles-wrapper .ksg-hero__sp-bg{display:none}
+@media(max-width:860px){
+  .editor-styles-wrapper .ksg-hero.has-sp-bg .ksg-hero__sp-bg{display:block;position:absolute;inset:0;z-index:0;background-repeat:no-repeat;background-position:right bottom;background-size:auto 88%}
+  .editor-styles-wrapper .ksg-hero.has-sp-bg .ksg-hero__visual{display:none}
+  /* SP背景モード: subはボタンの下へ。badge/eyebrow/titleは上に残す */
+  .editor-styles-wrapper .ksg-hero.has-sp-bg .ksg-hero__text{display:flex;flex-direction:column}
+  .editor-styles-wrapper .ksg-hero.has-sp-bg .ksg-hero__buttons{order:4}
+  .editor-styles-wrapper .ksg-hero.has-sp-bg .ksg-hero__sub{order:5}
+  .editor-styles-wrapper .ksg-hero.has-sp-bg .ksg-hero__sp-bg{background-size:auto 52%}
+}
+
+
 .editor-styles-wrapper .ksg-media-text.is-bg-dark .ksg-media-text__title,
 .editor-styles-wrapper .ksg-section.is-bg-dark .ksg-feature-item__title,
 .editor-styles-wrapper .ksg-section.is-bg-dark .ksg-check-list__title,
