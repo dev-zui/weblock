@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック31種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.88
+Version: 1.10.89
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -1337,6 +1337,21 @@ body.ksg-preset-corporate .ksg-main--front,body.ksg-preset-minimal .ksg-main--fr
 .ksg-hero__badge{display:inline-block;margin:0 0 18px;padding:6px 18px;border:1px solid rgba(255,255,255,.45);border-radius:999px;background:rgba(255,255,255,.1);font-size:.82em;font-weight:800;letter-spacing:.08em}
 .ksg-hero__inner--split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;align-items:center}
 .ksg-hero__visual{min-width:0}
+/* ヒーロー: SP用画像の出し分け＋画像の下揃え（セクション下端にピッタリ） */
+.ksg-hero__visual-sp{display:none}
+@media(max-width:860px){
+  .ksg-hero__visual:has(.ksg-hero__visual-sp) .ksg-hero__visual-pc{display:none}
+  .ksg-hero__visual-sp{display:block}
+}
+.ksg-hero.is-visual-bottom{align-items:stretch}
+.ksg-hero.is-visual-bottom .ksg-hero__inner--split{align-items:end;padding-bottom:0}
+.ksg-hero.is-visual-bottom .ksg-hero__text{padding-bottom:72px}
+.ksg-hero.is-visual-bottom .ksg-hero__visual .ksg-frame{margin:0}
+.ksg-hero.is-visual-bottom .ksg-hero__visual img{display:block}
+@media(max-width:860px){
+  .ksg-hero.is-visual-bottom .ksg-hero__text{padding-bottom:8px}
+}
+
 .ksg-hero.is-layout-split .ksg-hero__sub{margin-inline:0}
 .ksg-hero.is-layout-split .ksg-hero__buttons{justify-content:flex-start}
 

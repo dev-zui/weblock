@@ -263,6 +263,8 @@ function kisaragi_block_schemas() {
 			'badge'     => $str(),
 			'image'     => $str(),
 			'frame'     => $str( 'shadow' ),
+			'imageSp'    => $str(),
+			'visualBottom' => $bool( false ),
 			'bgStyle'   => $str( 'solid' ),
 			'gradientPreset' => $str(),
 			'align'     => $str( 'full' ),
@@ -1073,7 +1075,8 @@ function kisaragi_render_hero( $attributes ) {
 	$btn1    = kisaragi_block_str( $attributes, 'btn1Text' );
 	$btn2    = kisaragi_block_str( $attributes, 'btn2Text' );
 	$base    = 'ksg-hero is-height-' . $height . ' align-' . ( 'split' === $layout ? 'left' : $align )
-		. ' is-layout-' . $layout . ( 'gradient' === $bg_style ? ' is-bg-gradient' : '' );
+		. ' is-layout-' . $layout . ( 'gradient' === $bg_style ? ' is-bg-gradient' : '' )
+		. ( 'split' === $layout && ! empty( $attributes['visualBottom'] ) ? ' is-visual-bottom' : '' );
 
 	/* --- 記事モード: 記事のアイキャッチ＋カテゴリ／タイトル／日付をFV表示 --- */
 	if ( 'custom' !== $source ) {
@@ -1287,7 +1290,7 @@ function kisaragi_render_hero( $attributes ) {
 	if ( 'split' === $layout ) {
 		$html .= '<div class="ksg-hero__inner ksg-hero__inner--split"><div class="ksg-hero__text">' . $text . '</div>'
 			. '<div class="ksg-hero__visual">'
-			. kisaragi_media_frame( kisaragi_block_str( $attributes, 'image' ), '', kisaragi_block_str( $attributes, 'frame' ), $eyebrow )
+			. kisaragi_hero_visual( $attributes, $eyebrow )
 			. '</div></div></section>';
 		return $html;
 	}
@@ -2602,6 +2605,21 @@ function kisaragi_block_stars( $rating ) {
  * 画像フレーム。frame: none / shadow / browser（信号機ドット付き）。
  * 画像が無い場合はグラデーションのプレースホルダで成立させる。
  */
+/**
+ * ヒーロー（split）のビジュアル。スマホ用画像（imageSp）があれば
+ * 860px以下で出し分けるラッパー付きで返す。
+ */
+function kisaragi_hero_visual( $attributes, $label = '' ) {
+	$frame   = kisaragi_block_str( $attributes, 'frame' );
+	$image   = kisaragi_block_str( $attributes, 'image' );
+	$image_sp = kisaragi_block_str( $attributes, 'imageSp' );
+	if ( '' === $image_sp || $image_sp === $image ) {
+		return kisaragi_media_frame( $image, '', $frame, $label );
+	}
+	return '<div class="ksg-hero__visual-pc">' . kisaragi_media_frame( $image, '', $frame, $label ) . '</div>'
+		. '<div class="ksg-hero__visual-sp">' . kisaragi_media_frame( $image_sp, '', $frame, $label ) . '</div>';
+}
+
 function kisaragi_media_frame( $image, $alt, $frame, $label = '' ) {
 	$frame = kisaragi_block_enum( (string) $frame, array( 'none', 'shadow', 'browser', 'transparent' ), 'shadow' );
 	$image = esc_url( (string) $image );
