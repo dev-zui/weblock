@@ -445,7 +445,7 @@ function kisaragi_settings_defaults() {
 		'news_enabled'          => 1,
 		'youtube_pip_enabled'   => 1,
 		'remove_empty_p_enabled' => 1,
-		// 機能停止（1=停止。news/youtube_pip/tracking は既存キーと同期）
+		// 便利機能の保存先（1=停止。news/youtube_pip/tracking は既存キーと同期）
 		'stop_seo'              => 0,
 		'stop_toc'              => 0,
 		'stop_pv'               => 0,
