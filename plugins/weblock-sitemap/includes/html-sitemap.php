@@ -9,8 +9,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 function weblock_sitemap_enqueue_html_assets() {
 	wp_enqueue_style( 'weblock-sitemap' );
-	$accent = weblock_sitemap_setting( 'accent' );
-	wp_add_inline_style( 'weblock-sitemap', '.wbsm{--wbsm-accent:' . esc_html( $accent ) . ';}' );
+	// Validate on read as well: the option may have been written outside
+	// the settings sanitizer, and the value lands inside a <style> block.
+	$accent = sanitize_hex_color( (string) weblock_sitemap_setting( 'accent' ) );
+	if ( ! $accent ) {
+		$accent = '#c80100';
+	}
+	wp_add_inline_style( 'weblock-sitemap', '.wbsm{--wbsm-accent:' . $accent . ';}' );
 }
 
 /**
@@ -133,7 +138,12 @@ add_shortcode( 'weblock_sitemap', 'weblock_sitemap_render_html' );
  * Dynamic block render callback.
  */
 function weblock_sitemap_render_block( $attributes ) {
-	return weblock_sitemap_render_html(
-		array( 'groupby' => $attributes['groupby'] ?? '' )
-	);
+	$atts = array();
+	// An empty groupby means "follow the global setting": omit the key so
+	// the shortcode_atts default (the saved setting) applies. Passing ''
+	// through would silently force the 'type' fallback instead.
+	if ( ! empty( $attributes['groupby'] ) ) {
+		$atts['groupby'] = $attributes['groupby'];
+	}
+	return weblock_sitemap_render_html( $atts );
 }

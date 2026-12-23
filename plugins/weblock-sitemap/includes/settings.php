@@ -87,11 +87,13 @@ function weblock_sitemap_sanitize_settings( $input ) {
 		$out[ $key ] = empty( $input[ $key ] ) ? 0 : 1;
 	}
 
-	$available        = array_keys( weblock_sitemap_available_post_types() );
+	$available         = array_keys( weblock_sitemap_available_post_types() );
 	$out['post_types'] = array_values(
-		array_intersect(
-			array_map( 'sanitize_key', (array) ( $input['post_types'] ?? array() ) ),
-			$available
+		array_unique(
+			array_intersect(
+				array_map( 'sanitize_key', (array) ( $input['post_types'] ?? array() ) ),
+				$available
+			)
 		)
 	);
 
