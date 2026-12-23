@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KISARAGI_VERSION', '1.10.87' );
+define( 'KISARAGI_VERSION', '1.10.88' );
 define( 'KISARAGI_DIR', get_template_directory() );
 define( 'KISARAGI_URI', get_template_directory_uri() );
 
@@ -166,11 +166,20 @@ function kisaragi_theme_json_data( $theme_json ) {
 			'size' => (int) $font_size['size'] . 'px',
 		);
 	}
+	$gradients = array();
+	foreach ( kisaragi_gradient_presets() as $gradient_preset ) {
+		$gradients[] = array(
+			'name'     => $gradient_preset['name'],
+			'slug'     => $gradient_preset['slug'],
+			'gradient' => $gradient_preset['css'],
+		);
+	}
 	$data = array(
 		'version'  => 2,
 		'settings' => array(
 			'color'      => array(
-				'palette' => kisaragi_editor_palette(),
+				'palette'   => kisaragi_editor_palette(),
+				'gradients' => $gradients,
 			),
 			'typography' => array(
 				'fontSizes' => $font_sizes,

@@ -70,7 +70,21 @@
       var pickers = row.querySelectorAll('[data-ksg-color-picker]');
       var bg = normalizeHex(pickers[0] ? pickers[0].value : '') || '#c80100';
       var text = normalizeHex(pickers[1] ? pickers[1].value : '') || '#ffffff';
-      return (name || '無題') + ' | ' + bg + ' | ' + text;
+      var base = (name || '無題') + ' | ' + bg + ' | ' + text;
+      var endWrap = row.querySelector('[data-ksg-grad-end]');
+      if (endWrap && endWrap.getAttribute('data-active') === '1') {
+        var end = normalizeHex(pickers[2] ? pickers[2].value : '') || '#000000';
+        var angle = Math.max(0, Math.min(360, parseInt(field(row, 'angle'), 10) || 90));
+        return base + ' | ' + end + ' | ' + angle;
+      }
+      return base;
+    }
+    if (key === 'gradient_presets') {
+      var gPickers = row.querySelectorAll('[data-ksg-color-picker]');
+      var gStart = normalizeHex(gPickers[0] ? gPickers[0].value : '') || '#c80100';
+      var gEnd = normalizeHex(gPickers[1] ? gPickers[1].value : '') || '#ea580c';
+      var gAngle = Math.max(0, Math.min(360, parseInt(field(row, 'angle'), 10) || 90));
+      return (name || '無題') + ' | ' + gStart + ' | ' + gEnd + ' | ' + gAngle;
     }
     if (key === 'balloon_sets') {
       var side = field(row, 'side') === 'right' ? 'right' : 'left';
@@ -170,10 +184,24 @@
       var bpText = normalizeHex(bpPickers[1] ? bpPickers[1].value : '') || '#ffffff';
       var bpPreview = row.querySelector('[data-ksg-button-preset-preview]');
       if (bpPreview) {
-        bpPreview.style.background = bpBg;
+        var bpWrap = row.querySelector('[data-ksg-grad-end]');
+        if (bpWrap && bpWrap.getAttribute('data-active') === '1') {
+          var bpEnd = normalizeHex(bpPickers[2] ? bpPickers[2].value : '') || '#000000';
+          var bpAngle = Math.max(0, Math.min(360, parseInt(field(row, 'angle'), 10) || 90));
+          bpPreview.style.background = 'linear-gradient(' + bpAngle + 'deg, ' + bpBg + ', ' + bpEnd + ')';
+        } else {
+          bpPreview.style.background = bpBg;
+        }
         bpPreview.style.borderColor = bpBg;
         bpPreview.style.color = bpText;
       }
+    } else if (key === 'gradient_presets') {
+      var grPickers = row.querySelectorAll('[data-ksg-color-picker]');
+      var grStart = normalizeHex(grPickers[0] ? grPickers[0].value : '') || '#c80100';
+      var grEnd = normalizeHex(grPickers[1] ? grPickers[1].value : '') || '#ea580c';
+      var grAngle = Math.max(0, Math.min(360, parseInt(field(row, 'angle'), 10) || 90));
+      var grPreview = row.querySelector('[data-ksg-gradient-preview]');
+      if (grPreview) { grPreview.style.background = 'linear-gradient(' + grAngle + 'deg, ' + grStart + ', ' + grEnd + ')'; }
     } else if (key === 'editor_font_sizes') {
       var size = Math.max(8, Math.min(96, parseInt(field(row, 'size'), 10) || 16));
       var fsPreview = row.querySelector('[data-ksg-font-size-preview]');
@@ -270,6 +298,24 @@
   document.addEventListener('click', function (event) {
     var target = event.target;
     if (!target.closest) { return; }
+
+    var gradBtn = target.closest('[data-ksg-grad-clear]');
+    if (gradBtn) {
+      var gradWrap = gradBtn.closest('[data-ksg-grad-end]');
+      var gradSection = sectionOf(gradBtn);
+      var gradRow = rowOf(gradBtn);
+      if (gradWrap) {
+        var next = gradWrap.getAttribute('data-active') === '1' ? '0' : '1';
+        gradWrap.setAttribute('data-active', next);
+        gradWrap.style.opacity = next === '1' ? '' : '.45';
+        gradBtn.textContent = next === '1' ? 'なし' : '使う';
+      }
+      if (gradSection && gradRow) {
+        updateRowPreview(gradSection.getAttribute('data-ksg-section'), gradRow);
+        updateSection(gradSection, true);
+      }
+      return;
+    }
 
     var addBtn = target.closest('[data-ksg-add]');
     if (addBtn) {

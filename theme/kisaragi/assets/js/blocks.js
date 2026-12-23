@@ -25,7 +25,7 @@
   var RangeControl = components.RangeControl;
   var Button = components.Button;
   var ServerSideRender = wp.serverSideRender;
-  var data = window.kisaragiBlocks || { categories: [], newsCategories: [], parts: [], ads: [], balloons: [], postTypes: [] };
+  var data = window.kisaragiBlocks || { categories: [], newsCategories: [], parts: [], ads: [], balloons: [], postTypes: [], gradientPresets: [], customColors: [] };
 
   function rich(props, attr, tag, className, placeholder) {
     return el(RichText, {
@@ -413,6 +413,23 @@
   }
   var KSG_COLOR_PALETTE = ['#c80100', '#ea580c', '#f59e0b', '#0a7d42', '#1d4ed8', '#7c3aed',
     '#db2777', '#8a5a2b', '#111111', '#222222', '#6b7280', '#f7f7f7', '#ffffff'];
+  (data.customColors || []).forEach(function (c) {
+    if (KSG_COLOR_PALETTE.indexOf(c) === -1) { KSG_COLOR_PALETTE.push(c); }
+  });
+  function ksgGradientCss(slug) {
+    var presets = data.gradientPresets || [];
+    for (var i = 0; i < presets.length; i++) {
+      if (presets[i].slug === slug) { return presets[i].css; }
+    }
+    return '';
+  }
+  function gradientOptions() {
+    var options = [{ label: 'テーマ標準', value: '' }];
+    (data.gradientPresets || []).forEach(function (g) {
+      options.push({ label: g.name, value: g.slug });
+    });
+    return options;
+  }
   function KsgColorControl(props) {
     var openState = wp.element.useState(false);
     var open = openState[0];
@@ -998,6 +1015,10 @@
   function heroStyle(a) {
     var style = {};
     if (a.bgColor && a.bgStyle !== 'gradient') { style.backgroundColor = a.bgColor; }
+    if (a.bgStyle === 'gradient' && !a.bgImage) {
+      var gradCss = ksgGradientCss(a.gradientPreset);
+      if (gradCss) { style.background = gradCss; }
+    }
     if (a.bgImage && !a.bgVideo) { style.backgroundImage = 'url(' + a.bgImage + ')'; }
     if (a.textColor) { style.color = a.textColor; }
     return style;
@@ -1016,6 +1037,7 @@
       image: { type: 'string', default: '' },
       frame: { type: 'string', default: 'shadow' },
       bgStyle: { type: 'string', default: 'solid' },
+      gradientPreset: { type: 'string', default: '' },
       align: { type: 'string', default: 'full' },
       bgImage: { type: 'string', default: '' },
       bgVideo: { type: 'string', default: '' },
@@ -1114,6 +1136,7 @@
             { label: '単色', value: 'solid' },
             { label: 'グラデーション', value: 'gradient' }
           ]),
+          a.bgStyle === 'gradient' ? select(props, 'gradientPreset', 'グラデーション', gradientOptions()) : null,
           isArticle && a.layout === 'split' ? null : imagePicker(props, 'bgImage', isArticle ? '背景画像（アイキャッチが無い記事用）' : '背景画像'),
           !isArticle ? videoPicker(props, 'bgVideo', '背景動画（mp4 / WebM）') : null,
           !isArticle && a.bgVideo ? toggle(props, 'videoMute', 'ミュート') : null,
@@ -1181,6 +1204,7 @@
       className: { type: 'string', default: '' },
       align: { type: 'string', default: 'full' },
       bg: { type: 'string', default: 'none' },
+      gradientPreset: { type: 'string', default: '' },
       pad: { type: 'string', default: 'medium' },
       bgImage: { type: 'string', default: '' },
       eyebrow: { type: 'string', default: '' },
@@ -1197,6 +1221,10 @@
       if (a.bg === 'gray') { style.backgroundColor = 'var(--ksg-gray)'; }
       if (a.bg === 'dark') { style.backgroundColor = 'var(--ksg-sub)'; style.color = '#f5f5f5'; }
       if (a.bg === 'main') { style.backgroundColor = 'var(--ksg-main)'; style.color = '#ffffff'; }
+      if (a.bg === 'gradient') {
+        var secGrad = ksgGradientCss(a.gradientPreset);
+        if (secGrad) { style.background = secGrad; }
+      }
       if (a.bgImage) {
         style.backgroundImage = 'url(' + a.bgImage + ')';
         style.backgroundSize = 'cover';
@@ -1211,6 +1239,7 @@
             { label: 'ブラック', value: 'dark' },
             { label: 'メインカラー', value: 'main' }
           ]),
+          a.bg === 'gradient' ? select(props, 'gradientPreset', 'グラデーション', gradientOptions()) : null,
           select(props, 'headingAlign', '見出しの揃え', [
             { label: '中央', value: 'center' },
             { label: '左', value: 'left' }

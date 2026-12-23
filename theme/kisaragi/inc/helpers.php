@@ -470,6 +470,7 @@ function kisaragi_settings_defaults() {
 		'button_color'          => '',
 		'button_text_color'     => '',
 		'button_presets'        => '',
+		'gradient_presets'      => '',
 		'custom_formats'        => '',
 		'border_boxes'          => '',
 		'icon_boxes'            => '',
@@ -658,7 +659,8 @@ function kisaragi_editor_box_styles( $kind ) {
 
 /**
  * ボタンプリセット登録行をパースする。
- * 1行1件「名前 | #背景色 | #文字色」。最大10件。
+ * 1行1件「名前 | #背景色 | #文字色 | #終了色（任意） | 角度（任意）」。最大10件。
+ * 終了色を入れると背景がグラデーションになる。
  * 登録するとボタンブロックのブロックスタイルとして選べるようになる。
  */
 function kisaragi_button_presets() {
@@ -676,11 +678,16 @@ function kisaragi_button_presets() {
 		if ( '' === $name || ! $bg ) {
 			continue;
 		}
+		$end       = isset( $parts[3] ) ? sanitize_hex_color( $parts[3] ) : '';
+		$angle     = isset( $parts[4] ) ? max( 0, min( 360, (int) $parts[4] ) ) : 90;
 		$presets[] = array(
-			'name' => $name,
-			'bg'   => $bg,
-			'text' => $text ? $text : '#ffffff',
-			'slug' => 'ksg-btn-' . ( count( $presets ) + 1 ),
+			'name'     => $name,
+			'bg'       => $bg,
+			'text'     => $text ? $text : '#ffffff',
+			'end'      => $end ? $end : '',
+			'angle'    => $angle,
+			'gradient' => $end ? 'linear-gradient(' . $angle . 'deg, ' . $bg . ', ' . $end . ')' : '',
+			'slug'     => 'ksg-btn-' . ( count( $presets ) + 1 ),
 		);
 	}
 	// 旧「ボタン色プリセット」（単一設定）しか無い場合は、それを1件目のプリセットとして扱う。
@@ -689,10 +696,13 @@ function kisaragi_button_presets() {
 		if ( $legacy_bg ) {
 			$legacy_text = sanitize_hex_color( (string) kisaragi_setting( 'button_text_color' ) );
 			$presets[]   = array(
-				'name' => __( 'デフォルト', 'kisaragi' ),
-				'bg'   => $legacy_bg,
-				'text' => $legacy_text ? $legacy_text : '#ffffff',
-				'slug' => 'ksg-btn-1',
+				'name'     => __( 'デフォルト', 'kisaragi' ),
+				'bg'       => $legacy_bg,
+				'text'     => $legacy_text ? $legacy_text : '#ffffff',
+				'end'      => '',
+				'angle'    => 90,
+				'gradient' => '',
+				'slug'     => 'ksg-btn-1',
 			);
 		}
 	}
@@ -702,6 +712,58 @@ function kisaragi_button_presets() {
 	 * @param array $presets プリセット一覧。
 	 */
 	return apply_filters( 'kisaragi_button_presets', $presets );
+}
+
+/**
+ * グラデーションプリセット登録行をパースする。
+ * 1行1件「名前 | #開始色 | #終了色 | 角度（任意）」。最大12件。
+ * エディタのグラデーション選択肢と、ヒーロー／セクションブロックの
+ * 背景グラデーションとして選べるようになる。
+ */
+function kisaragi_gradient_presets() {
+	$presets = array();
+	$lines   = preg_split( '/\r\n|\r|\n/', (string) kisaragi_setting( 'gradient_presets' ) );
+	foreach ( $lines as $line ) {
+		$line = trim( $line );
+		if ( '' === $line || count( $presets ) >= 12 || false === strpos( $line, '|' ) ) {
+			continue;
+		}
+		$parts = array_map( 'trim', explode( '|', $line ) );
+		$name  = sanitize_text_field( $parts[0] );
+		$start = isset( $parts[1] ) ? sanitize_hex_color( $parts[1] ) : '';
+		$end   = isset( $parts[2] ) ? sanitize_hex_color( $parts[2] ) : '';
+		if ( '' === $name || ! $start || ! $end ) {
+			continue;
+		}
+		$angle     = isset( $parts[3] ) ? max( 0, min( 360, (int) $parts[3] ) ) : 90;
+		$presets[] = array(
+			'name'  => $name,
+			'start' => $start,
+			'end'   => $end,
+			'angle' => $angle,
+			'css'   => 'linear-gradient(' . $angle . 'deg, ' . $start . ', ' . $end . ')',
+			'slug'  => 'ksg-grad-' . ( count( $presets ) + 1 ),
+		);
+	}
+	/**
+	 * グラデーションプリセット一覧を変更する。
+	 *
+	 * @param array $presets プリセット一覧。
+	 */
+	return apply_filters( 'kisaragi_gradient_presets', $presets );
+}
+
+/** slug からグラデーションプリセットを1件返す（無ければ null）。 */
+function kisaragi_gradient_preset( $slug ) {
+	if ( '' === (string) $slug ) {
+		return null;
+	}
+	foreach ( kisaragi_gradient_presets() as $preset ) {
+		if ( $preset['slug'] === $slug ) {
+			return $preset;
+		}
+	}
+	return null;
 }
 
 /** ボーダーボックス／アイコンボックスのCSS（フロント／エディタ共通）。 */
@@ -725,7 +787,11 @@ function kisaragi_editor_box_css() {
 	}
 	foreach ( kisaragi_button_presets() as $preset ) {
 		$selector = '.wp-block-button.is-style-' . $preset['slug'] . ' .wp-block-button__link';
-		$css .= $selector . '{background:' . $preset['bg'] . ';color:' . $preset['text'] . ';border-color:' . $preset['bg'] . '}';
+		if ( ! empty( $preset['gradient'] ) ) {
+			$css .= $selector . '{background:' . $preset['gradient'] . ';color:' . $preset['text'] . ';border-color:' . $preset['bg'] . '}';
+		} else {
+			$css .= $selector . '{background:' . $preset['bg'] . ';color:' . $preset['text'] . ';border-color:' . $preset['bg'] . '}';
+		}
 	}
 	/**
 	 * エディタ用ボックススタイルの生成CSSを変更する。
@@ -993,6 +1059,9 @@ function kisaragi_css_vars() {
 		if ( $presets ) {
 			$button_color = $presets[0]['bg'];
 			$button_text  = $presets[0]['text'];
+			if ( ! empty( $presets[0]['gradient'] ) ) {
+				$vars['--ksg-btn-gradient'] = $presets[0]['gradient'];
+			}
 		}
 	}
 	if ( $button_color ) {

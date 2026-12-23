@@ -261,9 +261,13 @@ function kisaragi_admin_editor_format_row( $item ) {
 
 /** ボタンプリセットの行（名前・背景色・文字色＋プレビュー）。 */
 function kisaragi_admin_editor_button_row( $item ) {
-	$name = isset( $item['name'] ) ? $item['name'] : '';
-	$bg   = isset( $item['bg'] ) ? $item['bg'] : '#c80100';
-	$text = isset( $item['text'] ) ? $item['text'] : '#ffffff';
+	$name     = isset( $item['name'] ) ? $item['name'] : '';
+	$bg       = isset( $item['bg'] ) ? $item['bg'] : '#c80100';
+	$text     = isset( $item['text'] ) ? $item['text'] : '#ffffff';
+	$end      = isset( $item['end'] ) ? $item['end'] : '';
+	$angle    = isset( $item['angle'] ) ? (int) $item['angle'] : 90;
+	$gradient = isset( $item['gradient'] ) ? $item['gradient'] : '';
+	$bg_style = $gradient ? $gradient : $bg;
 	?>
 	<div class="ksg-ed-row" data-ksg-row>
 		<div class="ksg-ed-row__main">
@@ -271,10 +275,38 @@ function kisaragi_admin_editor_button_row( $item ) {
 				<label class="ksg-ed-field"><span><?php esc_html_e( '名前', 'kisaragi' ); ?></span><input type="text" class="ksg-w-name" data-field="name" value="<?php echo esc_attr( $name ); ?>" placeholder="<?php esc_attr_e( '例: 申込ボタン', 'kisaragi' ); ?>"></label>
 				<label class="ksg-ed-field"><span><?php esc_html_e( '背景色', 'kisaragi' ); ?></span><?php kisaragi_admin_editor_color_field( $bg ); ?></label>
 				<label class="ksg-ed-field"><span><?php esc_html_e( '文字色', 'kisaragi' ); ?></span><?php kisaragi_admin_editor_color_field( $text ); ?></label>
+				<label class="ksg-ed-field"><span><?php esc_html_e( 'グラデーション終了色（任意）', 'kisaragi' ); ?></span><span class="ksg-grad-end" data-ksg-grad-end data-active="<?php echo $end ? '1' : '0'; ?>"<?php echo $end ? '' : ' style="opacity:.45"'; ?>><?php kisaragi_admin_editor_color_field( $end ); ?><button type="button" class="button button-small" data-ksg-grad-clear><?php echo esc_html( $end ? __( 'なし', 'kisaragi' ) : __( '使う', 'kisaragi' ) ); ?></button></span></label>
+				<label class="ksg-ed-field"><span><?php esc_html_e( '角度', 'kisaragi' ); ?></span><input type="number" class="ksg-w-size" data-field="angle" value="<?php echo esc_attr( $angle ); ?>" min="0" max="360" step="5"></label>
 			</div>
 			<div class="ksg-ed-preview">
 				<div class="ksg-ed-preview__label"><?php esc_html_e( 'プレビュー', 'kisaragi' ); ?></div>
-				<span class="ksg-btn-preview" data-ksg-button-preset-preview style="background:<?php echo esc_attr( $bg ); ?>;border-color:<?php echo esc_attr( $bg ); ?>;color:<?php echo esc_attr( $text ); ?>"><?php esc_html_e( 'ボタン', 'kisaragi' ); ?></span>
+				<span class="ksg-btn-preview" data-ksg-button-preset-preview style="background:<?php echo esc_attr( $bg_style ); ?>;border-color:<?php echo esc_attr( $bg ); ?>;color:<?php echo esc_attr( $text ); ?>"><?php esc_html_e( 'ボタン', 'kisaragi' ); ?></span>
+			</div>
+		</div>
+		<?php kisaragi_admin_editor_row_tools(); ?>
+	</div>
+	<?php
+}
+
+/** グラデーションプリセットの編集行（名前／開始色／終了色／角度）。 */
+function kisaragi_admin_editor_gradient_row( $item ) {
+	$name  = isset( $item['name'] ) ? $item['name'] : '';
+	$start = isset( $item['start'] ) ? $item['start'] : '#c80100';
+	$end   = isset( $item['end'] ) ? $item['end'] : '#ea580c';
+	$angle = isset( $item['angle'] ) ? (int) $item['angle'] : 90;
+	$css   = isset( $item['css'] ) && $item['css'] ? $item['css'] : 'linear-gradient(' . $angle . 'deg, ' . $start . ', ' . $end . ')';
+	?>
+	<div class="ksg-ed-row" data-ksg-row>
+		<div class="ksg-ed-row__main">
+			<div class="ksg-ed-row__fields">
+				<label class="ksg-ed-field"><span><?php esc_html_e( '名前', 'kisaragi' ); ?></span><input type="text" class="ksg-w-name" data-field="name" value="<?php echo esc_attr( $name ); ?>" placeholder="<?php esc_attr_e( '例: 夕焼け', 'kisaragi' ); ?>"></label>
+				<label class="ksg-ed-field"><span><?php esc_html_e( '開始色', 'kisaragi' ); ?></span><?php kisaragi_admin_editor_color_field( $start ); ?></label>
+				<label class="ksg-ed-field"><span><?php esc_html_e( '終了色', 'kisaragi' ); ?></span><?php kisaragi_admin_editor_color_field( $end ); ?></label>
+				<label class="ksg-ed-field"><span><?php esc_html_e( '角度', 'kisaragi' ); ?></span><input type="number" class="ksg-w-size" data-field="angle" value="<?php echo esc_attr( $angle ); ?>" min="0" max="360" step="5"></label>
+			</div>
+			<div class="ksg-ed-preview">
+				<div class="ksg-ed-preview__label"><?php esc_html_e( 'プレビュー', 'kisaragi' ); ?></div>
+				<span class="ksg-grad-preview" data-ksg-gradient-preview style="background:<?php echo esc_attr( $css ); ?>;display:block;height:44px;border-radius:8px"></span>
 			</div>
 		</div>
 		<?php kisaragi_admin_editor_row_tools(); ?>
@@ -298,7 +330,7 @@ function kisaragi_admin_tab_editor() {
 	$marker_sub   = $marker_sub ? $marker_sub : '#ffc4d6';
 	$margin       = kisaragi_setting( 'default_block_margin' );
 	?>
-	<p class="ksg-ed-intro"><?php esc_html_e( 'ブロックエディタのカラーパレット・マーカー・ボタン色・ボックス・ふきだし・書式を設定します。各項目はプレビューを見ながら登録でき、保存後エディタを開き直すと反映されます。', 'kisaragi' ); ?></p>
+	<p class="ksg-ed-intro"><?php esc_html_e( 'ブロックエディタのカラーパレット・マーカー・ボタン色・グラデーション・ボックス・ふきだし・書式を設定します。各項目はプレビューを見ながら登録でき、保存後エディタを開き直すと反映されます。', 'kisaragi' ); ?></p>
 	<?php kisaragi_admin_form_open( 'editor' ); ?>
 
 	<?php kisaragi_admin_editor_section_open( 'editor_colors', __( 'カラーセット', 'kisaragi' ), __( 'エディタのカラーパレットに追加する色です。名前を付けるとパレットにその名前で表示されます。', 'kisaragi' ), 24, count( $colors ) ); ?>
@@ -328,12 +360,20 @@ function kisaragi_admin_tab_editor() {
 	</section>
 
 	<?php $button_presets = kisaragi_button_presets(); ?>
-	<?php kisaragi_admin_editor_section_open( 'button_presets', __( 'ボタン色プリセット', 'kisaragi' ), __( '名前を付けてボタンの色を登録できます（最大10件）。1件目がサイト全体のボタン色（CTA・広告タグ・標準ボタン）のデフォルトになります。登録した色はボタンブロックの「スタイル」からも選べます。未登録のときはメインカラー／白になります。', 'kisaragi' ), 10, count( $button_presets ) ); ?>
+	<?php kisaragi_admin_editor_section_open( 'button_presets', __( 'ボタン色プリセット', 'kisaragi' ), __( '名前を付けてボタンの色を登録できます（最大10件）。1件目がサイト全体のボタン色（CTA・広告タグ・標準ボタン）のデフォルトになります。登録した色はボタンブロックの「スタイル」からも選べます。グラデーション終了色を入れると背景がグラデーションになります。未登録のときはメインカラー／白になります。', 'kisaragi' ), 10, count( $button_presets ) ); ?>
 		<div class="ksg-ed-rows" data-ksg-rows>
 			<?php foreach ( $button_presets as $preset ) { kisaragi_admin_editor_button_row( $preset ); } ?>
 		</div>
 		<template data-ksg-template><?php kisaragi_admin_editor_button_row( array( 'name' => '', 'bg' => '#c80100', 'text' => '#ffffff' ) ); ?></template>
 	<?php kisaragi_admin_editor_section_close( __( '＋ ボタンを追加', 'kisaragi' ), __( 'まだ登録されていません。「ボタンを追加」から登録してください。', 'kisaragi' ) ); ?>
+
+	<?php $gradient_presets = kisaragi_gradient_presets(); ?>
+	<?php kisaragi_admin_editor_section_open( 'gradient_presets', __( 'グラデーション', 'kisaragi' ), __( '名前を付けてグラデーションを登録できます（最大12件）。エディタのグラデーション選択肢に追加され、ヒーロー（メインビジュアル）とセクションブロックの背景グラデーションとしても選べます。', 'kisaragi' ), 12, count( $gradient_presets ) ); ?>
+		<div class="ksg-ed-rows" data-ksg-rows>
+			<?php foreach ( $gradient_presets as $preset ) { kisaragi_admin_editor_gradient_row( $preset ); } ?>
+		</div>
+		<template data-ksg-template><?php kisaragi_admin_editor_gradient_row( array( 'name' => '', 'start' => '#c80100', 'end' => '#ea580c', 'angle' => 90, 'css' => '' ) ); ?></template>
+	<?php kisaragi_admin_editor_section_close( __( '＋ グラデーションを追加', 'kisaragi' ), __( 'まだ登録されていません。「グラデーションを追加」から登録してください。', 'kisaragi' ) ); ?>
 
 	<?php kisaragi_admin_editor_section_open( 'border_boxes', __( 'ボーダーボックス', 'kisaragi' ), __( 'ボックスブロックのブロックスタイルとして選べる枠デザインです。', 'kisaragi' ), 12, count( $border_boxes ) ); ?>
 		<div class="ksg-ed-rows" data-ksg-rows>

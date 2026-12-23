@@ -852,7 +852,7 @@ function kisaragi_sanitize_settings( $input, $current ) {
 	if ( array_key_exists( 'custom_formats', $input ) && is_scalar( $input['custom_formats'] ) ) {
 		$settings['custom_formats'] = sanitize_textarea_field( $input['custom_formats'] );
 	}
-	foreach ( array( 'border_boxes', 'icon_boxes', 'balloon_sets', 'editor_font_sizes', 'redirects', 'button_presets' ) as $key ) {
+	foreach ( array( 'border_boxes', 'icon_boxes', 'balloon_sets', 'editor_font_sizes', 'redirects', 'button_presets', 'gradient_presets' ) as $key ) {
 		if ( array_key_exists( $key, $input ) && is_scalar( $input[ $key ] ) ) {
 			$settings[ $key ] = sanitize_textarea_field( $input[ $key ] );
 		}
