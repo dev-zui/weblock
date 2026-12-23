@@ -265,7 +265,14 @@ function kisaragi_block_schemas() {
 			'frame'     => $str( 'shadow' ),
 			'imageSp'    => $str(),
 			'spImageMode' => $str( 'visual' ),
+			'spBgPosition' => $str( 'right' ),
+			'spBgSize'     => $num( 0 ),
+			'spTextLayout' => $str( 'foot' ),
 			'visualBottom' => $bool( false ),
+			'lpMode'    => $bool( false ),
+			'lpImage'   => $str(),
+			'lpImageSp' => $str(),
+			'lpBtnAlign' => $str( 'left' ),
 			'bgStyle'   => $str( 'solid' ),
 			'gradientPreset' => $str(),
 			'align'     => $str( 'full' ),
@@ -314,6 +321,7 @@ function kisaragi_block_schemas() {
 			'heading' => $str(),
 			'sub'     => $str(),
 			'headingAlign' => $str( 'center' ),
+			'htmlId'  => $str(),
 		) ),
 		'kisaragi/profile'   => array_merge( $class_name, array(
 			'image'        => $str(),
@@ -1078,7 +1086,36 @@ function kisaragi_render_hero( $attributes ) {
 	$base    = 'ksg-hero is-height-' . $height . ' align-' . ( 'split' === $layout ? 'left' : $align )
 		. ' is-layout-' . $layout . ( 'gradient' === $bg_style ? ' is-bg-gradient' : '' )
 		. ( 'split' === $layout && ! empty( $attributes['visualBottom'] ) ? ' is-visual-bottom' : '' )
-		. ( 'split' === $layout && '' !== kisaragi_block_str( $attributes, 'imageSp' ) && 'background' === kisaragi_block_str( $attributes, 'spImageMode' ) ? ' has-sp-bg' : '' );
+		. ( 'split' === $layout && '' !== kisaragi_block_str( $attributes, 'imageSp' ) && 'background' === kisaragi_block_str( $attributes, 'spImageMode' ) ? ' has-sp-bg is-sp-pos-' . kisaragi_block_str( $attributes, 'spBgPosition' ) . ' is-sp-text-' . kisaragi_block_str( $attributes, 'spTextLayout' ) : '' );
+
+	/* --- LP画像モード: ボタン以外はすべて画像で表示（カスタムモード専用） --- */
+	if ( 'custom' === $source && ! empty( $attributes['lpMode'] ) ) {
+		$lp_image = esc_url( kisaragi_block_str( $attributes, 'lpImage' ) );
+		if ( '' !== $lp_image ) {
+			$lp_image_sp = esc_url( kisaragi_block_str( $attributes, 'lpImageSp' ) );
+			$lp_align    = kisaragi_block_enum( kisaragi_block_str( $attributes, 'lpBtnAlign' ), array( 'left', 'center' ), 'left' );
+			$lp_buttons  = '';
+			if ( kisaragi_block_has_text( $btn1 ) ) {
+				$lp_buttons .= '<a class="ksg-btn ksg-btn--primary ksg-hero__btn1" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btn1Url' ) ) . '">'
+					. kisaragi_btn_inner( $attributes, 'btn1IconLeft', 'btn1IconRight', kisaragi_block_inline( $btn1 ) ) . '</a>';
+			}
+			if ( kisaragi_block_has_text( $btn2 ) ) {
+				$lp_buttons .= '<a class="ksg-btn ksg-btn--outline-white ksg-hero__btn2" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'btn2Url' ) ) . '">'
+					. kisaragi_btn_inner( $attributes, 'btn2IconLeft', 'btn2IconRight', kisaragi_block_inline( $btn2 ) ) . '</a>';
+			}
+			$lp_alt   = esc_attr( wp_strip_all_tags( $title ) );
+			$lp_html  = '<section class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-hero is-lp-image is-lp-align-' . $lp_align . ( 'gradient' === $bg_style ? ' is-bg-gradient' : '' ) . ( '' !== $lp_image_sp ? ' has-lp-sp' : '' ) ) ) . '"'
+				. ( $styles ? ' style="' . esc_attr( implode( ';', $styles ) ) . '"' : '' ) . '>'
+				. '<img class="ksg-hero__lp-img" src="' . $lp_image . '" alt="' . $lp_alt . '">';
+			if ( '' !== $lp_image_sp ) {
+				$lp_html .= '<img class="ksg-hero__lp-img-sp" src="' . $lp_image_sp . '" alt="' . $lp_alt . '">';
+			}
+			if ( '' !== $lp_buttons ) {
+				$lp_html .= '<div class="ksg-hero__lp-buttons"><div class="ksg-hero__buttons">' . $lp_buttons . '</div></div>';
+			}
+			return $lp_html . '</section>';
+		}
+	}
 
 	/* --- 記事モード: 記事のアイキャッチ＋カテゴリ／タイトル／日付をFV表示 --- */
 	if ( 'custom' !== $source ) {
@@ -1261,25 +1298,33 @@ function kisaragi_render_hero( $attributes ) {
 			. ' aria-hidden="true"></video>';
 	}
 	$html   .= '<div class="ksg-hero__overlay" style="opacity:' . esc_attr( rtrim( rtrim( number_format( $overlay, 2, '.', '' ), '0' ), '.' ) ) . '"></div>';
-	$image_sp = kisaragi_block_str( $attributes, 'imageSp' );
-	if ( 'split' === $layout && '' !== $image_sp && 'background' === kisaragi_block_str( $attributes, 'spImageMode' ) ) {
-		$html .= '<span class="ksg-hero__sp-bg" style="background-image:url(' . esc_url( $image_sp ) . ')" aria-hidden="true"></span>';
-	}
+	$image_sp  = kisaragi_block_str( $attributes, 'imageSp' );
+	$sp_bg     = ( 'split' === $layout && '' !== $image_sp && 'background' === kisaragi_block_str( $attributes, 'spImageMode' ) );
+	$sp_size    = (int) ( $attributes['spBgSize'] ?? 0 );
+	$sp_bg_html = $sp_bg ? '<span class="ksg-hero__sp-bg" style="background-image:url(' . esc_url( $image_sp ) . ')' . ( $sp_size > 0 ? ';height:' . $sp_size . '%' : '' ) . '" aria-hidden="true"></span>' : '';
 	if ( $bg_video && ! $video_mute ) {
 		$sound_off = '<svg class="ksg-hero__sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><line x1="16" y1="9.5" x2="21" y2="14.5"/><line x1="21" y1="9.5" x2="16" y2="14.5"/></svg>';
 		$sound_on  = '<svg class="ksg-hero__sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>';
 		$html .= '<button type="button" class="ksg-hero__sound" data-ksg-video-sound aria-label="音声をオンにする" aria-pressed="false">' . $sound_off . $sound_on . '</button>';
 	}
-	$text    = '';
+	// badge/eyebrow/title は head、sub/buttons は foot に分ける。
+	// SP背景モードでは人物画像を foot の中だけに閉じ込めるため、タイトルが何行でも被らない。
+	$head = '';
 	if ( kisaragi_block_has_text( $badge ) ) {
-		$text .= '<p class="ksg-hero__badge">' . kisaragi_block_inline( $badge ) . '</p>';
+		$head .= '<p class="ksg-hero__badge">' . kisaragi_block_inline( $badge ) . '</p>';
 	}
 	if ( kisaragi_block_has_text( $eyebrow ) ) {
-		$text .= '<p class="ksg-hero__eyebrow">' . kisaragi_block_inline( $eyebrow ) . '</p>';
+		$head .= '<p class="ksg-hero__eyebrow">' . kisaragi_block_inline( $eyebrow ) . '</p>';
 	}
-	$text .= '<h2 class="ksg-hero__title">' . kisaragi_block_inline( $title ) . '</h2>';
-	if ( kisaragi_block_has_text( $sub ) ) {
-		$text .= '<p class="ksg-hero__sub">' . kisaragi_block_inline( $sub ) . '</p>';
+	$head .= '<h2 class="ksg-hero__title">' . kisaragi_block_inline( $title ) . '</h2>';
+	// SP背景モードで「ボタンだけ下部」のときは、説明文も上（head）へ。
+	$sub_top = ( $sp_bg && 'buttons' === kisaragi_block_str( $attributes, 'spTextLayout' ) );
+	if ( $sub_top && kisaragi_block_has_text( $sub ) ) {
+		$head .= '<p class="ksg-hero__sub">' . kisaragi_block_inline( $sub ) . '</p>';
+	}
+	$foot = $sp_bg_html;
+	if ( ! $sub_top && kisaragi_block_has_text( $sub ) ) {
+		$foot .= '<p class="ksg-hero__sub">' . kisaragi_block_inline( $sub ) . '</p>';
 	}
 	$buttons = '';
 	if ( kisaragi_block_has_text( $btn1 ) ) {
@@ -1291,8 +1336,9 @@ function kisaragi_render_hero( $attributes ) {
 			. kisaragi_btn_inner( $attributes, 'btn2IconLeft', 'btn2IconRight', kisaragi_block_inline( $btn2 ) ) . '</a>';
 	}
 	if ( '' !== $buttons ) {
-		$text .= '<div class="ksg-hero__buttons">' . $buttons . '</div>';
+		$foot .= '<div class="ksg-hero__buttons">' . $buttons . '</div>';
 	}
+	$text = '<div class="ksg-hero__head">' . $head . '</div><div class="ksg-hero__foot">' . $foot . '</div>';
 	if ( 'split' === $layout ) {
 		$html .= '<div class="ksg-hero__inner ksg-hero__inner--split"><div class="ksg-hero__text">' . $text . '</div>'
 			. '<div class="ksg-hero__visual">'
@@ -1325,7 +1371,9 @@ function kisaragi_render_section( $attributes, $content ) {
 		$section_styles[] = 'background-size:cover';
 		$section_styles[] = 'background-position:center';
 	}
+	$html_id       = sanitize_html_class( kisaragi_block_str( $attributes, 'htmlId' ) );
 	$html          = '<section class="' . esc_attr( kisaragi_block_classes( $attributes, $base ) ) . '"'
+		. ( '' !== $html_id ? ' id="' . esc_attr( $html_id ) . '"' : '' )
 		. ( $section_styles ? ' style="' . esc_attr( implode( ';', $section_styles ) ) . '"' : '' ) . '>';
 	$html         .= '<div class="ksg-section__inner">';
 	if ( kisaragi_block_has_text( $eyebrow ) || kisaragi_block_has_text( $heading ) || kisaragi_block_has_text( $sub ) ) {

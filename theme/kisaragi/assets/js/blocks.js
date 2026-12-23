@@ -1009,8 +1009,21 @@
 
   /* ---------------- kisaragi/hero ---------------- */
   function heroClass(a) {
+    if (a.lpMode) {
+      return 'ksg-hero is-lp-image is-lp-align-' + (a.lpBtnAlign || 'left') + (a.bgStyle === 'gradient' ? ' is-bg-gradient' : '') + (a.lpImageSp ? ' has-lp-sp' : '');
+    }
     return 'ksg-hero is-height-' + a.height + ' align-' + (a.layout === 'split' ? 'left' : a.align)
-      + ' is-layout-' + (a.layout || 'center') + (a.bgStyle === 'gradient' ? ' is-bg-gradient' : '');
+      + ' is-layout-' + (a.layout || 'center') + (a.bgStyle === 'gradient' ? ' is-bg-gradient' : '')
+      + (a.layout === 'split' && a.visualBottom ? ' is-visual-bottom' : '')
+      + (a.layout === 'split' && a.imageSp && a.spImageMode === 'background' ? ' has-sp-bg is-sp-pos-' + (a.spBgPosition || 'right') + ' is-sp-text-' + (a.spTextLayout || 'foot') : '');
+  }
+  function heroVisual(a) {
+    if (a.spImageMode === 'background') { return mediaFrame(a.image, a.frame, a.eyebrow); }
+    if (!a.imageSp || a.imageSp === a.image) { return mediaFrame(a.image, a.frame, a.eyebrow); }
+    return el(Fragment, null,
+      el('div', { className: 'ksg-hero__visual-pc' }, mediaFrame(a.image, a.frame, a.eyebrow)),
+      el('div', { className: 'ksg-hero__visual-sp' }, mediaFrame(a.imageSp, a.frame, a.eyebrow))
+    );
   }
   function heroStyle(a) {
     var style = {};
@@ -1036,6 +1049,16 @@
       badge: { type: 'string', default: '' },
       image: { type: 'string', default: '' },
       frame: { type: 'string', default: 'shadow' },
+      imageSp: { type: 'string', default: '' },
+      spImageMode: { type: 'string', default: 'visual' },
+      spBgPosition: { type: 'string', default: 'right' },
+      spBgSize: { type: 'number', default: 0 },
+      spTextLayout: { type: 'string', default: 'foot' },
+      visualBottom: { type: 'boolean', default: false },
+      lpMode: { type: 'boolean', default: false },
+      lpImage: { type: 'string', default: '' },
+      lpImageSp: { type: 'string', default: '' },
+      lpBtnAlign: { type: 'string', default: 'left' },
       bgStyle: { type: 'string', default: 'solid' },
       gradientPreset: { type: 'string', default: '' },
       align: { type: 'string', default: 'full' },
@@ -1100,6 +1123,13 @@
               props.setAttributes(next);
             }
           }),
+          !isArticle ? toggle(props, 'lpMode', 'LP画像モード（ボタン以外をすべて画像で表示）') : null,
+          !isArticle && a.lpMode ? imagePicker(props, 'lpImage', 'LP画像（PC）') : null,
+          !isArticle && a.lpMode ? imagePicker(props, 'lpImageSp', 'LP画像（スマホ・任意）') : null,
+          !isArticle && a.lpMode ? select(props, 'lpBtnAlign', 'ボタンの位置', [
+            { label: '左寄せ', value: 'left' },
+            { label: '中央', value: 'center' }
+          ]) : null,
           a.source === 'article' ? el(TextControl, {
             label: '記事ID',
             type: 'number',
@@ -1131,7 +1161,13 @@
             { label: 'スプリット（左テキスト＋右ビジュアル）', value: 'split' }
           ]),
           a.layout === 'split' && !isArticle ? imagePicker(props, 'image', '右側の画像') : null,
+          a.layout === 'split' && !isArticle ? imagePicker(props, 'imageSp', 'スマホ用画像（任意・860px以下で表示）') : null,
+          a.layout === 'split' && !isArticle && a.imageSp ? el(SelectControl, { label: 'スマホ用画像の表示', value: a.spImageMode || 'visual', options: [{ label: 'テキストの下に表示', value: 'visual' }, { label: '背景に入れる（テキストの背面）', value: 'background' }], onChange: function (v) { set({ spImageMode: v }); } }) : null,
+          a.layout === 'split' && !isArticle && a.imageSp && a.spImageMode === 'background' ? el(SelectControl, { label: 'スマホ背景：画像の位置', value: a.spBgPosition || 'right', options: [{ label: '右下', value: 'right' }, { label: '中央下', value: 'center' }, { label: '左下', value: 'left' }], onChange: function (v) { set({ spBgPosition: v }); } }) : null,
+          a.layout === 'split' && !isArticle && a.imageSp && a.spImageMode === 'background' ? el(RangeControl, { label: 'スマホ背景：画像の大きさ（%・0は自動）', value: a.spBgSize || 0, min: 0, max: 100, step: 2, onChange: function (v) { set({ spBgSize: v || 0 }); } }) : null,
+          a.layout === 'split' && !isArticle && a.imageSp && a.spImageMode === 'background' ? el(SelectControl, { label: 'スマホ背景：下部に置くもの', value: a.spTextLayout || 'foot', options: [{ label: 'ボタンと説明文', value: 'foot' }, { label: 'ボタンだけ（説明文は上へ）', value: 'buttons' }], onChange: function (v) { set({ spTextLayout: v }); } }) : null,
           a.layout === 'split' ? frameSelect(props) : null,
+          a.layout === 'split' ? toggle(props, 'visualBottom', '画像を下揃えにする（セクション下端に合わせる）') : null,
           select(props, 'bgStyle', '背景スタイル', [
             { label: '単色', value: 'solid' },
             { label: 'グラデーション', value: 'gradient' }
@@ -1167,14 +1203,37 @@
         isArticle
           ? el('div', useBlockProps({ className: 'ksg-dynamic-block' }), dynamicPreview('kisaragi/hero', a, heroError, heroEmpty))
           : (function () {
+          if (a.lpMode) {
+            return el('section', useBlockProps({ className: heroClass(view), style: heroStyle(a) }),
+              a.lpImage ? el('img', { className: 'ksg-hero__lp-img', src: a.lpImage, alt: '' }) : el('p', { className: 'ksg-hero__empty-note' }, 'LP画像（PC）を設定してください'),
+              a.lpImageSp ? el('img', { className: 'ksg-hero__lp-img-sp', src: a.lpImageSp, alt: '' }) : null,
+              el('div', { className: 'ksg-hero__lp-buttons' },
+                el('div', { className: 'ksg-hero__buttons' },
+                  btnPreview(props, 'btn1Text', 'ksg-btn ksg-btn--primary ksg-hero__btn1', 'ボタン1', 'btn1IconLeft', 'btn1IconRight'),
+                  btnPreview(props, 'btn2Text', 'ksg-btn ksg-btn--outline-white ksg-hero__btn2', 'ボタン2', 'btn2IconLeft', 'btn2IconRight')
+                )
+              )
+            );
+          }
+          var spBgStyle = { backgroundImage: 'url(' + a.imageSp + ')' };
+          if (a.spBgSize > 0) { spBgStyle.height = a.spBgSize + '%'; }
+          var spBg = a.layout === 'split' && a.imageSp && a.spImageMode === 'background'
+            ? el('span', { className: 'ksg-hero__sp-bg', style: spBgStyle, 'aria-hidden': true }) : null;
+          var subTop = a.layout === 'split' && a.imageSp && a.spImageMode === 'background' && a.spTextLayout === 'buttons';
           var text = el('div', { className: a.layout === 'split' ? 'ksg-hero__text' : '' },
-            rich(props, 'badge', 'p', 'ksg-hero__badge', 'バッジ（任意）'),
-            rich(props, 'eyebrow', 'p', 'ksg-hero__eyebrow', '小見出し（英字等）'),
-            rich(props, 'title', 'h2', 'ksg-hero__title', '大きなタイトル'),
-            rich(props, 'sub', 'p', 'ksg-hero__sub', 'サブテキスト'),
-            el('div', { className: 'ksg-hero__buttons' },
-              btnPreview(props, 'btn1Text', 'ksg-btn ksg-btn--primary ksg-hero__btn1', 'ボタン1', 'btn1IconLeft', 'btn1IconRight'),
-              btnPreview(props, 'btn2Text', 'ksg-btn ksg-btn--outline-white ksg-hero__btn2', 'ボタン2', 'btn2IconLeft', 'btn2IconRight')
+            el('div', { className: 'ksg-hero__head' },
+              rich(props, 'badge', 'p', 'ksg-hero__badge', 'バッジ（任意）'),
+              rich(props, 'eyebrow', 'p', 'ksg-hero__eyebrow', '小見出し（英字等）'),
+              rich(props, 'title', 'h2', 'ksg-hero__title', '大きなタイトル'),
+              subTop ? rich(props, 'sub', 'p', 'ksg-hero__sub', 'サブテキスト') : null
+            ),
+            el('div', { className: 'ksg-hero__foot' },
+              spBg,
+              subTop ? null : rich(props, 'sub', 'p', 'ksg-hero__sub', 'サブテキスト'),
+              el('div', { className: 'ksg-hero__buttons' },
+                btnPreview(props, 'btn1Text', 'ksg-btn ksg-btn--primary ksg-hero__btn1', 'ボタン1', 'btn1IconLeft', 'btn1IconRight'),
+                btnPreview(props, 'btn2Text', 'ksg-btn ksg-btn--outline-white ksg-hero__btn2', 'ボタン2', 'btn2IconLeft', 'btn2IconRight')
+              )
             )
           );
           return el('section', useBlockProps({ className: heroClass(view), style: heroStyle(a) }),
@@ -1183,7 +1242,7 @@
             el('div', { className: 'ksg-hero__overlay', style: { opacity: a.overlay / 100 } }),
             a.layout === 'split'
               ? el('div', { className: 'ksg-hero__inner ksg-hero__inner--split' }, text,
-                  el('div', { className: 'ksg-hero__visual' }, mediaFrame(a.image, a.frame, a.eyebrow)))
+                  el('div', { className: 'ksg-hero__visual' }, heroVisual(a)))
               : el('div', { className: 'ksg-hero__inner' }, text)
           );
         })()
@@ -1210,7 +1269,8 @@
       eyebrow: { type: 'string', default: '' },
       heading: { type: 'string', default: '' },
       sub: { type: 'string', default: '' },
-      headingAlign: { type: 'string', default: 'center' }
+      headingAlign: { type: 'string', default: 'center' },
+      htmlId: { type: 'string', default: '' }
     },
     edit: function (props) {
       var a = props.attributes;
@@ -1249,7 +1309,8 @@
             { label: '小', value: 'small' },
             { label: '中', value: 'medium' },
             { label: '大', value: 'large' }
-          ])
+          ]),
+          text(props, 'htmlId', 'HTMLアンカー（例: plan → #plan でリンク可）')
         ]),
         el('section', useBlockProps({ className: cls, style: style }),
           el('div', { className: 'ksg-section__inner' },
