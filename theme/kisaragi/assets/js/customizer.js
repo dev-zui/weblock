@@ -75,6 +75,20 @@
       ksg_footer_bg: '#171717', ksg_footer_text: '#f5f5f5',
       ksg_top_layout: 'thumb-large', ksg_top_columns: 3,
       ksg_corp_topbar_show: false, ksg_company_show: false
+    },
+    landing: {
+      ksg_color_preset: 'custom',
+      ksg_main_color: '#ea580c', ksg_sub_color: '#10243e', ksg_text_color: '#222222',
+      ksg_bg_color: '#ffffff', ksg_link_color: '#10243e',
+      ksg_body_font: 'noto-sans', ksg_heading_font: 'noto-sans', ksg_heading_weight: '700',
+      ksg_font_size: 16, ksg_line_height: '1.8', ksg_content_width: 800,
+      ksg_sidebar_position: 'none', ksg_h2_style: 'underline', ksg_radius: 16,
+      ksg_header_layout: 'left', ksg_header_bg: '#ffffff', ksg_header_text: '#10243e',
+      ksg_header_sticky: true,
+      ksg_footer_bg: '#10243e', ksg_footer_text: '#eef3f8',
+      ksg_top_layout: 'card', ksg_top_columns: 3,
+      ksg_topbar_show: false,
+      ksg_corp_topbar_show: false, ksg_company_show: false
     }
   };
   wp.customize('ksg_design_preset', function (setting) {

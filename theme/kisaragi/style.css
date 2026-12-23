@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック31種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.92
+Version: 1.10.109
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -1284,6 +1284,21 @@ body.ksg-preset-magazine .ksg-card__cat{text-transform:uppercase;letter-spacing:
 body.ksg-preset-magazine .ksg-section-head__title{letter-spacing:.05em}
 body.ksg-preset-magazine .ksg-nav__list a{letter-spacing:.06em}
 body.ksg-preset-corporate .ksg-main--front,body.ksg-preset-minimal .ksg-main--front{padding-top:0}
+/* ランディングページ: 浮いたピル型ヘッダー（ロゴ+ナビ+CTAピル） */
+body.ksg-preset-landing .ksg-topbar{display:none}
+body.ksg-preset-landing .ksg-header{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(var(--ksg-wide-width),calc(100% - 32px));margin:0;border-bottom:0;border-radius:999px;box-shadow:0 10px 34px rgba(16,30,54,.14);z-index:300}
+body.admin-bar.ksg-preset-landing .ksg-header{top:44px}
+body.ksg-preset-landing .ksg-header__inner{width:100%;padding-left:26px;padding-right:8px}
+body.ksg-preset-landing .ksg-header__cta{border-radius:999px}
+body.ksg-preset-landing .ksg-hero__badge{background:#fff;color:var(--ksg-sub);border-color:transparent;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+body.ksg-preset-landing .ksg-hero{padding-top:calc(var(--ksg-header-height-pc,72px) + 26px)}
+@media(max-width:860px){
+  body.ksg-preset-landing .ksg-header{width:calc(100% - 20px);top:10px}
+  body.admin-bar.ksg-preset-landing .ksg-header{top:56px}
+  body.ksg-preset-landing .ksg-header__inner{padding-left:16px;padding-right:6px}
+  body.ksg-preset-landing .ksg-logo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.12em}
+  body.ksg-preset-landing .ksg-hero{padding-top:calc(var(--ksg-header-height-sp,56px) + 22px)}
+}
 @media(max-width:860px){
   .ksg-corp-bar__inner{justify-content:center;text-align:center;padding:8px 0}
   .ksg-corp-bar__catch{width:100%}
@@ -1356,10 +1371,25 @@ body.ksg-preset-corporate .ksg-main--front,body.ksg-preset-minimal .ksg-main--fr
 }
 @media(max-width:860px){
   /* SP背景モード: subはボタンの下へ。badge/eyebrow/titleは上に残す */
-  .ksg-hero.has-sp-bg .ksg-hero__text{display:flex;flex-direction:column}
-  .ksg-hero.has-sp-bg .ksg-hero__buttons{order:4}
-  .ksg-hero.has-sp-bg .ksg-hero__sub{order:5}
-  .ksg-hero.has-sp-bg .ksg-hero__sp-bg{background-size:auto 52%}
+  /* head(badge/eyebrow/title)とfoot(sub/buttons)を分離。人物はfoot内だけに表示 */
+  .ksg-hero.has-sp-bg .ksg-hero__foot{position:relative;display:flex;flex-direction:column;min-height:320px}
+  .ksg-hero.has-sp-bg .ksg-hero__buttons{order:1;position:relative;z-index:1}
+  .ksg-hero.has-sp-bg .ksg-hero__sub{order:2;position:relative;z-index:1}
+  .ksg-hero.has-sp-bg .ksg-hero__inner{padding-bottom:0}
+  .ksg-hero.has-sp-bg .ksg-hero__sp-bg{inset:auto -20px 0 auto;width:calc(100% + 40px);height:58%;background-size:auto 100%}
+  /* 上揃え: headを上に固定し、footが残りの高さを埋める（人物はfoot下端へ） */
+  .ksg-hero.has-sp-bg .ksg-hero__inner--split{display:flex;flex-direction:column}
+  .ksg-hero.has-sp-bg .ksg-hero__text{display:flex;flex-direction:column;flex:1}
+  .ksg-hero.has-sp-bg .ksg-hero__foot{flex:1}
+  .ksg-hero.has-sp-bg.is-sp-pos-center .ksg-hero__sp-bg{inset:auto 0 0 0;width:100%;background-position:center bottom}
+  .ksg-hero.has-sp-bg.is-sp-pos-left .ksg-hero__sp-bg{inset:auto auto 0 -20px;background-position:left bottom}
+  .ksg-hero.has-sp-bg.is-sp-text-buttons .ksg-hero__foot{justify-content:flex-end}
+  .ksg-hero.has-sp-bg.is-sp-text-buttons .ksg-hero__foot{min-height:400px}
+  .ksg-hero.has-sp-bg.is-sp-text-buttons .ksg-hero__sp-bg{height:100%}
+  .ksg-hero.has-sp-bg .ksg-hero__btn2{background:rgba(8,12,26,.48)}
+  .ksg-hero.has-sp-bg .ksg-hero__buttons .ksg-btn{box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  .ksg-hero.has-sp-bg .ksg-hero__foot .ksg-hero__sub{text-shadow:0 1px 10px rgba(0,0,0,.45),0 0 2px rgba(0,0,0,.35)}
+  .ksg-hero.has-sp-bg .ksg-hero__foot .ksg-hero__sub{max-width:60%}
 }
 
 @media(max-width:860px){
@@ -1694,4 +1724,21 @@ body.ksg-preset-corporate .ksg-main--front,body.ksg-preset-minimal .ksg-main--fr
 .ksg-accordion--line .ksg-accordion__title{padding-left:2px}
 .ksg-accordion--line .ksg-accordion__body{padding-left:2px;padding-right:2px}
 .ksg-accordion--line .ksg-accordion__title::after{right:2px}
+}
+/* ヒーロー LP画像モード（ボタン以外はすべて画像で表示） */
+.ksg-hero.is-lp-image{display:block;padding:0;min-height:0}
+.ksg-hero.is-lp-image .ksg-hero__lp-img{display:block;width:min(var(--ksg-wide-width),calc(100% - 40px));height:auto;margin:0 auto}
+.ksg-hero.is-lp-image .ksg-hero__lp-img-sp{display:none;width:min(var(--ksg-wide-width),calc(100% - 40px));height:auto;margin:0 auto}
+.ksg-hero.is-lp-image .ksg-hero__lp-buttons{position:absolute;left:50%;transform:translateX(-50%);width:min(var(--ksg-wide-width),calc(100% - 40px));bottom:6%;display:flex;padding:0 24px;z-index:3}
+.ksg-hero.is-lp-image.is-lp-align-center .ksg-hero__lp-buttons{justify-content:center}
+.ksg-hero.is-lp-image.is-lp-align-left .ksg-hero__lp-buttons{justify-content:flex-start}
+@media(max-width:707px){
+  .ksg-hero.is-lp-image .ksg-hero__lp-img,.ksg-hero.is-lp-image .ksg-hero__lp-img-sp{width:calc(100% - 32px)}
+}
+@media(max-width:860px){
+  .ksg-hero.is-lp-image.has-lp-sp .ksg-hero__lp-img{display:none}
+  .ksg-hero.is-lp-image.has-lp-sp .ksg-hero__lp-img-sp{display:block}
+  .ksg-hero.is-lp-image .ksg-hero__lp-buttons{bottom:5%;padding:0 20px}
+  .ksg-hero.is-lp-image.has-lp-sp .ksg-hero__lp-buttons{position:static;padding:18px 20px 26px}
+  .ksg-hero.is-lp-image.has-lp-sp .ksg-hero__lp-buttons{width:min(var(--ksg-wide-width),calc(100% - 40px));margin:0 auto;transform:none}
 }

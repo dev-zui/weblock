@@ -1136,6 +1136,8 @@ function kisaragi_editor_dynamic_css() {
 	} elseif ( 'minimal' === $preset ) {
 		$css .= '.editor-styles-wrapper .ksg-card{border:none;background:transparent;box-shadow:none}'
 			. '.editor-styles-wrapper .ksg-btn,.editor-styles-wrapper .wp-block-button__link{border-width:1px;font-weight:600}';
+	} elseif ( 'landing' === $preset ) {
+		$css .= '.editor-styles-wrapper .ksg-hero__badge{background:#fff;color:var(--ksg-sub);border-color:transparent;box-shadow:0 4px 14px rgba(0,0,0,.18)}';
 	} elseif ( 'magazine' === $preset ) {
 		$css .= '.editor-styles-wrapper .ksg-card{box-shadow:0 2px 10px rgba(0,0,0,.05)}'
 			. '.editor-styles-wrapper .ksg-card__cat{text-transform:uppercase;letter-spacing:.12em}';

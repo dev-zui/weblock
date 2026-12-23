@@ -262,6 +262,7 @@ function kisaragi_customize_register( $wp_customize ) {
 		'corporate' => __( 'コーポレート・オウンドメディア', 'kisaragi' ),
 		'minimal'   => __( 'ミニマル', 'kisaragi' ),
 		'magazine'  => __( 'マガジン', 'kisaragi' ),
+		'landing'   => __( 'ランディングページ', 'kisaragi' ),
 	);
 	/**
 	 * デザインプリセット選択肢一覧を変更する。

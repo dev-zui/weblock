@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KISARAGI_VERSION', '1.10.92' );
+define( 'KISARAGI_VERSION', '1.10.109' );
 define( 'KISARAGI_DIR', get_template_directory() );
 define( 'KISARAGI_URI', get_template_directory_uri() );
 
@@ -396,7 +396,7 @@ add_filter( 'block_editor_settings_all', 'kisaragi_editor_settings' );
 
 function kisaragi_body_classes( $classes ) {
 	$design_preset = kisaragi_mod( 'design_preset' );
-	$classes[] = 'ksg-preset-' . ( in_array( $design_preset, array( 'standard', 'corporate', 'minimal', 'magazine' ), true ) ? $design_preset : 'standard' );
+	$classes[] = 'ksg-preset-' . ( in_array( $design_preset, array( 'standard', 'corporate', 'minimal', 'magazine', 'landing' ), true ) ? $design_preset : 'standard' );
 	for ( $level = 1; $level <= 6; $level++ ) {
 		$classes[] = 'ksg-h' . $level . '-' . kisaragi_heading_style_mod( $level );
 	}

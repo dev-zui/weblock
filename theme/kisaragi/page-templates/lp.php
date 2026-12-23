@@ -6,10 +6,23 @@
  * ヘッダー・フッター・サイドバーなしの全幅LP用テンプレート。
  * 通常テンプレートでLPを作る場合は、投稿単位設定の
  * 「ヘッダー／フッター非表示」でも同じ見た目にできる。
+ * デザインプリセットが「ランディングページ」のときは、
+ * 浮いたピル型ヘッダー（プリセットのヘッダー）だけを表示する。
  *
  * @package KISARAGI
  */
-?><!DOCTYPE html>
+$ksg_lp_show_header = ( 'landing' === kisaragi_mod( 'design_preset' ) );
+if ( $ksg_lp_show_header ) {
+	add_filter(
+		'kisaragi_body_classes',
+		function ( $classes ) {
+			$classes[] = 'ksg-lp';
+			return $classes;
+		}
+	);
+	get_header();
+} else {
+	?><!DOCTYPE html>
 <html <?php language_attributes(); ?>>
 <head>
 <meta charset="<?php bloginfo( 'charset' ); ?>">
@@ -18,6 +31,9 @@
 </head>
 <body <?php body_class( 'ksg-lp' ); ?>>
 <?php wp_body_open(); ?>
+	<?php
+}
+?>
 <?php
 /**
  * メインコンテンツの直前に出力する。
