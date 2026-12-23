@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Code Highlight
  * Description:       コードをシンタックスハイライト表示するGutenbergブロックを追加する完全無料プラグイン。言語ラベル・ファイル名・行番号・コピーボタン、ライト／ダークテーマに対応。
- * Version:           0.0.2
+ * Version:           0.0.3
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/code-highlight/
@@ -14,7 +14,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WBCODE_VERSION', '0.0.2' );
+define( 'WBCODE_VERSION', '0.0.3' );
 define( 'WBCODE_URL', plugin_dir_url( __FILE__ ) );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
 wbcode_update_checker_init( 'code-highlight', __FILE__, WBCODE_VERSION, 'WeBlock Code Highlight' );
@@ -167,6 +167,13 @@ function wbcode_register_block() {
 		true
 	);
 	wp_register_script(
+		'wbcode-playground',
+		WBCODE_URL . 'assets/js/playground.js',
+		array( 'wbcode-prism' ),
+		WBCODE_VERSION,
+		true
+	);
+	wp_register_script(
 		'wbcode-block',
 		WBCODE_URL . 'assets/js/block.js',
 		array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n', 'wbcode-prism' ),
@@ -217,6 +224,30 @@ function wbcode_register_block() {
 				'theme'       => array(
 					'type'    => 'string',
 					'default' => 'default',
+				),
+			),
+		)
+	);
+
+	register_block_type(
+		'weblock/code-playground',
+		array(
+			'editor_script'   => 'wbcode-block',
+			'editor_style'    => 'wbcode-style',
+			'style'           => 'wbcode-style',
+			'render_callback' => 'wbcode_render_playground',
+			'attributes'      => array(
+				'html' => array(
+					'type'    => 'string',
+					'default' => '',
+				),
+				'css'  => array(
+					'type'    => 'string',
+					'default' => '',
+				),
+				'js'   => array(
+					'type'    => 'string',
+					'default' => '',
 				),
 			),
 		)
@@ -272,6 +303,110 @@ function wbcode_render_block( $attributes ) {
 	$pre_class = 'wbcode__pre' . ( $line_numbers ? ' line-numbers' : '' );
 	$html     .= '<pre class="' . esc_attr( $pre_class ) . '"><code class="language-' . esc_attr( $lang ) . '">' . esc_html( $code ) . '</code></pre>';
 	$html     .= '</div>';
+	return $html;
+}
+
+/* ---------- Code playground block ---------- */
+
+/**
+ * Assemble the standalone document executed inside the playground's
+ * sandboxed iframe (srcDoc). The CSS and JS parts get their closing
+ * tags neutralised ("</style" -> "<\/style", "</script" -> "<\/script")
+ * so a literal closing tag inside a string cannot break out of the
+ * style/script element of the assembled document; inside a CSS or JS
+ * string "<\/style" still reads as "</style", so the code keeps
+ * working. The HTML part is inserted as-is on purpose: it is the
+ * markup the author wants to run, and it can only ever run inside
+ * the sandboxed iframe.
+ *
+ * @param string $html HTML part.
+ * @param string $css  CSS part.
+ * @param string $js   JS part.
+ * @return string Full HTML document.
+ */
+function wbcode_playground_document( $html, $css, $js ) {
+	$css = str_ireplace( '</style', '<\\/style', (string) $css );
+	$js  = str_ireplace( '</script', '<\\/script', (string) $js );
+
+	return '<!DOCTYPE html>' . "\n"
+		. '<html><head><meta charset="utf-8"><style>' . "\n"
+		. $css . "\n"
+		. '</style></head><body>' . "\n"
+		. (string) $html . "\n"
+		. '<script>' . "\n"
+		. $js . "\n"
+		. '</script></body></html>';
+}
+
+/**
+ * Server-side render for the code playground block.
+ * Output structure: a tab bar （結果 / HTML / CSS / JS), the result
+ * panel holding a sandboxed iframe whose srcDoc is the assembled
+ * document, and one code panel per language rendered exactly like
+ * the code highlight block (escaped <pre><code>, highlighted on the
+ * front end by Prism). All code text is escaped on output; user JS
+ * only ever executes inside the sandboxed iframe.
+ *
+ * @param array $attributes Block attributes.
+ * @return string HTML.
+ */
+function wbcode_render_playground( $attributes ) {
+	$settings = wbcode_get_settings();
+	$theme    = 'dark' === $settings['theme'] ? 'dark' : 'light';
+
+	$sources = array(
+		'html' => array(
+			'label'    => 'HTML',
+			'language' => 'markup',
+			'code'     => isset( $attributes['html'] ) ? (string) $attributes['html'] : '',
+		),
+		'css'  => array(
+			'label'    => 'CSS',
+			'language' => 'css',
+			'code'     => isset( $attributes['css'] ) ? (string) $attributes['css'] : '',
+		),
+		'js'   => array(
+			'label'    => 'JS',
+			'language' => 'javascript',
+			'code'     => isset( $attributes['js'] ) ? (string) $attributes['js'] : '',
+		),
+	);
+
+	wp_enqueue_style( 'wbcode-style' );
+	wp_enqueue_script( 'wbcode-prism' );
+	wp_enqueue_script( 'wbcode-front' );
+	wp_enqueue_script( 'wbcode-playground' );
+
+	$line_numbers = ! empty( $settings['line_numbers'] );
+	$copy         = ! empty( $settings['copy_button'] );
+	$pre_class    = 'wbcode__pre' . ( $line_numbers ? ' line-numbers' : '' );
+	$document     = wbcode_playground_document( $sources['html']['code'], $sources['css']['code'], $sources['js']['code'] );
+
+	$html = '<div class="wbpg wbcode wbcode--' . esc_attr( $theme ) . '" data-wbpg>';
+	$html .= '<div class="wbpg__tabs" role="tablist">';
+	$html .= '<button type="button" class="wbpg__tab is-active" data-wbpg-tab="result" role="tab" aria-selected="true">' . esc_html__( '結果', 'weblock-code-highlight' ) . '</button>';
+	foreach ( $sources as $key => $source ) {
+		$html .= '<button type="button" class="wbpg__tab" data-wbpg-tab="' . esc_attr( $key ) . '" role="tab" aria-selected="false">' . esc_html( $source['label'] ) . '</button>';
+	}
+	$html .= '</div>';
+
+	$html .= '<div class="wbpg__panel wbpg__panel--result" data-wbpg-panel="result" role="tabpanel">';
+	$html .= '<iframe class="wbpg__frame" sandbox="allow-scripts" loading="lazy" title="' . esc_attr__( 'コードプレビュー', 'weblock-code-highlight' ) . '" srcdoc="' . esc_attr( $document ) . '"></iframe>';
+	$html .= '</div>';
+
+	foreach ( $sources as $key => $source ) {
+		$html .= '<div class="wbpg__panel" data-wbpg-panel="' . esc_attr( $key ) . '" role="tabpanel" hidden>';
+		$html .= '<div class="wbcode__header">';
+		$html .= '<span class="wbcode__lang">' . esc_html( $source['label'] ) . '</span>';
+		if ( $copy ) {
+			$html .= '<button type="button" class="wbcode__copy" data-wbcode-copy>' . esc_html__( 'コピー', 'weblock-code-highlight' ) . '</button>';
+		}
+		$html .= '</div>';
+		$html .= '<pre class="' . esc_attr( $pre_class ) . '"><code class="language-' . esc_attr( $source['language'] ) . '">' . esc_html( $source['code'] ) . '</code></pre>';
+		$html .= '</div>';
+	}
+
+	$html .= '</div>';
 	return $html;
 }
 

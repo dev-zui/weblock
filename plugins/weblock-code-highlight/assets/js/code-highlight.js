@@ -58,7 +58,9 @@
 		if ( ! button ) {
 			return;
 		}
-		var wrap = button.closest( '.wbcode' );
+		// Inside a playground panel, copy that panel's code only;
+		// anywhere else, copy the code of the enclosing .wbcode box.
+		var wrap = button.closest( '[data-wbpg-panel]' ) || button.closest( '.wbcode' );
 		var code = wrap ? wrap.querySelector( 'pre.wbcode__pre > code' ) : null;
 		if ( ! code ) {
 			return;
