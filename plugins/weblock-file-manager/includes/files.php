@@ -231,15 +231,19 @@ add_action( 'wp_ajax_wbfm_rename', 'weblock_file_manager_ajax_rename' );
 /**
  * Recursively copy a file or directory tree.
  *
- * Symlinks are copied as plain files (their target content), never
- * followed as directories, so a copy cannot escape the managed root.
+ * Symlinks are skipped entirely: following one for its content could
+ * pull a file from outside the managed root into the site, and a
+ * symlinked directory is never descended into.
  *
  * @param string $src  Absolute source path.
  * @param string $dest Absolute destination path (must not exist).
  * @return bool
  */
 function weblock_file_manager_copy_tree( $src, $dest ) {
-	if ( is_dir( $src ) && ! is_link( $src ) ) {
+	if ( is_link( $src ) ) {
+		return true;
+	}
+	if ( is_dir( $src ) ) {
 		if ( ! wp_mkdir_p( $dest ) ) {
 			return false;
 		}
@@ -434,6 +438,11 @@ function weblock_file_manager_ajax_zip_create() {
 	if ( false === $rel || '' === $rel ) {
 		weblock_file_manager_path_error();
 	}
+	if ( weblock_file_manager_is_wp_config( $rel ) ) {
+		// An archive of wp-config.php would leave a readable copy of the
+		// database credentials at a predictable web-accessible URL.
+		weblock_file_manager_path_error( 'wp-config.php はzip化できません。' );
+	}
 	$abs = weblock_file_manager_resolve( $rel, true );
 	if ( false === $abs ) {
 		weblock_file_manager_path_error( '対象が見つかりません。' );
@@ -460,6 +469,14 @@ function weblock_file_manager_ajax_zip_create() {
 			RecursiveIteratorIterator::SELF_FIRST
 		);
 		foreach ( $iter as $item ) {
+			if ( $item->isLink() ) {
+				// Never archive through a symlink: its target may live
+				// outside the managed root.
+				continue;
+			}
+			if ( ! $item->isDir() && weblock_file_manager_is_wp_config( weblock_file_manager_rel_of( $item->getPathname() ) ) ) {
+				continue;
+			}
 			$local = substr( $item->getPathname(), $prefix );
 			if ( $item->isDir() ) {
 				$zip->addEmptyDir( $local );
@@ -506,12 +523,23 @@ function weblock_file_manager_ajax_zip_extract() {
 	if ( true !== $zip->open( $abs ) ) {
 		weblock_file_manager_path_error( 'zipを開けませんでした。' );
 	}
-	// Refuse entries that would escape the destination (zip slip).
+	// Refuse entries that would escape the destination (zip slip) and
+	// Unix symlink entries: whether extractTo() restores symlinks
+	// depends on the server's libzip build, and a restored symlink
+	// would let later entries write through it, outside the folder.
 	for ( $i = 0; $i < $zip->numFiles; $i++ ) {
 		$entry = $zip->getNameIndex( $i );
 		if ( false === weblock_file_manager_normalize_rel( $entry ) && '' !== rtrim( $entry, '/' ) ) {
 			$zip->close();
 			weblock_file_manager_path_error( '危険なパスを含むzipのため解凍を中止しました。' );
+		}
+		$entry_opsys = 0;
+		$entry_attr  = 0;
+		if ( $zip->getExternalAttributesIndex( $i, $entry_opsys, $entry_attr )
+			&& ( defined( 'ZipArchive::OPSYS_UNIX' ) ? ZipArchive::OPSYS_UNIX : 3 ) === $entry_opsys
+			&& 0120000 === ( ( $entry_attr >> 16 ) & 0170000 ) ) {
+			$zip->close();
+			weblock_file_manager_path_error( 'シンボリックリンクを含むzipのため解凍を中止しました。' );
 		}
 	}
 	if ( ! wp_mkdir_p( $dest_abs ) || ! $zip->extractTo( $dest_abs ) ) {
