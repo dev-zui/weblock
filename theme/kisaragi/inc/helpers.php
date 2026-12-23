@@ -1783,6 +1783,18 @@ function kisaragi_part_shortcode( $atts ) {
 }
 add_shortcode( 'kisaragi_part', 'kisaragi_part_shortcode' );
 
+/** PCでのみ改行するショートコード [br_pc]（860px以下では改行しない）。 */
+function kisaragi_br_pc_shortcode() {
+	return '<br class="ksg-br ksg-br--pc">';
+}
+add_shortcode( 'br_pc', 'kisaragi_br_pc_shortcode' );
+
+/** スマホでのみ改行するショートコード [br_sp]（861px以上では改行しない）。 */
+function kisaragi_br_sp_shortcode() {
+	return '<br class="ksg-br ksg-br--sp">';
+}
+add_shortcode( 'br_sp', 'kisaragi_br_sp_shortcode' );
+
 /** ブロックパーツ一覧に「呼び出しコード」列を追加する（SWELLのブログパーツ一覧と同形式）。 */
 function kisaragi_part_list_columns( $columns ) {
 	$next = array();
@@ -2093,10 +2105,11 @@ function kisaragi_search_form() {
 	 * @param string $label 文言。
 	 */
 	$button_label = apply_filters( 'kisaragi_search_button_label', __( '検索', 'kisaragi' ) );
+	$icon = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>';
 	$form = '<form role="search" method="get" class="ksg-search-form" action="' . esc_url( home_url( '/' ) ) . '">'
 		. '<label class="screen-reader-text" for="ksg-search-field">' . esc_html__( '検索', 'kisaragi' ) . '</label>'
 		. '<input type="search" id="ksg-search-field" name="s" value="' . esc_attr( get_search_query() ) . '" placeholder="' . esc_attr( $placeholder ) . '">'
-		. '<button type="submit">' . esc_html( $button_label ) . '</button></form>';
+		. '<button type="submit" aria-label="' . esc_attr( $button_label ) . '">' . $icon . '</button></form>';
 	/**
 	 * 検索フォーム全体のHTMLを変更する。
 	 *
