@@ -51,6 +51,8 @@ function weblock_file_manager_ajax_list_dir() {
 			'name'      => $name,
 			'path'      => $erel,
 			'type'      => $isdir ? 'dir' : 'file',
+			'perms'     => weblock_file_manager_perms_string( $full ),
+			'typeLabel' => weblock_file_manager_type_label( $name, $isdir ),
 			'size'      => $isdir ? 0 : (int) filesize( $full ),
 			'sizeLabel' => $isdir ? '—' : weblock_file_manager_format_size( filesize( $full ) ),
 			'modified'  => date_i18n( 'Y-m-d H:i', filemtime( $full ) ),
@@ -225,6 +227,108 @@ function weblock_file_manager_ajax_rename() {
 	wp_send_json_success( array( 'message' => '名前を変更しました。', 'path' => $new_rel ) );
 }
 add_action( 'wp_ajax_wbfm_rename', 'weblock_file_manager_ajax_rename' );
+
+/**
+ * Recursively copy a file or directory tree.
+ *
+ * Symlinks are copied as plain files (their target content), never
+ * followed as directories, so a copy cannot escape the managed root.
+ *
+ * @param string $src  Absolute source path.
+ * @param string $dest Absolute destination path (must not exist).
+ * @return bool
+ */
+function weblock_file_manager_copy_tree( $src, $dest ) {
+	if ( is_dir( $src ) && ! is_link( $src ) ) {
+		if ( ! wp_mkdir_p( $dest ) ) {
+			return false;
+		}
+		$items = scandir( $src );
+		if ( false === $items ) {
+			return false;
+		}
+		foreach ( $items as $item ) {
+			if ( '.' === $item || '..' === $item ) {
+				continue;
+			}
+			if ( ! weblock_file_manager_copy_tree( $src . '/' . $item, $dest . '/' . $item ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+	return copy( $src, $dest ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_copy
+}
+
+/**
+ * Copy a file or folder within the same directory, under a new name
+ * supplied by the client (same collision rule as rename: an existing
+ * name is an error).
+ */
+function weblock_file_manager_ajax_copy() {
+	weblock_file_manager_ajax_guard();
+	$rel  = weblock_file_manager_normalize_rel( weblock_file_manager_post_string( 'path' ) );
+	$name = weblock_file_manager_post_string( 'name' );
+	$new  = basename( str_replace( '\\', '/', $name ) );
+	if ( false === $rel || '' === $rel || '' === $new || '.' === $new || '..' === $new ) {
+		weblock_file_manager_path_error( '名前が正しくありません。' );
+	}
+	if ( ! weblock_file_manager_write_allowed( $rel ) ) {
+		weblock_file_manager_path_error( 'この項目は保護されているためコピーできません。' );
+	}
+	$parent  = dirname( $rel );
+	$new_rel = '.' === $parent ? $new : $parent . '/' . $new;
+	if ( ! weblock_file_manager_write_allowed( $new_rel ) ) {
+		weblock_file_manager_path_error( 'その名前ではコピーできません。' );
+	}
+	$abs     = weblock_file_manager_resolve( $rel, true );
+	$new_abs = weblock_file_manager_resolve( $new_rel, false );
+	if ( false === $abs || false === $new_abs || file_exists( $new_abs ) ) {
+		weblock_file_manager_path_error( '対象が見つからないか、同じ名前が既にあります。' );
+	}
+	if ( ! weblock_file_manager_copy_tree( $abs, $new_abs ) ) {
+		weblock_file_manager_path_error( 'コピーできませんでした。' );
+	}
+	wp_send_json_success( array( 'message' => 'コピーしました。', 'path' => $new_rel ) );
+}
+add_action( 'wp_ajax_wbfm_copy', 'weblock_file_manager_ajax_copy' );
+
+/**
+ * Change permissions (chmod) of a file or folder.
+ *
+ * Only 3-4 digit octal modes are accepted; protected paths are refused
+ * through the same write_allowed() guard as every other write.
+ */
+function weblock_file_manager_ajax_chmod() {
+	weblock_file_manager_ajax_guard();
+	$rel = weblock_file_manager_normalize_rel( weblock_file_manager_post_string( 'path' ) );
+	if ( false === $rel || '' === $rel ) {
+		weblock_file_manager_path_error();
+	}
+	if ( ! weblock_file_manager_write_allowed( $rel ) ) {
+		weblock_file_manager_path_error( 'この項目は保護されているためパーミッションを変更できません。' );
+	}
+	$mode = weblock_file_manager_post_string( 'mode' );
+	if ( ! preg_match( '/^[0-7]{3,4}$/', $mode ) ) {
+		weblock_file_manager_path_error( 'パーミッションは8進数の3〜4桁で入力してください（例: 644、755）。' );
+	}
+	$abs = weblock_file_manager_resolve( $rel, true );
+	if ( false === $abs ) {
+		weblock_file_manager_path_error( '対象が見つかりません。' );
+	}
+	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod
+	if ( ! @chmod( $abs, octdec( $mode ) ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		weblock_file_manager_path_error( 'パーミッションを変更できませんでした。' );
+	}
+	clearstatcache( true, $abs );
+	wp_send_json_success(
+		array(
+			'message' => 'パーミッションを変更しました。',
+			'perms'   => weblock_file_manager_perms_string( $abs ),
+		)
+	);
+}
+add_action( 'wp_ajax_wbfm_chmod', 'weblock_file_manager_ajax_chmod' );
 
 /**
  * Recursively delete a directory tree.

@@ -181,6 +181,84 @@ function weblock_file_manager_write_allowed( $rel ) {
 }
 
 /**
+ * Permission bits of a path as an octal string ("755", "644", ...).
+ *
+ * @param string $abs Absolute path.
+ * @return string Octal string, or '' when it cannot be read.
+ */
+function weblock_file_manager_perms_string( $abs ) {
+	$perms = @fileperms( $abs ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+	if ( false === $perms ) {
+		return '';
+	}
+	$octal = sprintf( '%o', $perms & 07777 );
+	return strlen( $octal ) < 3 ? str_pad( $octal, 3, '0', STR_PAD_LEFT ) : $octal;
+}
+
+/**
+ * Short Japanese type label for a directory entry, FTP-client style
+ * ("フォルダ", "PHPファイル", "ZIPアーカイブ", ...).
+ *
+ * @param string $name   Entry base name.
+ * @param bool   $is_dir Whether the entry is a directory.
+ * @return string
+ */
+function weblock_file_manager_type_label( $name, $is_dir ) {
+	if ( $is_dir ) {
+		return 'フォルダ';
+	}
+	if ( '.htaccess' === $name ) {
+		return '設定ファイル';
+	}
+	$ext  = strtolower( pathinfo( $name, PATHINFO_EXTENSION ) );
+	$map  = array(
+		'php'  => 'PHPファイル',
+		'js'   => 'JavaScriptファイル',
+		'css'  => 'CSSファイル',
+		'scss' => 'SCSSファイル',
+		'less' => 'LESSファイル',
+		'html' => 'HTMLファイル',
+		'htm'  => 'HTMLファイル',
+		'txt'  => 'テキストファイル',
+		'md'   => 'Markdownファイル',
+		'json' => 'JSONファイル',
+		'xml'  => 'XMLファイル',
+		'yml'  => 'YAMLファイル',
+		'yaml' => 'YAMLファイル',
+		'ini'  => 'INIファイル',
+		'csv'  => 'CSVファイル',
+		'sql'  => 'SQLファイル',
+		'svg'  => 'SVG画像',
+		'po'   => 'POファイル',
+		'pot'  => 'POTファイル',
+		'log'  => 'ログファイル',
+		'conf' => '設定ファイル',
+		'zip'  => 'ZIPアーカイブ',
+		'gz'   => 'GZアーカイブ',
+		'tar'  => 'TARアーカイブ',
+		'jpg'  => 'JPEG画像',
+		'jpeg' => 'JPEG画像',
+		'png'  => 'PNG画像',
+		'gif'  => 'GIF画像',
+		'webp' => 'WebP画像',
+		'ico'  => 'アイコン画像',
+		'pdf'  => 'PDFファイル',
+		'mp4'  => 'MP4動画',
+		'mp3'  => 'MP3音声',
+		'woff' => 'フォントファイル',
+		'woff2' => 'フォントファイル',
+		'ttf'  => 'フォントファイル',
+	);
+	if ( isset( $map[ $ext ] ) ) {
+		return $map[ $ext ];
+	}
+	if ( '' === $ext ) {
+		return 'ファイル';
+	}
+	return strtoupper( $ext ) . 'ファイル';
+}
+
+/**
  * Human readable file size.
  *
  * @param int $bytes Byte count.

@@ -95,6 +95,40 @@ function weblock_file_manager_ajax_save_settings() {
 add_action( 'wp_ajax_wbfm_save_settings', 'weblock_file_manager_ajax_save_settings' );
 
 /**
+ * Inline SVG line icon for the file-manager toolbar.
+ *
+ * Stroke-based, currentColor, so buttons can grey icons out with
+ * color/opacity when disabled (XServer-style toolbar).
+ *
+ * @param string $name Icon key.
+ * @return string SVG markup.
+ */
+function weblock_file_manager_icon( $name ) {
+	$paths = array(
+		'up'        => '<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
+		'new-file'  => '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/>',
+		'new-dir'   => '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/>',
+		'copy'      => '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+		'open'      => '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+		'edit'      => '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>',
+		'upload'    => '<path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+		'download'  => '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+		'zip'       => '<path d="M3 3h18v5H3z"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+		'unzip'     => '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>',
+		'rename'    => '<path d="M5 7V4h14v3"/><path d="M12 4v16"/><path d="M9 20h6"/>',
+		'chmod'     => '<circle cx="7.5" cy="16.5" r="4"/><path d="M10.3 13.7L20 4"/><path d="M15.5 5.5L19 9"/>',
+		'delete'    => '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><path d="M10 11v6M14 11v6"/>',
+		'refresh'   => '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>',
+		'view-list' => '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none"/>',
+		'view-grid' => '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+	);
+	if ( ! isset( $paths[ $name ] ) ) {
+		return '';
+	}
+	return '<svg class="wbfm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $paths[ $name ] . '</svg>';
+}
+
+/**
  * Render the admin page shell.
  */
 function weblock_file_manager_render_page() {
@@ -121,24 +155,61 @@ function weblock_file_manager_render_page() {
 
 		<!-- Files tab -->
 		<section class="wbfm-panel is-active" data-panel="files">
-			<div class="wbfm-breadcrumb" id="wbfm-breadcrumb"></div>
-			<div class="wbfm-toolbar">
-				<button type="button" class="wb-ui-btn" id="wbfm-btn-up">上のフォルダへ</button>
-				<button type="button" class="wb-ui-btn" id="wbfm-btn-new-file">新規ファイル</button>
-				<button type="button" class="wb-ui-btn" id="wbfm-btn-new-dir">新規フォルダ</button>
-				<label class="wb-ui-btn wbfm-upload-label">
-					アップロード
-					<input type="file" id="wbfm-upload" hidden>
-				</label>
-				<button type="button" class="wb-ui-btn" id="wbfm-btn-refresh">再読み込み</button>
-			</div>
 			<div class="wbfm-notice" id="wbfm-file-notice" hidden></div>
-			<table class="wbfm-table" id="wbfm-file-table">
-				<thead>
-					<tr><th>名前</th><th class="wbfm-col-size">サイズ</th><th class="wbfm-col-date">更新日時</th><th class="wbfm-col-actions">操作</th></tr>
-				</thead>
-				<tbody id="wbfm-file-list"></tbody>
-			</table>
+			<div class="wbfm-window" id="wbfm-window">
+				<div class="wbfm-fm-toolbar" role="toolbar" aria-label="ファイル操作">
+					<button type="button" class="wbfm-tool" id="wbfm-tb-up"><?php echo weblock_file_manager_icon( 'up' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed internal SVG map. ?><span>上のフォルダへ</span></button>
+					<span class="wbfm-tool-sep" aria-hidden="true"></span>
+					<button type="button" class="wbfm-tool" id="wbfm-tb-new-file"><?php echo weblock_file_manager_icon( 'new-file' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>新規ファイル</span></button>
+					<button type="button" class="wbfm-tool" id="wbfm-tb-new-dir"><?php echo weblock_file_manager_icon( 'new-dir' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>新規フォルダ</span></button>
+					<label class="wbfm-tool wbfm-upload-label" id="wbfm-tb-upload-label"><?php echo weblock_file_manager_icon( 'upload' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>アップロード</span><input type="file" id="wbfm-upload" hidden></label>
+					<span class="wbfm-tool-sep" aria-hidden="true"></span>
+					<button type="button" class="wbfm-tool" id="wbfm-tb-open"><?php echo weblock_file_manager_icon( 'open' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>開く</span></button>
+					<button type="button" class="wbfm-tool" id="wbfm-tb-download"><?php echo weblock_file_manager_icon( 'download' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>ダウンロード</span></button>
+					<button type="button" class="wbfm-tool" id="wbfm-tb-copy"><?php echo weblock_file_manager_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>コピー</span></button>
+					<button type="button" class="wbfm-tool" id="wbfm-tb-rename"><?php echo weblock_file_manager_icon( 'rename' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>名前変更</span></button>
+					<span class="wbfm-tool-sep" aria-hidden="true"></span>
+					<button type="button" class="wbfm-tool" id="wbfm-tb-zip"><?php echo weblock_file_manager_icon( 'zip' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>圧縮</span></button>
+					<button type="button" class="wbfm-tool" id="wbfm-tb-unzip"><?php echo weblock_file_manager_icon( 'unzip' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>展開</span></button>
+					<button type="button" class="wbfm-tool" id="wbfm-tb-chmod"><?php echo weblock_file_manager_icon( 'chmod' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>パーミッション変更</span></button>
+					<button type="button" class="wbfm-tool wbfm-tool--danger" id="wbfm-tb-delete"><?php echo weblock_file_manager_icon( 'delete' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>削除</span></button>
+					<span class="wbfm-tool-sep" aria-hidden="true"></span>
+					<button type="button" class="wbfm-tool" id="wbfm-tb-refresh"><?php echo weblock_file_manager_icon( 'refresh' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>再読み込み</span></button>
+				</div>
+				<div class="wbfm-fm-main">
+					<aside class="wbfm-tree-pane">
+						<div class="wbfm-tree-head">フォルダ</div>
+						<ul class="wbfm-tree" id="wbfm-tree"></ul>
+					</aside>
+					<div class="wbfm-list-pane">
+						<div class="wbfm-pathbar">
+							<div class="wbfm-breadcrumb" id="wbfm-breadcrumb"></div>
+							<div class="wbfm-view-toggle" role="group" aria-label="表示切替">
+								<button type="button" class="wbfm-view-btn is-active" id="wbfm-view-list" title="リスト表示"><?php echo weblock_file_manager_icon( 'view-list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+								<button type="button" class="wbfm-view-btn" id="wbfm-view-grid" title="グリッド表示"><?php echo weblock_file_manager_icon( 'view-grid' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+							</div>
+						</div>
+						<div class="wbfm-list-scroll" id="wbfm-list-scroll">
+							<table class="wbfm-table wbfm-file-table" id="wbfm-file-table">
+								<thead>
+									<tr>
+										<th class="wbfm-col-check"><span class="screen-reader-text">選択</span></th>
+										<th>名前</th>
+										<th class="wbfm-col-perms">権限</th>
+										<th class="wbfm-col-date">更新日時</th>
+										<th class="wbfm-col-size">サイズ</th>
+										<th class="wbfm-col-type">種類</th>
+									</tr>
+								</thead>
+								<tbody id="wbfm-file-list"></tbody>
+							</table>
+							<div class="wbfm-grid" id="wbfm-file-grid" hidden></div>
+						</div>
+						<div class="wbfm-statusbar" id="wbfm-statusbar"></div>
+					</div>
+				</div>
+				<div class="wbfm-context-menu" id="wbfm-context-menu" hidden></div>
+			</div>
 
 			<div class="wbfm-editor" id="wbfm-editor" hidden>
 				<div class="wbfm-editor-head">
@@ -223,7 +294,7 @@ function weblock_file_manager_render_page() {
 				<h3>常時適用される保護</h3>
 				<ul class="wbfm-protect-list">
 					<li>wp-config.php は編集・名前変更・削除ができません。</li>
-					<li>このプラグイン自身のフォルダ内は編集・作成・アップロード・名前変更・削除ができません。</li>
+					<li>このプラグイン自身のフォルダ内は編集・作成・アップロード・名前変更・コピー・パーミッション変更・削除ができません。</li>
 					<li>操作できるのは管理者（manage_options権限）のみで、全ての操作にnonce検証を行います。</li>
 					<li>サイトルートの外側のファイルにはアクセスできません。</li>
 				</ul>
