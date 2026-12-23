@@ -264,6 +264,7 @@ function kisaragi_block_schemas() {
 			'image'     => $str(),
 			'frame'     => $str( 'shadow' ),
 			'imageSp'    => $str(),
+			'spImageMode' => $str( 'visual' ),
 			'visualBottom' => $bool( false ),
 			'bgStyle'   => $str( 'solid' ),
 			'gradientPreset' => $str(),
@@ -1076,7 +1077,8 @@ function kisaragi_render_hero( $attributes ) {
 	$btn2    = kisaragi_block_str( $attributes, 'btn2Text' );
 	$base    = 'ksg-hero is-height-' . $height . ' align-' . ( 'split' === $layout ? 'left' : $align )
 		. ' is-layout-' . $layout . ( 'gradient' === $bg_style ? ' is-bg-gradient' : '' )
-		. ( 'split' === $layout && ! empty( $attributes['visualBottom'] ) ? ' is-visual-bottom' : '' );
+		. ( 'split' === $layout && ! empty( $attributes['visualBottom'] ) ? ' is-visual-bottom' : '' )
+		. ( 'split' === $layout && '' !== kisaragi_block_str( $attributes, 'imageSp' ) && 'background' === kisaragi_block_str( $attributes, 'spImageMode' ) ? ' has-sp-bg' : '' );
 
 	/* --- 記事モード: 記事のアイキャッチ＋カテゴリ／タイトル／日付をFV表示 --- */
 	if ( 'custom' !== $source ) {
@@ -1259,6 +1261,10 @@ function kisaragi_render_hero( $attributes ) {
 			. ' aria-hidden="true"></video>';
 	}
 	$html   .= '<div class="ksg-hero__overlay" style="opacity:' . esc_attr( rtrim( rtrim( number_format( $overlay, 2, '.', '' ), '0' ), '.' ) ) . '"></div>';
+	$image_sp = kisaragi_block_str( $attributes, 'imageSp' );
+	if ( 'split' === $layout && '' !== $image_sp && 'background' === kisaragi_block_str( $attributes, 'spImageMode' ) ) {
+		$html .= '<span class="ksg-hero__sp-bg" style="background-image:url(' . esc_url( $image_sp ) . ')" aria-hidden="true"></span>';
+	}
 	if ( $bg_video && ! $video_mute ) {
 		$sound_off = '<svg class="ksg-hero__sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><line x1="16" y1="9.5" x2="21" y2="14.5"/><line x1="21" y1="9.5" x2="16" y2="14.5"/></svg>';
 		$sound_on  = '<svg class="ksg-hero__sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>';
@@ -2613,6 +2619,10 @@ function kisaragi_hero_visual( $attributes, $label = '' ) {
 	$frame   = kisaragi_block_str( $attributes, 'frame' );
 	$image   = kisaragi_block_str( $attributes, 'image' );
 	$image_sp = kisaragi_block_str( $attributes, 'imageSp' );
+	if ( 'background' === kisaragi_block_str( $attributes, 'spImageMode' ) ) {
+		// 背景モードではSP画像はセクションの背面レイヤーで出す（kisaragi_render_hero 側）。
+		return kisaragi_media_frame( $image, '', $frame, $label );
+	}
 	if ( '' === $image_sp || $image_sp === $image ) {
 		return kisaragi_media_frame( $image, '', $frame, $label );
 	}
