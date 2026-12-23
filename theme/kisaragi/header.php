@@ -229,7 +229,11 @@ do_action( 'kisaragi_before_search_overlay' );
 ?>
 <div class="ksg-search-overlay" data-ksg-search-overlay hidden>
 	<div class="ksg-search-overlay__box">
-		<?php get_search_form(); ?>
+		<?php
+		kisaragi_search_form_context( 'header' );
+		get_search_form();
+		kisaragi_search_form_context( '' );
+		?>
 	</div>
 </div>
 
@@ -294,7 +298,9 @@ do_action( 'kisaragi_before_drawer' );
 		 * ドロワー内検索フォームの直前に出力する。
 		 */
 		do_action( 'kisaragi_before_drawer_search' );
+		kisaragi_search_form_context( 'drawer' );
 		get_search_form();
+		kisaragi_search_form_context( '' );
 	endif;
 	?>
 	<?php

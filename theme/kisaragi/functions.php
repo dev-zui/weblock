@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KISARAGI_VERSION', '1.10.116' );
+define( 'KISARAGI_VERSION', '1.10.117' );
 define( 'KISARAGI_DIR', get_template_directory() );
 define( 'KISARAGI_URI', get_template_directory_uri() );
 
@@ -403,6 +403,9 @@ function kisaragi_body_classes( $classes ) {
 	$classes[] = 'ksg-sidebar-' . kisaragi_sidebar_position();
 	if ( kisaragi_has_mobile_fixed() ) {
 		$classes[] = 'ksg-has-mobile-fixed';
+		if ( kisaragi_mobile_fixed_scroll_enabled() ) {
+			$classes[] = 'ksg-spmenu-scroll';
+		}
 	}
 	if ( kisaragi_setting( 'stop_smooth_scroll' ) ) {
 		$classes[] = 'ksg-no-smooth-scroll';

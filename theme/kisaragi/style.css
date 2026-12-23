@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック31種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.116
+Version: 1.10.117
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -701,6 +701,8 @@ mark{background:linear-gradient(transparent 62%,var(--ksg-marker,#ffe66d) 62%)}
 .ksg-mobile-fixed{display:none}
 @media(max-width:860px){
   .ksg-mobile-fixed{display:block;position:fixed;left:0;right:0;bottom:0;z-index:280;background:var(--ksg-mobile-fixed-bg,#fff);border-top:1px solid var(--ksg-line);padding-bottom:env(safe-area-inset-bottom)}
+  body.ksg-spmenu-scroll .ksg-mobile-fixed{transform:translateY(105%);pointer-events:none;transition:transform .35s ease}
+  body.ksg-spmenu-scroll.is-scrolled .ksg-mobile-fixed{transform:none;pointer-events:auto}
   .ksg-mobile-fixed__list{display:flex;list-style:none;margin:0;padding:0}
   .ksg-mobile-fixed__list>li{flex:1;margin:0;min-width:0}
   .ksg-mobile-fixed__list a{display:flex;align-items:center;justify-content:center;text-align:center;padding:14px 4px;font-size:.8em;font-weight:700;line-height:1.35;color:var(--ksg-mobile-fixed-text,#111);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
