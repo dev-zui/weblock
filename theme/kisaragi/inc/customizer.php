@@ -251,6 +251,7 @@ function kisaragi_customize_register( $wp_customize ) {
 		'ksg_design'  => __( 'サイト全体デザイン', 'kisaragi' ),
 		'ksg_header'  => __( 'ヘッダー', 'kisaragi' ),
 		'ksg_drawer'  => __( 'ハンバーガーメニュー', 'kisaragi' ),
+		'ksg_search'  => __( '検索', 'kisaragi' ),
 		'ksg_footer'  => __( 'フッター・スマホ固定メニュー', 'kisaragi' ),
 		'ksg_top'     => __( 'トップページ・記事一覧', 'kisaragi' ),
 		'ksg_archive_template' => __( 'アーカイブテンプレート', 'kisaragi' ),
@@ -524,6 +525,11 @@ function kisaragi_customize_register( $wp_customize ) {
 		'type'        => 'checkbox',
 		'transport'   => 'postMessage',
 		'description' => __( '下の項目1〜5を設定するとスマホ幅で画面下部に固定表示されます（LPテンプレートでも表示）。項目が未設定の場合は、メニュー位置「スマホ固定フッターメニュー」の割当メニューを表示します。', 'kisaragi' ),
+	) );
+	kisaragi_add_setting( $wp_customize, 'ksg_footer', 'mobile_fixed_scroll', array(
+		'label'       => __( 'スマホ固定フッターをスクロールで表示', 'kisaragi' ),
+		'type'        => 'checkbox',
+		'description' => __( 'ONにすると、ページの一番上では固定フッターを隠し、下にスクロールすると表示します。記事設定でページごとに上書きできます。', 'kisaragi' ),
 	) );
 	kisaragi_add_setting( $wp_customize, 'ksg_footer', 'mobile_fixed_type', array(
 		'label'       => __( 'スマホ固定フッターの表示タイプ', 'kisaragi' ),
@@ -831,6 +837,66 @@ function kisaragi_customize_register( $wp_customize ) {
 	do_action( 'kisaragi_after_customize_register', $wp_customize );
 }
 add_action( 'customize_register', 'kisaragi_customize_register' );
+
+/** 検索口ごとの個別設定チェックボックスを表示するか（個別設定モードのときだけ表示）。 */
+function kisaragi_search_ctx_active( $control ) {
+	if ( ! preg_match( '/^ksg_search_(header|drawer|widget)_type_/', (string) $control->id, $m ) ) {
+		return true;
+	}
+	$setting = $control->manager->get_setting( 'ksg_search_ctx_' . $m[1] );
+	return $setting && 'custom' === (string) $setting->value();
+}
+
+/** 「検索」セクションの設定（検索対象は投稿タイプごとに動的登録する）。 */
+function kisaragi_customize_search_settings( $wp_customize ) {
+	if ( ! $wp_customize->get_section( 'ksg_search' ) ) {
+		return;
+	}
+	$types = kisaragi_searchable_post_types();
+	kisaragi_add_heading( $wp_customize, 'ksg_search', 'search_global', __( '全体の検索対象', 'kisaragi' ) );
+	foreach ( $types as $type => $label ) {
+		$wp_customize->add_setting( 'ksg_search_type_' . $type, array(
+			'default'           => 1,
+			'sanitize_callback' => 'kisaragi_sanitize_checkbox',
+		) );
+		$wp_customize->add_control( 'ksg_search_type_' . $type, array(
+			/* translators: %s: 投稿タイプ名 */
+			'label'   => sprintf( __( '%sを検索対象にする', 'kisaragi' ), $label ),
+			'section' => 'ksg_search',
+			'type'    => 'checkbox',
+		) );
+	}
+	$contexts = array(
+		'header' => __( 'ヘッダー検索', 'kisaragi' ),
+		'drawer' => __( 'ドロワーの検索ボックス', 'kisaragi' ),
+		'widget' => __( 'ウィジェット・その他', 'kisaragi' ),
+	);
+	foreach ( $contexts as $context => $context_label ) {
+		kisaragi_add_heading( $wp_customize, 'ksg_search', 'search_ctx_' . $context, $context_label );
+		kisaragi_add_setting( $wp_customize, 'ksg_search', 'search_ctx_' . $context, array(
+			'label'   => __( '検索対象の設定', 'kisaragi' ),
+			'type'    => 'select',
+			'choices' => array(
+				''       => __( '全体の設定を使う', 'kisaragi' ),
+				'custom' => __( 'この検索口だけ個別に設定する', 'kisaragi' ),
+			),
+		) );
+		foreach ( $types as $type => $label ) {
+			$wp_customize->add_setting( 'ksg_search_' . $context . '_type_' . $type, array(
+				'default'           => 0,
+				'sanitize_callback' => 'kisaragi_sanitize_checkbox',
+			) );
+			$wp_customize->add_control( 'ksg_search_' . $context . '_type_' . $type, array(
+				/* translators: %s: 投稿タイプ名 */
+				'label'         => sprintf( __( '%sを検索対象にする', 'kisaragi' ), $label ),
+				'section'       => 'ksg_search',
+				'type'          => 'checkbox',
+				'active_callback' => 'kisaragi_search_ctx_active',
+			) );
+		}
+	}
+}
+add_action( 'kisaragi_after_customize_register', 'kisaragi_customize_search_settings' );
 
 /**
  * WordPress標準セクションを「WordPress設定」パネルにまとめる（SWELL方式）。

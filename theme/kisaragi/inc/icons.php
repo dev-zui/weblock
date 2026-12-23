@@ -377,6 +377,25 @@ function kisaragi_has_mobile_fixed() {
 	return (bool) apply_filters( 'kisaragi_show_mobile_fixed', $has );
 }
 
+/** スマホ固定フッターを「スクロールで表示」にするか（記事設定の上書き＞カスタマイザー）。 */
+function kisaragi_mobile_fixed_scroll_enabled() {
+	$enabled = (bool) kisaragi_mod( 'mobile_fixed_scroll' );
+	if ( is_singular() ) {
+		$mode = (string) get_post_meta( get_queried_object_id(), '_ksg_mobile_fixed_mode', true );
+		if ( 'scroll' === $mode ) {
+			$enabled = true;
+		} elseif ( 'always' === $mode ) {
+			$enabled = false;
+		}
+	}
+	/**
+	 * スマホ固定フッターをスクロールで表示するか変更する。
+	 *
+	 * @param bool $enabled スクロールで表示する場合は true。
+	 */
+	return (bool) apply_filters( 'kisaragi_mobile_fixed_scroll', $enabled );
+}
+
 /**
  * スマホ固定フッターを描画する（footer.php とLPテンプレート共通）。
  * LPテンプレート（ヘッダー・フッターなし）でもボタン表示が出るよう、

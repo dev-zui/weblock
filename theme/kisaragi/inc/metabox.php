@@ -43,6 +43,7 @@ function kisaragi_metabox_select_fields() {
 		'_ksg_related_mode'   => array( __( '関連記事', 'kisaragi' ), array( '' => $inherit, 'show' => $show, 'hide' => $hide ) ),
 		'_ksg_padding_top'    => array( __( 'ページ上部の余白', 'kisaragi' ), array( '' => __( 'デフォルト', 'kisaragi' ), 'none' => __( '余白なし', 'kisaragi' ), 'small' => __( '小（24px）', 'kisaragi' ), 'medium' => __( '中（48px）', 'kisaragi' ), 'large' => __( '大（96px）', 'kisaragi' ) ) ),
 		'_ksg_padding_bottom' => array( __( 'ページ下部の余白', 'kisaragi' ), array( '' => __( 'デフォルト', 'kisaragi' ), 'none' => __( '余白なし', 'kisaragi' ), 'small' => __( '小（24px）', 'kisaragi' ), 'medium' => __( '中（48px）', 'kisaragi' ), 'large' => __( '大（96px）', 'kisaragi' ) ) ),
+		'_ksg_mobile_fixed_mode' => array( __( 'スマホ固定メニュー', 'kisaragi' ), array( '' => $inherit, 'always' => __( '常に表示', 'kisaragi' ), 'scroll' => __( 'スクロールで表示', 'kisaragi' ) ) ),
 	);
 }
 

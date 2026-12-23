@@ -101,6 +101,7 @@ function kisaragi_defaults() {
 		'backtotop'         => 1,
 		// スマホ固定フッターメニュー（メニュー未割当時は表示されない）
 		'mobile_fixed_show' => 1,
+		'mobile_fixed_scroll' => 0,
 		'mobile_fixed_bg'   => '#ffffff',
 		'mobile_fixed_text' => '#111111',
 		'mobile_fixed_type' => 'menu',
@@ -2094,6 +2095,76 @@ function kisaragi_pickup_banner() {
 	do_action( 'kisaragi_after_pickup_banner' );
 }
 
+/** 検索対象にできる投稿タイプ（公開・検索対象のもの）の一覧（名前 => ラベル）。 */
+function kisaragi_searchable_post_types() {
+	$types = array();
+	foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $name => $obj ) {
+		if ( 'attachment' === $name || ! empty( $obj->exclude_from_search ) ) {
+			continue;
+		}
+		$types[ $name ] = $obj->labels->name;
+	}
+	/**
+	 * 検索対象にできる投稿タイプの一覧を変更する。
+	 *
+	 * @param array $types 投稿タイプ名 => ラベル。
+	 */
+	return apply_filters( 'kisaragi_searchable_post_types', $types );
+}
+
+/**
+ * 検索フォームの設置場所（header / drawer / ''＝ウィジェット・その他）の取得・設定。
+ *
+ * @param string|null $set 設定する場合は設置場所、取得のみの場合は null。
+ * @return string 現在の設置場所。
+ */
+function kisaragi_search_form_context( $set = null ) {
+	static $context = '';
+	if ( null !== $set ) {
+		$context = (string) $set;
+	}
+	/**
+	 * 検索フォームの設置場所を変更する。
+	 *
+	 * @param string $context header / drawer / ''（ウィジェット・その他）。
+	 */
+	return (string) apply_filters( 'kisaragi_search_form_context', $context );
+}
+
+/**
+ * 検索対象の投稿タイプ一覧を返す。
+ *
+ * @param string $context global / header / drawer / widget。検索口ごとに個別設定がある場合はそちらを優先する。
+ * @return string[] 投稿タイプ名の配列。
+ */
+function kisaragi_search_target_types( $context = 'global' ) {
+	$types = array();
+	if ( 'global' !== $context && 'custom' === (string) get_theme_mod( 'ksg_search_ctx_' . $context, '' ) ) {
+		foreach ( array_keys( kisaragi_searchable_post_types() ) as $type ) {
+			if ( get_theme_mod( 'ksg_search_' . $context . '_type_' . $type, 0 ) ) {
+				$types[] = $type;
+			}
+		}
+	}
+	if ( ! $types ) {
+		foreach ( array_keys( kisaragi_searchable_post_types() ) as $type ) {
+			if ( get_theme_mod( 'ksg_search_type_' . $type, 1 ) ) {
+				$types[] = $type;
+			}
+		}
+	}
+	if ( ! $types ) {
+		$types = array( 'post' );
+	}
+	/**
+	 * 検索対象の投稿タイプを変更する。
+	 *
+	 * @param string[] $types   投稿タイプ名の配列。
+	 * @param string   $context 検索の設置場所（global / header / drawer / widget）。
+	 */
+	return apply_filters( 'kisaragi_search_target_types', $types, $context );
+}
+
 /** 検索フォーム（テーマデザイン）。 */
 function kisaragi_search_form() {
 	/**
@@ -2109,10 +2180,12 @@ function kisaragi_search_form() {
 	 */
 	$button_label = apply_filters( 'kisaragi_search_button_label', __( '検索', 'kisaragi' ) );
 	$icon = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>';
+	$context     = kisaragi_search_form_context();
+	$ctx_input   = in_array( $context, array( 'header', 'drawer' ), true ) ? '<input type="hidden" name="ksg_ctx" value="' . esc_attr( $context ) . '">' : '';
 	$form = '<form role="search" method="get" class="ksg-search-form" action="' . esc_url( home_url( '/' ) ) . '">'
 		. '<label class="screen-reader-text" for="ksg-search-field">' . esc_html__( '検索', 'kisaragi' ) . '</label>'
 		. '<input type="search" id="ksg-search-field" name="s" value="' . esc_attr( get_search_query() ) . '" placeholder="' . esc_attr( $placeholder ) . '">'
-		. '<button type="submit" aria-label="' . esc_attr( $button_label ) . '">' . $icon . '</button></form>';
+		. '<button type="submit" aria-label="' . esc_attr( $button_label ) . '">' . $icon . '</button>' . $ctx_input . '</form>';
 	/**
 	 * 検索フォーム全体のHTMLを変更する。
 	 *
@@ -2121,6 +2194,29 @@ function kisaragi_search_form() {
 	return apply_filters( 'kisaragi_search_form_html', $form );
 }
 add_filter( 'get_search_form', 'kisaragi_search_form' );
+
+/** 検索の設置場所を受け取るクエリ変数を追加する。 */
+function kisaragi_search_query_vars( $vars ) {
+	$vars[] = 'ksg_ctx';
+	return $vars;
+}
+add_filter( 'query_vars', 'kisaragi_search_query_vars' );
+
+/** 検索クエリに、カスタマイザーで設定した検索対象（全体／検索口ごと）を適用する。 */
+function kisaragi_search_scope_query( $query ) {
+	if ( is_admin() || ! $query->is_main_query() || ! $query->is_search() ) {
+		return;
+	}
+	if ( '' !== (string) $query->get( 'post_type' ) ) {
+		return; // 対象が明示されている検索（マニュアル検索など）はそのまま。
+	}
+	$context = (string) $query->get( 'ksg_ctx' );
+	if ( ! in_array( $context, array( 'header', 'drawer' ), true ) ) {
+		$context = 'widget';
+	}
+	$query->set( 'post_type', kisaragi_search_target_types( $context ) );
+}
+add_action( 'pre_get_posts', 'kisaragi_search_scope_query' );
 
 /** 機能停止「コメント」ON時はコメント受付を強制的に閉じる。 */
 function kisaragi_stop_comments_open( $open ) {

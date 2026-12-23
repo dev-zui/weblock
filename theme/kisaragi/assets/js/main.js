@@ -116,10 +116,12 @@
 
   var header = document.getElementById('ksg-header');
   var backToTop = document.querySelector('[data-ksg-backtotop]');
+  var spMenuScroll = document.body.classList.contains('ksg-spmenu-scroll');
   function onScroll() {
     var y = window.scrollY || 0;
     if (header) { header.classList.toggle('is-scrolled', y > 8); }
     if (backToTop) { backToTop.classList.toggle('is-visible', y > 600); }
+    if (spMenuScroll) { document.body.classList.toggle('is-scrolled', y > 80); }
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
