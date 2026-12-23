@@ -104,7 +104,6 @@ function kisaragi_admin_tabs() {
 		'editor' => __( 'アセット', 'kisaragi' ),
 		'ads'    => __( '広告・計測', 'kisaragi' ),
 		'schema' => __( '構造化データ', 'kisaragi' ),
-		'stop'   => __( '機能停止', 'kisaragi' ),
 		'other'  => __( 'その他', 'kisaragi' ),
 	);
 	/**
@@ -179,8 +178,6 @@ function kisaragi_admin_page() {
 			kisaragi_admin_tab_ads();
 		} elseif ( 'schema' === $tab ) {
 			kisaragi_admin_tab_schema();
-		} elseif ( 'stop' === $tab ) {
-			kisaragi_admin_tab_stop();
 		} elseif ( 'other' === $tab ) {
 			kisaragi_admin_tab_other();
 		} elseif ( 'basic' === $tab ) {
@@ -236,8 +233,8 @@ function kisaragi_admin_tab_basic() {
 	$site_icon_url = $site_icon_id ? wp_get_attachment_image_url( $site_icon_id, 'thumbnail' ) : '';
 	?>
 	<h2><?php esc_html_e( 'サイト全体', 'kisaragi' ); ?></h2>
-	<div class="ksg-card wb-ui-card">
 	<?php kisaragi_admin_form_open( 'basic' ); ?>
+	<div class="ksg-card wb-ui-card">
 	<table class="form-table" role="presentation">
 		<?php
 		kisaragi_admin_checkbox_row(
@@ -297,9 +294,21 @@ function kisaragi_admin_tab_basic() {
 			</td>
 		</tr>
 	</table>
-	<?php submit_button( __( '設定を保存', 'kisaragi' ) ); ?>
-	</form>
 	</div>
+
+	<h2><?php esc_html_e( '便利機能', 'kisaragi' ); ?></h2>
+	<p class="ksg-settings-intro"><?php esc_html_e( 'KISARAGIの機能のオン／オフです。初期状態はすべてオンです。使わない機能はオフにできます。オフにしても、すでに設定・登録済みのデータはデータベースに残り、再度オンにすれば元に戻ります。他のプラグイン（WeBlock SEO / TOC等）を使いたい場合は、テーマ側の同等機能をここでオフにしてください。', 'kisaragi' ); ?></p>
+	<div class="ksg-card wb-ui-card">
+	<table class="form-table" role="presentation">
+		<?php
+		foreach ( kisaragi_feature_items() as $feature_item ) {
+			kisaragi_admin_checkbox_row( $feature_item['key'], $feature_item['label'], $feature_item['description'], $feature_item['enabled'] );
+		}
+		?>
+	</table>
+	<?php submit_button( __( '設定を保存', 'kisaragi' ) ); ?>
+	</div>
+	</form>
 	<?php
 }
 
@@ -356,7 +365,7 @@ function kisaragi_admin_tab_ads() {
 	<h2><?php esc_html_e( '広告タグ', 'kisaragi' ); ?></h2>
 	<div class="ksg-card wb-ui-card">
 	<?php if ( kisaragi_setting( 'stop_ad_cpt' ) ) : ?>
-		<p><?php esc_html_e( '広告タグ管理は「機能停止」タブで停止中です。登録済みデータは残っています。再開するには機能停止を解除してください。', 'kisaragi' ); ?></p>
+		<p><?php esc_html_e( '広告タグ管理は基本設定「便利機能」でオフになっています。登録済みデータは残っています。再開するには「便利機能」の「広告タグ管理」をオンにしてください。', 'kisaragi' ); ?></p>
 	<?php else : ?>
 	<p>
 		<a class="button" href="<?php echo esc_url( admin_url( 'edit.php?post_type=ksg_ad' ) ); ?>"><?php esc_html_e( '広告タグ一覧', 'kisaragi' ); ?></a>
@@ -562,7 +571,7 @@ function kisaragi_admin_tab_ads() {
 function kisaragi_admin_tab_schema() {
 	?>
 	<h2><?php esc_html_e( '構造化データ（JSON-LD）', 'kisaragi' ); ?></h2>
-	<p class="ksg-settings-intro"><?php esc_html_e( '検索エンジン向けの構造化データ（JSON-LD）の設定です。トップページにWebSiteと運営者、記事にArticle系（著者はユーザー設定の著者情報から生成）、固定ページにWebPage、パンくずのあるページにBreadcrumbListを出力します。アコーディオンブロックは、ブロック側の「FAQ構造化データを出力」トグルでFAQPageを出せます。記事のArticle出力ON/OFFはカスタマイザー「高度な設定」、全体停止は機能停止タブの「SEO/OGP・構造化データの出力」で行います。', 'kisaragi' ); ?></p>
+	<p class="ksg-settings-intro"><?php esc_html_e( '検索エンジン向けの構造化データ（JSON-LD）の設定です。トップページにWebSiteと運営者、記事にArticle系（著者はユーザー設定の著者情報から生成）、固定ページにWebPage、パンくずのあるページにBreadcrumbListを出力します。アコーディオンブロックは、ブロック側の「FAQ構造化データを出力」トグルでFAQPageを出せます。記事のArticle出力ON/OFFはカスタマイザー「高度な設定」、全体のオフは基本設定「便利機能」の「SEO/OGP・構造化データの出力」で行います。', 'kisaragi' ); ?></p>
 	<div class="ksg-card wb-ui-card">
 	<?php kisaragi_admin_form_open( 'schema' ); ?>
 	<table class="form-table" role="presentation">
@@ -621,69 +630,39 @@ function kisaragi_admin_tab_schema() {
 }
 
 /* -------------------------------------------------------------------------
- * タブ: 機能停止
- * チェック＝停止。データはDBに残り、解除すれば元に戻る。
- * news / youtube_pip / tracking は既存キーと同期（二重管理しない）。
+ * 便利機能（基本設定タブ内セクション）
+ * トグルON＝機能オン。保存先は従来どおり stop_*（1=停止）で、保存時に反転する。
+ * news / youtube_pip / tracking は既存の *_enabled キーと同期（二重管理しない）。
  * ---------------------------------------------------------------------- */
-function kisaragi_admin_tab_stop() {
-	$stop_items = array(
-		array( 'key' => 'stop_seo', 'label' => __( '「SEO/OGP・構造化データの出力」を停止する', 'kisaragi' ), 'description' => __( 'OGP / Twitterカードと構造化データ（JSON-LD: WebSite・運営者・Article・WebPage・パンくず・アコーディオンのFAQPage）の出力をすべて止めます。WeBlock SEO等のSEOプラグインを使う場合に。カスタマイザーと構造化データタブの設定は保持されます。head内コードは止まりません。', 'kisaragi' ), 'checked' => null, 'group' => 'feature' ),
-		array( 'key' => 'stop_toc', 'label' => __( '「目次（TOC）の自動挿入」を停止する', 'kisaragi' ), 'description' => __( '記事への目次の自動挿入を止めます（記事ごとの表示設定も含む）。WeBlock TOC等の目次プラグインを使う場合に。', 'kisaragi' ), 'checked' => null, 'group' => 'feature' ),
-		array( 'key' => 'stop_pv', 'label' => __( '「PV計測」を停止する', 'kisaragi' ), 'description' => __( '記事の閲覧数カウントを止めます。人気記事ランキングの表示自体は残り、既存の閲覧数データも残ります。', 'kisaragi' ), 'checked' => null, 'group' => 'feature' ),
-		array( 'key' => 'stop_smooth_scroll', 'label' => __( '「スムーススクロール」を停止する', 'kisaragi' ), 'description' => __( 'ページ内リンクや「トップへ戻る」のなめらかなスクロールを止め、即座に移動するようになります。', 'kisaragi' ), 'checked' => null, 'group' => 'feature' ),
-		array( 'key' => 'stop_patterns', 'label' => __( '「ブロックパターン」を停止する', 'kisaragi' ), 'description' => __( 'KISARAGIのブロックパターン（カテゴリ含む）をエディタに表示しません。挿入済みのパターンは通常のブロックとしてそのまま残ります。', 'kisaragi' ), 'checked' => null, 'group' => 'feature' ),
-		array( 'key' => 'stop_youtube_pip', 'label' => __( '「YouTube PiP追従」を停止する', 'kisaragi' ), 'description' => __( 'YouTube埋め込みのスクロール追従（PiP）を全記事で止めます。基本設定タブの「YouTube PiP追従（全体）」と連動します。', 'kisaragi' ), 'checked' => ! kisaragi_setting( 'youtube_pip_enabled' ) || (bool) kisaragi_setting( 'stop_youtube_pip' ), 'group' => 'feature' ),
-		array( 'key' => 'stop_tracking', 'label' => __( '「表示・クリック計測」を停止する', 'kisaragi' ), 'description' => __( '広告タグとCTAブロックの表示回数・クリック数の記録を止めます。広告・計測タブの「表示・クリック計測」と連動します。既存の計測データは残ります。', 'kisaragi' ), 'checked' => ! kisaragi_setting( 'tracking_enabled' ) || (bool) kisaragi_setting( 'stop_tracking' ), 'group' => 'feature' ),
-		array( 'key' => 'stop_ab_tracking', 'label' => __( '「ABテスト計測」を停止する', 'kisaragi' ), 'description' => __( 'ABテストブロックの表示・クリック記録だけを止めます。パターンの出し分け表示自体は残ります。', 'kisaragi' ), 'checked' => null, 'group' => 'feature' ),
-		array( 'key' => 'stop_pr', 'label' => __( '「PR表記の自動表示」を停止する', 'kisaragi' ), 'description' => __( '記事上部のPR表記の自動表示を止めます。カスタマイザーと記事ごとの設定は保持され、解除すれば戻ります。広告タグごとのPR表示は対象外です。', 'kisaragi' ), 'checked' => null, 'group' => 'feature' ),
-		array( 'key' => 'stop_comments', 'label' => __( '「コメント」を停止する', 'kisaragi' ), 'description' => __( 'コメント欄の表示と投稿を止めます。既存のコメントは削除されず、解除すれば戻ります。WordPressのディスカッション設定で新規投稿のコメントを止めても、既存記事のコメント欄は閉じないため、完全に止めたい場合はこちらをオンにしてください。', 'kisaragi' ), 'checked' => null, 'group' => 'feature' ),
-		array( 'key' => 'stop_breadcrumb', 'label' => __( '「パンくずリスト」を停止する', 'kisaragi' ), 'description' => __( 'パンくずリストの表示を止めます。カスタマイザーの表示設定は保持され、解除すれば戻ります。', 'kisaragi' ), 'checked' => null, 'group' => 'feature' ),
-		array( 'key' => 'stop_news', 'label' => __( '「お知らせ」を停止する', 'kisaragi' ), 'description' => __( 'お知らせカスタム投稿タイプを止めます。管理画面メニューとフロントのお知らせページ（/news/等）が無効になります。基本設定タブの「お知らせ（カスタム投稿）」と連動します。', 'kisaragi' ), 'checked' => ! kisaragi_setting( 'news_enabled' ) || (bool) kisaragi_setting( 'stop_news' ), 'group' => 'cpt' ),
-		array( 'key' => 'stop_ad_cpt', 'label' => __( '「広告タグ管理」を停止する', 'kisaragi' ), 'description' => __( '広告タグの管理画面を止めます。既存記事の広告ブロック／ショートコードは表示されなくなりますが、エラーにはならず、データも残ります。', 'kisaragi' ), 'checked' => null, 'group' => 'cpt' ),
-		array( 'key' => 'stop_part_cpt', 'label' => __( '「ブロックパーツ」を停止する', 'kisaragi' ), 'description' => __( 'ブロックパーツの管理画面を止めます。既存のブロック／ショートコード／配置は表示されなくなりますが、エラーにはならず、データも残ります。', 'kisaragi' ), 'checked' => null, 'group' => 'cpt' ),
+/**
+ * 便利機能の項目一覧を返す。
+ *
+ * @return array[] array( 'key'（feat_*）, 'stop_key', 'label', 'description', 'enabled' )
+ */
+function kisaragi_feature_items() {
+	$items = array(
+		array( 'key' => 'feat_seo', 'stop_key' => 'stop_seo', 'label' => __( 'SEO/OGP・構造化データの出力', 'kisaragi' ), 'description' => __( 'OGP / Twitterカードと構造化データ（JSON-LD: WebSite・運営者・Article・WebPage・パンくず・アコーディオンのFAQPage）を出力します。WeBlock SEO等のSEOプラグインを使う場合はオフにしてください。カスタマイザーと構造化データタブの設定は保持されます。head内コードは止まりません。', 'kisaragi' ), 'enabled' => ! kisaragi_setting( 'stop_seo' ) ),
+		array( 'key' => 'feat_toc', 'stop_key' => 'stop_toc', 'label' => __( '目次（TOC）の自動挿入', 'kisaragi' ), 'description' => __( '記事へ目次を自動挿入します（記事ごとの表示設定も含む）。WeBlock TOC等の目次プラグインを使う場合はオフにしてください。', 'kisaragi' ), 'enabled' => ! kisaragi_setting( 'stop_toc' ) ),
+		array( 'key' => 'feat_pv', 'stop_key' => 'stop_pv', 'label' => __( 'PV計測', 'kisaragi' ), 'description' => __( '記事の閲覧数をカウントします（人気記事ランキング用）。オフにしても人気記事ランキングの表示自体は残り、既存の閲覧数データも残ります。', 'kisaragi' ), 'enabled' => ! kisaragi_setting( 'stop_pv' ) ),
+		array( 'key' => 'feat_smooth_scroll', 'stop_key' => 'stop_smooth_scroll', 'label' => __( 'スムーススクロール', 'kisaragi' ), 'description' => __( 'ページ内リンクや「トップへ戻る」をなめらかにスクロールします。オフにすると即座に移動するようになります。', 'kisaragi' ), 'enabled' => ! kisaragi_setting( 'stop_smooth_scroll' ) ),
+		array( 'key' => 'feat_patterns', 'stop_key' => 'stop_patterns', 'label' => __( 'ブロックパターン', 'kisaragi' ), 'description' => __( 'KISARAGIのブロックパターン（カテゴリ含む）をエディタに表示します。オフにしても、挿入済みのパターンは通常のブロックとしてそのまま残ります。', 'kisaragi' ), 'enabled' => ! kisaragi_setting( 'stop_patterns' ) ),
+		array( 'key' => 'feat_youtube_pip', 'stop_key' => 'stop_youtube_pip', 'label' => __( 'YouTube PiP追従', 'kisaragi' ), 'description' => __( 'YouTube埋め込みのスクロール追従（PiP）を全記事で有効にします。「サイト全体」の「YouTube PiP追従（全体）」と同じ設定です。', 'kisaragi' ), 'enabled' => (bool) kisaragi_setting( 'youtube_pip_enabled' ) && ! kisaragi_setting( 'stop_youtube_pip' ) ),
+		array( 'key' => 'feat_tracking', 'stop_key' => 'stop_tracking', 'label' => __( '表示・クリック計測', 'kisaragi' ), 'description' => __( '広告タグとCTAブロックの表示回数・クリック数を記録します。「広告・計測」タブの「表示・クリック計測」と同じ設定です。既存の計測データは残ります。', 'kisaragi' ), 'enabled' => (bool) kisaragi_setting( 'tracking_enabled' ) && ! kisaragi_setting( 'stop_tracking' ) ),
+		array( 'key' => 'feat_ab_tracking', 'stop_key' => 'stop_ab_tracking', 'label' => __( 'ABテスト計測', 'kisaragi' ), 'description' => __( 'ABテストブロックの表示・クリックを記録します。オフにしてもパターンの出し分け表示自体は残ります。', 'kisaragi' ), 'enabled' => ! kisaragi_setting( 'stop_ab_tracking' ) ),
+		array( 'key' => 'feat_pr', 'stop_key' => 'stop_pr', 'label' => __( 'PR表記の自動表示', 'kisaragi' ), 'description' => __( '記事上部にPR表記を自動表示します。カスタマイザーと記事ごとの設定は保持され、再度オンにすれば戻ります。広告タグごとのPR表示は対象外です。', 'kisaragi' ), 'enabled' => ! kisaragi_setting( 'stop_pr' ) ),
+		array( 'key' => 'feat_comments', 'stop_key' => 'stop_comments', 'label' => __( 'コメント', 'kisaragi' ), 'description' => __( 'コメント欄の表示と投稿を受け付けます。オフにしても既存のコメントは削除されず、再度オンにすれば戻ります。WordPressのディスカッション設定で新規投稿のコメントを止めても、既存記事のコメント欄は閉じないため、完全に止めたい場合はこちらをオフにしてください。', 'kisaragi' ), 'enabled' => ! kisaragi_setting( 'stop_comments' ) ),
+		array( 'key' => 'feat_breadcrumb', 'stop_key' => 'stop_breadcrumb', 'label' => __( 'パンくずリスト', 'kisaragi' ), 'description' => __( 'パンくずリストを表示します。カスタマイザーの表示設定は保持され、再度オンにすれば戻ります。', 'kisaragi' ), 'enabled' => ! kisaragi_setting( 'stop_breadcrumb' ) ),
+		array( 'key' => 'feat_news', 'stop_key' => 'stop_news', 'label' => __( 'お知らせ', 'kisaragi' ), 'description' => __( 'お知らせカスタム投稿タイプを使います。「サイト全体」の「お知らせ（カスタム投稿）」と同じ設定です。オフにすると管理画面メニューとフロントのお知らせページ（/news/等）が無効になります。', 'kisaragi' ), 'enabled' => (bool) kisaragi_setting( 'news_enabled' ) && ! kisaragi_setting( 'stop_news' ) ),
+		array( 'key' => 'feat_ad_cpt', 'stop_key' => 'stop_ad_cpt', 'label' => __( '広告タグ管理', 'kisaragi' ), 'description' => __( '広告タグの管理画面を使います。オフにすると既存記事の広告ブロック／ショートコードは表示されなくなりますが、エラーにはならず、データも残ります。', 'kisaragi' ), 'enabled' => ! kisaragi_setting( 'stop_ad_cpt' ) ),
+		array( 'key' => 'feat_part_cpt', 'stop_key' => 'stop_part_cpt', 'label' => __( 'ブロックパーツ', 'kisaragi' ), 'description' => __( 'ブロックパーツの管理画面を使います。オフにすると既存のブロック／ショートコード／配置は表示されなくなりますが、エラーにはならず、データも残ります。', 'kisaragi' ), 'enabled' => ! kisaragi_setting( 'stop_part_cpt' ) ),
 	);
 	/**
-	 * 機能停止タブの項目一覧を変更する（追加項目の保存には kisaragi_sanitize_checkbox_keys と
-	 * kisaragi_tab_checkboxes へのキー追加も必要）。
+	 * 便利機能セクションの項目一覧を変更する（追加項目の保存には
+	 * kisaragi_save_settings_handler の反転マップへの追加も必要）。
 	 *
-	 * @param array $stop_items array( array( 'key','label','description','checked','group' ) )。groupは feature / cpt。
+	 * @param array $items array( array( 'key','stop_key','label','description','enabled' ) )。
 	 */
-	$stop_items = apply_filters( 'kisaragi_stop_items', $stop_items );
-	?>
-	<h2><?php esc_html_e( '機能停止', 'kisaragi' ); ?></h2>
-	<p class="ksg-settings-intro"><?php esc_html_e( '停止しても、すでに設定・登録済みのデータはデータベースに残ります。再度有効化すれば元に戻ります。他のプラグイン（WeBlock SEO / TOC / XML Sitemap等）を使いたい場合は、テーマ側の同等機能をここで停止してください。', 'kisaragi' ); ?></p>
-	<?php kisaragi_admin_form_open( 'stop' ); ?>
-
-	<h2><?php esc_html_e( 'KISARAGIの機能', 'kisaragi' ); ?></h2>
-	<div class="ksg-card wb-ui-card">
-	<table class="form-table" role="presentation">
-		<?php
-		foreach ( $stop_items as $stop_item ) {
-			if ( 'cpt' === $stop_item['group'] ) {
-				continue;
-			}
-			kisaragi_admin_checkbox_row( $stop_item['key'], $stop_item['label'], $stop_item['description'], $stop_item['checked'] );
-		}
-		?>
-	</table>
-	</div>
-
-	<h2><?php esc_html_e( 'カスタム投稿タイプ', 'kisaragi' ); ?></h2>
-	<div class="ksg-card wb-ui-card">
-	<table class="form-table" role="presentation">
-		<?php
-		foreach ( $stop_items as $stop_item ) {
-			if ( 'cpt' !== $stop_item['group'] ) {
-				continue;
-			}
-			kisaragi_admin_checkbox_row( $stop_item['key'], $stop_item['label'], $stop_item['description'], $stop_item['checked'] );
-		}
-		?>
-	</table>
-	<?php submit_button( __( '設定を保存', 'kisaragi' ) ); ?>
-	</div>
-	</form>
-	<?php
+	return apply_filters( 'kisaragi_feature_items', $items );
 }
 
 /* -------------------------------------------------------------------------
@@ -700,7 +679,7 @@ function kisaragi_admin_tab_other() {
 		<?php esc_html_e( 'でも使えます。', 'kisaragi' ); ?>
 	</p>
 	<?php if ( kisaragi_setting( 'stop_part_cpt' ) ) : ?>
-		<p><?php esc_html_e( 'ブロックパーツは「機能停止」タブで停止中です。登録済みデータは残っています。再開するには機能停止を解除してください。', 'kisaragi' ); ?></p>
+		<p><?php esc_html_e( 'ブロックパーツは基本設定「便利機能」でオフになっています。登録済みデータは残っています。再開するには「便利機能」の「ブロックパーツ」をオンにしてください。', 'kisaragi' ); ?></p>
 	<?php else : ?>
 	<p><a class="button" href="<?php echo esc_url( admin_url( 'edit.php?post_type=ksg_part' ) ); ?>"><?php esc_html_e( 'ブロックパーツを管理', 'kisaragi' ); ?></a></p>
 	<?php endif; ?>
@@ -844,7 +823,7 @@ function kisaragi_sanitize_settings( $input, $current ) {
 			$settings[ $key ] = $input[ $key ] ? 1 : 0;
 		}
 	}
-	// 機能停止タブと既存キーの同期（二重管理しない）。
+	// 便利機能（stop_*）と既存キーの同期（二重管理しない）。
 	// stop_* が送信されていればそちらを正とし、無ければ既存キーから stop_* を合わせる。
 	$stop_sync = array(
 		'stop_news'        => 'news_enabled',
@@ -934,12 +913,11 @@ function kisaragi_save_settings_handler() {
 		: array();
 	// チェックボックスは未送信＝OFFとして扱う（タブ内の項目のみ）。
 	$tab_checkboxes = array(
-		'basic' => array( 'news_enabled', 'youtube_pip_enabled', 'remove_empty_p_enabled' ),
+		'basic' => array( 'news_enabled', 'youtube_pip_enabled', 'remove_empty_p_enabled', 'feat_seo', 'feat_toc', 'feat_pv', 'feat_smooth_scroll', 'feat_patterns', 'feat_youtube_pip', 'feat_tracking', 'feat_ab_tracking', 'feat_pr', 'feat_comments', 'feat_breadcrumb', 'feat_news', 'feat_ad_cpt', 'feat_part_cpt' ),
 		'speed' => array( 'speed_lazy_images', 'speed_lazy_iframes', 'speed_disable_emoji', 'speed_disable_embed', 'speed_prefetch', 'speed_font_preconnect', 'speed_pjax' ),
 		'other' => array( 'compat_enabled', 'compat_swell', 'compat_cocoon', 'compat_generic' ),
 		'ads'   => array( 'tracking_enabled' ),
 		'schema' => array( 'schema_website', 'schema_breadcrumb' ),
-		'stop'  => array( 'stop_seo', 'stop_toc', 'stop_pv', 'stop_smooth_scroll', 'stop_patterns', 'stop_news', 'stop_ad_cpt', 'stop_part_cpt', 'stop_youtube_pip', 'stop_tracking', 'stop_ab_tracking', 'stop_pr', 'stop_breadcrumb', 'stop_comments' ),
 	);
 	/**
 	 * タブごとのチェックボックスキー一覧（未送信＝OFF扱い）を変更する。
@@ -952,6 +930,22 @@ function kisaragi_save_settings_handler() {
 		foreach ( $tab_checkboxes[ $tab ] as $key ) {
 			if ( ! array_key_exists( $key, $input ) ) {
 				$input[ $key ] = 0;
+			}
+		}
+	}
+	if ( 'basic' === $tab ) {
+		// 便利機能セクションは「オン＝機能オン」で受け取り、保存先の stop_*（1=停止）へ反転する。
+		$feature_map = array(
+			'feat_seo' => 'stop_seo', 'feat_toc' => 'stop_toc', 'feat_pv' => 'stop_pv',
+			'feat_smooth_scroll' => 'stop_smooth_scroll', 'feat_patterns' => 'stop_patterns',
+			'feat_youtube_pip' => 'stop_youtube_pip', 'feat_tracking' => 'stop_tracking',
+			'feat_ab_tracking' => 'stop_ab_tracking', 'feat_pr' => 'stop_pr',
+			'feat_comments' => 'stop_comments', 'feat_breadcrumb' => 'stop_breadcrumb',
+			'feat_news' => 'stop_news', 'feat_ad_cpt' => 'stop_ad_cpt', 'feat_part_cpt' => 'stop_part_cpt',
+		);
+		foreach ( $feature_map as $feat_key => $stop_key ) {
+			if ( array_key_exists( $feat_key, $input ) ) {
+				$input[ $stop_key ] = $input[ $feat_key ] ? 0 : 1;
 			}
 		}
 	}

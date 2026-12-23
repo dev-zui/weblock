@@ -93,13 +93,13 @@ function kisaragi_metabox_html( $post ) {
 	echo '<span class="description">' . esc_html__( '設定すると、この記事を開いた訪問者をそのURLへ転送します（プレビュー時は転送しません）。', 'kisaragi' ) . '</span></p>';
 	$noindex_checked = get_post_meta( $post->ID, '_ksg_noindex', true ) ? ' checked' : '';
 	echo '<p><label><input type="checkbox" name="_ksg_noindex" value="1"' . $noindex_checked . '> ' . esc_html__( 'noindexにする', 'kisaragi' ) . '</label><br>'; // phpcs:ignore -- checked is static.
-	echo '<span class="description">' . esc_html__( '検索エンジンにインデックスさせない（noindex, follow）。KISARAGI設定「機能停止」でSEO出力を停止している場合は出力されません（SEOプラグイン側で設定してください）。', 'kisaragi' ) . '</span></p>';
+	echo '<span class="description">' . esc_html__( '検索エンジンにインデックスさせない（noindex, follow）。KISARAGI設定「基本設定＞便利機能」で「SEO/OGP・構造化データの出力」をオフにしている場合は出力されません（SEOプラグイン側で設定してください）。', 'kisaragi' ) . '</span></p>';
 	$hide_bc_checked = get_post_meta( $post->ID, '_ksg_hide_breadcrumb', true ) ? ' checked' : '';
 	echo '<p><label><input type="checkbox" name="_ksg_hide_breadcrumb" value="1"' . $hide_bc_checked . '> ' . esc_html__( 'パンくずリストを非表示にする', 'kisaragi' ) . '</label><br>'; // phpcs:ignore -- checked is static.
 	echo '<span class="description">' . esc_html__( 'このページではパンくずリストを表示しません（表示だけの設定で、構造化データのBreadcrumbListはそのまま出力されます）。', 'kisaragi' ) . '</span></p>';
 	echo '<p><label for="_ksg_canonical_url"><strong>' . esc_html__( 'カノニカルURL', 'kisaragi' ) . '</strong></label><br>';
 	echo '<input type="url" id="_ksg_canonical_url" name="_ksg_canonical_url" style="width:100%;max-width:100%;box-sizing:border-box;font-size:16px" value="' . esc_url( get_post_meta( $post->ID, '_ksg_canonical_url', true ) ) . '" placeholder="https://">';
-	echo '<span class="description">' . esc_html__( '空欄なら通常のURLがカノニカルになります。KISARAGI設定「機能停止」でSEO出力を停止している場合は反映されません（SEOプラグイン側で設定してください）。', 'kisaragi' ) . '</span></p>';
+	echo '<span class="description">' . esc_html__( '空欄なら通常のURLがカノニカルになります。KISARAGI設定「基本設定＞便利機能」で「SEO/OGP・構造化データの出力」をオフにしている場合は反映されません（SEOプラグイン側で設定してください）。', 'kisaragi' ) . '</span></p>';
 	if ( current_user_can( 'unfiltered_html' ) ) {
 		echo '<p><label for="_ksg_custom_css"><strong>' . esc_html__( 'カスタムCSS（この記事のみ）', 'kisaragi' ) . '</strong></label><br>';
 		echo '<textarea id="_ksg_custom_css" name="_ksg_custom_css" rows="5" style="width:100%;max-width:100%;box-sizing:border-box;font-size:16px" class="code">' . esc_textarea( get_post_meta( $post->ID, '_ksg_custom_css', true ) ) . '</textarea>';
@@ -324,9 +324,9 @@ function kisaragi_enqueue_editor_panel() {
 			'noindex'       => __( 'noindexにする', 'kisaragi' ),
 			'hideBreadcrumb' => __( 'パンくずリストを非表示にする', 'kisaragi' ),
 			'hideBreadcrumbHelp' => __( '表示だけの設定です。構造化データのBreadcrumbListはそのまま出力されます。', 'kisaragi' ),
-			'noindexHelp'   => __( '検索エンジンにインデックスさせない（noindex, follow）。KISARAGI設定「機能停止」でSEO出力を停止している場合は出力されません（SEOプラグイン側で設定してください）。', 'kisaragi' ),
+			'noindexHelp'   => __( '検索エンジンにインデックスさせない（noindex, follow）。KISARAGI設定「基本設定＞便利機能」で「SEO/OGP・構造化データの出力」をオフにしている場合は出力されません（SEOプラグイン側で設定してください）。', 'kisaragi' ),
 			'canonicalUrl'  => __( 'カノニカルURL', 'kisaragi' ),
-			'canonicalHelp' => __( '空欄なら通常のURLがカノニカルになります。KISARAGI設定「機能停止」でSEO出力を停止している場合は反映されません（SEOプラグイン側で設定してください）。', 'kisaragi' ),
+			'canonicalHelp' => __( '空欄なら通常のURLがカノニカルになります。KISARAGI設定「基本設定＞便利機能」で「SEO/OGP・構造化データの出力」をオフにしている場合は反映されません（SEOプラグイン側で設定してください）。', 'kisaragi' ),
 			'customCss'     => __( 'カスタムCSS（この記事のみ）', 'kisaragi' ),
 			'customCssHelp' => __( '管理者（unfiltered_html権限）のみ保存できます。', 'kisaragi' ),
 			'note'          => __( '固定ページはテンプレート「ブロック全幅」も使えます。', 'kisaragi' ),
@@ -516,7 +516,7 @@ add_action( 'wp_head', 'kisaragi_post_custom_css', 99 );
 
 /* -------------------------------------------------------------------------
  * noindex / カノニカルURL
- * KISARAGI設定「機能停止」の stop_seo がONの時はどちらも出力しない
+ * KISARAGI設定「便利機能」の「SEO/OGP・構造化データの出力」がオフの時はどちらも出力しない
  * （WeBlock SEO等のSEOプラグイン側で設定する想定）。
  * ---------------------------------------------------------------------- */
 /** この投稿をnoindexにするか。 */
