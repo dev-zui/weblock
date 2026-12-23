@@ -1,0 +1,22 @@
+/*
+ * WeBlock Code Highlight — admin tweaks on top of the shared
+ * admin-ui.css. Form controls stay at 16px or larger so mobile
+ * browsers never auto-zoom on focus.
+ */
+
+.wbcode-admin input[type="text"],
+.wbcode-admin input[type="number"],
+.wbcode-admin input[type="email"],
+.wbcode-admin input[type="password"],
+.wbcode-admin select,
+.wbcode-admin textarea {
+	font-size: 16px;
+}
+
+.wbcode-admin .form-table th {
+	width: 200px;
+}
+
+.wbcode-admin input[type="number"] {
+	width: 110px;
+}
