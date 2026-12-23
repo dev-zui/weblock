@@ -231,10 +231,18 @@ function weblock_cf_convert_acf_location( $location, &$dropped = null ) {
 				}
 				continue;
 			}
+			$rule_value = isset( $rule['value'] ) ? (string) $rule['value'] : '';
+			// Blocks registered by this plugin live under the
+			// "wbcf/" namespace (0.0.15). ACF block references in
+			// location rules ("acf/testimonial") are rewritten so
+			// an imported group attaches to the imported block.
+			if ( 'block' === $param && 0 === strpos( $rule_value, 'acf/' ) ) {
+				$rule_value = 'wbcf/' . substr( $rule_value, strlen( 'acf/' ) );
+			}
 			$clean[] = array(
 				'param'    => $param,
 				'operator' => isset( $rule['operator'] ) ? $rule['operator'] : '==',
-				'value'    => isset( $rule['value'] ) ? (string) $rule['value'] : '',
+				'value'    => $rule_value,
 			);
 		}
 		if ( $clean ) {
@@ -281,6 +289,10 @@ function weblock_cf_import_acf_group_array( $acf_group, $existing_id = 0, &$drop
 		'hide_on_screen'        => isset( $src['hide_on_screen'] ) && is_array( $src['hide_on_screen'] ) ? array_values( $src['hide_on_screen'] ) : array(),
 		'menu_order'            => isset( $src['menu_order'] ) ? (int) $src['menu_order'] : 0,
 		'show_in_rest'          => isset( $src['show_in_rest'] ) ? ( ! empty( $src['show_in_rest'] ) ? 1 : 0 ) : 1,
+		// Block definition (0.0.15): only our own exports carry it,
+		// nested in the "settings" key. ACF definitions arrive as
+		// separate block.json items and are applied afterwards.
+		'block'                 => isset( $acf_group['settings']['block'] ) && is_array( $acf_group['settings']['block'] ) ? $acf_group['settings']['block'] : array(),
 	);
 	return weblock_cf_save_group(
 		array(
@@ -293,6 +305,134 @@ function weblock_cf_import_acf_group_array( $acf_group, $existing_id = 0, &$drop
 		),
 		(int) $existing_id
 	);
+}
+
+/**
+ * Convert one ACF block.json definition to our block settings
+ * (0.0.15). The block is re-homed under the "wbcf/" namespace;
+ * the original full name is kept in "_source_name" so the
+ * matching field group can be found.
+ *
+ * @param array $item block.json item.
+ * @return array|null Block settings (+ _source_name), or null.
+ */
+function weblock_cf_convert_acf_block_json( $item ) {
+	if ( ! is_array( $item ) || empty( $item['name'] ) || ! is_string( $item['name'] ) ) {
+		return null;
+	}
+	$parts = explode( '/', $item['name'], 2 );
+	$slug  = isset( $parts[1] ) ? sanitize_key( $parts[1] ) : '';
+	if ( '' === $slug ) {
+		return null;
+	}
+	$icon = '';
+	if ( isset( $item['icon'] ) && is_string( $item['icon'] ) ) {
+		$icon = $item['icon'];
+	} elseif ( isset( $item['icon'] ) && is_array( $item['icon'] ) && isset( $item['icon']['src'] ) ) {
+		$icon = (string) $item['icon']['src'];
+	}
+	$keywords = array();
+	if ( isset( $item['keywords'] ) && is_array( $item['keywords'] ) ) {
+		foreach ( $item['keywords'] as $keyword ) {
+			if ( is_string( $keyword ) ) {
+				$keywords[] = $keyword;
+			}
+		}
+	}
+	$acf_supports = isset( $item['supports'] ) && is_array( $item['supports'] ) ? $item['supports'] : array();
+	$mode         = 'auto';
+	if ( isset( $item['acf']['mode'] ) && is_string( $item['acf']['mode'] ) ) {
+		$mode = $item['acf']['mode'];
+	}
+	return array(
+		'_source_name'   => (string) $item['name'],
+		'enabled'        => 1,
+		'name'           => $slug,
+		'title'          => isset( $item['title'] ) ? (string) $item['title'] : '',
+		'description'    => isset( $item['description'] ) ? (string) $item['description'] : '',
+		'category'       => isset( $item['category'] ) && is_string( $item['category'] ) ? $item['category'] : 'text',
+		'category_label' => '',
+		'icon'           => $icon,
+		'keywords'       => $keywords,
+		'mode'           => $mode,
+		'supports'       => array(
+			'align'             => ! empty( $acf_supports['align'] ),
+			'anchor'            => ! empty( $acf_supports['anchor'] ),
+			'custom_class_name' => ! isset( $acf_supports['customClassName'] ) || ! empty( $acf_supports['customClassName'] ),
+			'html'              => ! empty( $acf_supports['html'] ),
+			'multiple'          => ! isset( $acf_supports['multiple'] ) || ! empty( $acf_supports['multiple'] ),
+			'inserter'          => ! isset( $acf_supports['inserter'] ) || ! empty( $acf_supports['inserter'] ),
+		),
+	);
+}
+
+/**
+ * Apply a converted block definition: attach it to the field
+ * group whose location targets the block (the normal ACF shape),
+ * or create a fields-less group for it when no group matches, so
+ * the block itself is never lost.
+ *
+ * @param array $block_def Converted definition (with _source_name).
+ * @return bool True when a group was saved.
+ */
+function weblock_cf_apply_imported_block( $block_def ) {
+	$source = isset( $block_def['_source_name'] ) ? (string) $block_def['_source_name'] : '';
+	$slug   = isset( $block_def['name'] ) ? (string) $block_def['name'] : '';
+	if ( '' === $slug ) {
+		return false;
+	}
+	$full  = 'wbcf/' . $slug;
+	$block = $block_def;
+	unset( $block['_source_name'] );
+	foreach ( weblock_cf_get_groups( false ) as $group ) {
+		$targets = false;
+		foreach ( (array) $group['location'] as $rules ) {
+			foreach ( (array) $rules as $rule ) {
+				if ( isset( $rule['param'] ) && 'block' === $rule['param'] && isset( $rule['value'] )
+					&& in_array( (string) $rule['value'], array( $source, $full ), true ) ) {
+					$targets = true;
+					break 2;
+				}
+			}
+		}
+		if ( ! $targets ) {
+			continue;
+		}
+		$settings          = isset( $group['settings'] ) && is_array( $group['settings'] ) ? $group['settings'] : array();
+		$settings['block'] = $block;
+		$saved             = weblock_cf_save_group(
+			array(
+				'title'    => $group['title'],
+				'key'      => $group['key'],
+				'active'   => $group['active'],
+				'fields'   => $group['fields'],
+				'location' => $group['location'],
+				'settings' => $settings,
+			),
+			(int) $group['ID']
+		);
+		return $saved > 0;
+	}
+	// No group targets this block: create one so the definition
+	// survives; fields can be added to it afterwards.
+	$created = weblock_cf_save_group(
+		array(
+			'title'    => '' !== $block['title'] ? $block['title'] : $full,
+			'active'   => true,
+			'fields'   => array(),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'block',
+						'operator' => '==',
+						'value'    => $full,
+					),
+				),
+			),
+			'settings' => array( 'block' => $block ),
+		)
+	);
+	return $created > 0;
 }
 
 /**
@@ -896,11 +1036,20 @@ function weblock_cf_save_options_page_definition( $entry ) {
  * as out of scope instead of being guessed at.
  *
  * @param mixed $item One item.
- * @return string group|post_type|taxonomy|options_page|unknown
+ * @return string group|post_type|taxonomy|options_page|block_json|unknown
  */
 function weblock_cf_classify_import_item( $item ) {
 	if ( ! is_array( $item ) ) {
 		return 'unknown';
+	}
+	// ACF Blocks definition (block.json shape, 0.0.15): a namespaced
+	// "name" plus a title, and an "acf" key (or the block.json
+	// "$schema" / "apiVersion" markers). It carries no fields; the
+	// fields live in the field group whose location targets it.
+	if ( isset( $item['name'] ) && is_string( $item['name'] ) && false !== strpos( $item['name'], '/' )
+		&& isset( $item['title'] )
+		&& ( isset( $item['acf'] ) || isset( $item['$schema'] ) || isset( $item['apiVersion'] ) ) ) {
+		return 'block_json';
 	}
 	if ( isset( $item['fields'] ) && is_array( $item['fields'] ) ) {
 		return 'group';
@@ -979,6 +1128,7 @@ function weblock_cf_import_report_empty() {
 		'post_type'      => array( 'registered' => 0, 'skipped' => 0 ),
 		'taxonomy'       => array( 'registered' => 0, 'skipped' => 0 ),
 		'options_page'   => array( 'registered' => 0, 'skipped' => 0 ),
+		'block'          => array( 'registered' => 0, 'skipped' => 0 ),
 		'unsupported'    => 0,
 		'dropped_rules'  => 0,
 		'dropped_params' => array(),
@@ -995,7 +1145,24 @@ function weblock_cf_import_report_empty() {
  */
 function weblock_cf_import_items( $items ) {
 	$report = weblock_cf_import_report_empty();
+	// Block definitions (block.json) are applied AFTER the field
+	// groups, because a definition attaches to the group whose
+	// location targets it.
+	$block_defs = array();
+	$rest       = array();
 	foreach ( (array) $items as $item ) {
+		if ( 'block_json' === weblock_cf_classify_import_item( $item ) ) {
+			$converted = weblock_cf_convert_acf_block_json( $item );
+			if ( $converted ) {
+				$block_defs[] = $converted;
+			} else {
+				$report['block']['skipped']++;
+			}
+			continue;
+		}
+		$rest[] = $item;
+	}
+	foreach ( $rest as $item ) {
 		$kind = weblock_cf_classify_import_item( $item );
 		switch ( $kind ) {
 			case 'group':
@@ -1052,6 +1219,9 @@ function weblock_cf_import_items( $items ) {
 				break;
 		}
 	}
+	foreach ( $block_defs as $block_def ) {
+		$report['block'][ weblock_cf_apply_imported_block( $block_def ) ? 'registered' : 'skipped' ]++;
+	}
 	return $report;
 }
 
@@ -1077,9 +1247,15 @@ function weblock_cf_import_report_summary( $report ) {
 		'post_type'    => __( '投稿タイプ', 'weblock-custom-fields' ),
 		'taxonomy'     => __( 'タクソノミー', 'weblock-custom-fields' ),
 		'options_page' => __( '設定ページ', 'weblock-custom-fields' ),
+		'block'        => __( 'ブロック', 'weblock-custom-fields' ),
 	);
 	$parts  = array();
 	foreach ( $labels as $kind => $label ) {
+		if ( 'block' === $kind && empty( $report['block']['registered'] ) && empty( $report['block']['skipped'] ) ) {
+			// Only mention blocks when the file actually carried
+			// block definitions (pre-0.0.15 reports stay unchanged).
+			continue;
+		}
 		$counts = isset( $report[ $kind ] ) ? $report[ $kind ] : array( 'registered' => 0, 'skipped' => 0 );
 		$parts[] = sprintf(
 			/* translators: 1: kind label, 2: registered count, 3: skipped count. */

@@ -548,6 +548,7 @@ function weblock_cf_edit_page() {
 			<a href="#wbcf-sec-settings"><?php esc_html_e( 'グループ設定', 'weblock-custom-fields' ); ?></a>
 			<a href="#wbcf-sec-fields"><?php esc_html_e( 'フィールド', 'weblock-custom-fields' ); ?></a>
 			<a href="#wbcf-sec-location"><?php esc_html_e( '表示条件', 'weblock-custom-fields' ); ?></a>
+			<a href="#wbcf-sec-block"><?php esc_html_e( 'ブロック', 'weblock-custom-fields' ); ?></a>
 		</nav>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="wbcf-builder-form">
 			<?php wp_nonce_field( 'wbcf_save_group' ); ?>
@@ -639,6 +640,100 @@ function weblock_cf_edit_page() {
 				</p>
 			</div>
 
+			<?php $wbcf_block = $group && isset( $group['settings']['block'] ) ? $group['settings']['block'] : weblock_cf_sanitize_block_settings( array() ); ?>
+			<div class="wb-ui-card" id="wbcf-sec-block">
+				<div class="wb-ui-card__head">
+					<h2 class="wb-ui-card__title"><?php esc_html_e( 'ブロック', 'weblock-custom-fields' ); ?></h2>
+					<p class="wb-ui-card__desc"><?php esc_html_e( 'このグループをブロックエディターで使えるブロックとして登録します。表示はテーマ内のテンプレート（weblock-cf-blocks フォルダ）で制御でき、テンプレートが無い場合はフィールドの値がそのまま一覧表示されます。', 'weblock-custom-fields' ); ?></p>
+				</div>
+				<table class="form-table">
+					<tr>
+						<th><?php esc_html_e( 'ブロックとして登録', 'weblock-custom-fields' ); ?></th>
+						<td><label class="wb-ui-toggle"><input type="checkbox" name="block_enabled" value="1" <?php checked( ! empty( $wbcf_block['enabled'] ) ); ?>> <span><?php esc_html_e( 'このグループをブロックとして登録する', 'weblock-custom-fields' ); ?></span></label></td>
+					</tr>
+					<tr>
+						<th><label for="wbcf-block-name"><?php esc_html_e( 'ブロック名', 'weblock-custom-fields' ); ?></label><p class="wb-ui-desc-text"><?php esc_html_e( '半角英小文字・数字・ハイフン・アンダースコア。登録名は wbcf/ブロック名 になります。あとから変更すると、既存の投稿に挿入済みのブロックが表示されなくなるので注意してください。', 'weblock-custom-fields' ); ?></p></th>
+						<td><span>wbcf/</span><input type="text" id="wbcf-block-name" name="block_name" value="<?php echo esc_attr( $wbcf_block['name'] ); ?>" placeholder="testimonial" style="width:260px"></td>
+					</tr>
+					<tr>
+						<th><label for="wbcf-block-title"><?php esc_html_e( 'ブロックタイトル', 'weblock-custom-fields' ); ?></label><p class="wb-ui-desc-text"><?php esc_html_e( '空欄の場合はグループのタイトルを使います。', 'weblock-custom-fields' ); ?></p></th>
+						<td><input type="text" id="wbcf-block-title" name="block_title" value="<?php echo esc_attr( $wbcf_block['title'] ); ?>"></td>
+					</tr>
+					<tr>
+						<th><label for="wbcf-block-description"><?php esc_html_e( '説明', 'weblock-custom-fields' ); ?></label></th>
+						<td><textarea id="wbcf-block-description" name="block_description" rows="2" class="large-text"><?php echo esc_textarea( $wbcf_block['description'] ); ?></textarea></td>
+					</tr>
+					<tr>
+						<th><label for="wbcf-block-category"><?php esc_html_e( 'カテゴリー', 'weblock-custom-fields' ); ?></label><p class="wb-ui-desc-text"><?php esc_html_e( 'カスタムカテゴリーを使う場合は、下の2欄に入力してください（スラッグが優先されます）。カテゴリー名を入力すると、その名前でカテゴリー自体も登録されます。', 'weblock-custom-fields' ); ?></p></th>
+						<td>
+							<select id="wbcf-block-category" name="block_category">
+								<?php
+								$wbcf_block_categories = array(
+									'text'    => __( 'テキスト', 'weblock-custom-fields' ),
+									'media'   => __( 'メディア', 'weblock-custom-fields' ),
+									'design'  => __( 'デザイン', 'weblock-custom-fields' ),
+									'widgets' => __( 'ウィジェット', 'weblock-custom-fields' ),
+									'theme'   => __( 'テーマ', 'weblock-custom-fields' ),
+									'embed'   => __( '埋め込み', 'weblock-custom-fields' ),
+								);
+								if ( ! isset( $wbcf_block_categories[ $wbcf_block['category'] ] ) ) {
+									$wbcf_block_categories[ $wbcf_block['category'] ] = $wbcf_block['category'];
+								}
+								foreach ( $wbcf_block_categories as $cat_slug => $cat_label ) :
+									?>
+									<option value="<?php echo esc_attr( $cat_slug ); ?>" <?php selected( $wbcf_block['category'], $cat_slug ); ?>><?php echo esc_html( $cat_label ); ?></option>
+								<?php endforeach; ?>
+							</select>
+							<p style="margin:8px 0 4px"><label><?php esc_html_e( 'カスタムカテゴリ（スラッグ）', 'weblock-custom-fields' ); ?> <input type="text" name="block_category_custom" value="<?php echo esc_attr( in_array( $wbcf_block['category'], array( 'text', 'media', 'design', 'widgets', 'theme', 'embed' ), true ) ? '' : $wbcf_block['category'] ); ?>" style="width:200px"></label></p>
+							<p style="margin:4px 0 0"><label><?php esc_html_e( 'カスタムカテゴリ名', 'weblock-custom-fields' ); ?> <input type="text" name="block_category_label" value="<?php echo esc_attr( $wbcf_block['category_label'] ); ?>" style="width:200px"></label></p>
+						</td>
+					</tr>
+					<tr>
+						<th><?php esc_html_e( 'アイコン', 'weblock-custom-fields' ); ?></th>
+						<td><?php weblock_cf_icon_field( 'block_icon', $wbcf_block['icon'], 'wbcf-block-icon' ); ?></td>
+					</tr>
+					<tr>
+						<th><label for="wbcf-block-keywords"><?php esc_html_e( 'キーワード', 'weblock-custom-fields' ); ?></label><p class="wb-ui-desc-text"><?php esc_html_e( 'ブロック検索でヒットさせる語句。カンマ区切りで最大3つまで。', 'weblock-custom-fields' ); ?></p></th>
+						<td><input type="text" id="wbcf-block-keywords" name="block_keywords" value="<?php echo esc_attr( implode( ', ', (array) $wbcf_block['keywords'] ) ); ?>" class="large-text"></td>
+					</tr>
+					<tr>
+						<th><label for="wbcf-block-mode"><?php esc_html_e( '表示モード', 'weblock-custom-fields' ); ?></label><p class="wb-ui-desc-text"><?php esc_html_e( 'エディターでの初期表示です。「自動」は選択中は入力フォーム、それ以外はプレビューを表示します。', 'weblock-custom-fields' ); ?></p></th>
+						<td><select id="wbcf-block-mode" name="block_mode">
+							<option value="auto" <?php selected( $wbcf_block['mode'], 'auto' ); ?>><?php esc_html_e( '自動', 'weblock-custom-fields' ); ?></option>
+							<option value="preview" <?php selected( $wbcf_block['mode'], 'preview' ); ?>><?php esc_html_e( 'プレビュー', 'weblock-custom-fields' ); ?></option>
+							<option value="edit" <?php selected( $wbcf_block['mode'], 'edit' ); ?>><?php esc_html_e( '編集', 'weblock-custom-fields' ); ?></option>
+						</select></td>
+					</tr>
+					<tr>
+						<th><?php esc_html_e( '対応する要素（supports）', 'weblock-custom-fields' ); ?></th>
+						<td>
+							<?php
+							$wbcf_block_supports = array(
+								'align'             => __( '配置（左／中央／右／幅広／全幅）', 'weblock-custom-fields' ),
+								'anchor'            => __( 'HTMLアンカー', 'weblock-custom-fields' ),
+								'custom_class_name' => __( '追加CSSクラス', 'weblock-custom-fields' ),
+								'html'              => __( 'HTMLとして編集', 'weblock-custom-fields' ),
+								'multiple'          => __( '同じページで複数使用可', 'weblock-custom-fields' ),
+								'inserter'          => __( 'ブロック挿入UIに表示', 'weblock-custom-fields' ),
+							);
+							foreach ( $wbcf_block_supports as $support_key => $support_label ) :
+								?>
+								<label style="display:inline-block;margin:0 14px 6px 0"><input type="checkbox" name="block_supports[<?php echo esc_attr( $support_key ); ?>]" value="1" <?php checked( ! empty( $wbcf_block['supports'][ $support_key ] ) ); ?>> <?php echo esc_html( $support_label ); ?></label>
+							<?php endforeach; ?>
+						</td>
+					</tr>
+					<?php if ( ! empty( $wbcf_block['enabled'] ) && '' !== $wbcf_block['name'] ) : ?>
+					<tr>
+						<th><?php esc_html_e( 'テンプレート', 'weblock-custom-fields' ); ?></th>
+						<td>
+							<code><?php echo esc_html( '{テーマ}/weblock-cf-blocks/' . $wbcf_block['name'] . '.php' ); ?></code>
+							<p class="wb-ui-desc-text"><?php esc_html_e( 'このファイルがあると表示に使われます。テンプレート内では get_field() / the_field() / have_rows() でこのブロックの値を取得できます。', 'weblock-custom-fields' ); ?></p>
+						</td>
+					</tr>
+					<?php endif; ?>
+				</table>
+			</div>
+
 			<div class="wb-ui-footer-actions">
 				<?php submit_button( __( '保存', 'weblock-custom-fields' ), 'primary', 'submit', false ); ?>
 			</div>
@@ -688,6 +783,14 @@ function weblock_cf_handle_save_group() {
 	$group_id = isset( $_POST['group_id'] ) ? absint( $_POST['group_id'] ) : 0;
 	$fields   = isset( $_POST['fields_json'] ) ? json_decode( wp_unslash( $_POST['fields_json'] ), true ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised in save.
 	$location = isset( $_POST['location_json'] ) ? json_decode( wp_unslash( $_POST['location_json'] ), true ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	// Block supports: build every key explicitly, because unchecked
+	// checkboxes do not submit and the sanitiser would otherwise
+	// fall back to the defaults for the missing keys.
+	$block_supports_in = isset( $_POST['block_supports'] ) && is_array( $_POST['block_supports'] ) ? (array) wp_unslash( $_POST['block_supports'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- reduced to booleans below.
+	$block_supports    = array();
+	foreach ( array( 'align', 'anchor', 'custom_class_name', 'html', 'multiple', 'inserter' ) as $support_key ) {
+		$block_supports[ $support_key ] = ! empty( $block_supports_in[ $support_key ] ) ? 1 : 0;
+	}
 	$saved_id = weblock_cf_save_group(
 		array(
 			'title'    => isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '',
@@ -702,6 +805,24 @@ function weblock_cf_handle_save_group() {
 				'hide_on_screen'        => isset( $_POST['group_hide_on_screen'] ) ? (array) wp_unslash( $_POST['group_hide_on_screen'] ) : array(), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised in weblock_cf_sanitize_group_settings().
 				'menu_order'            => isset( $_POST['group_menu_order'] ) ? (int) $_POST['group_menu_order'] : 0,
 				'show_in_rest'          => ! empty( $_POST['group_show_in_rest'] ) ? 1 : 0,
+				// Block definition (0.0.15). The custom category slug
+				// wins over the select when filled in. Full
+				// sanitisation happens in
+				// weblock_cf_sanitize_block_settings().
+				'block'                 => array(
+					'enabled'        => ! empty( $_POST['block_enabled'] ),
+					'name'           => isset( $_POST['block_name'] ) ? sanitize_text_field( wp_unslash( $_POST['block_name'] ) ) : '',
+					'title'          => isset( $_POST['block_title'] ) ? sanitize_text_field( wp_unslash( $_POST['block_title'] ) ) : '',
+					'description'    => isset( $_POST['block_description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['block_description'] ) ) : '',
+					'category'       => isset( $_POST['block_category_custom'] ) && '' !== trim( (string) wp_unslash( $_POST['block_category_custom'] ) )
+						? sanitize_text_field( wp_unslash( $_POST['block_category_custom'] ) )
+						: ( isset( $_POST['block_category'] ) ? sanitize_text_field( wp_unslash( $_POST['block_category'] ) ) : '' ),
+					'category_label' => isset( $_POST['block_category_label'] ) ? sanitize_text_field( wp_unslash( $_POST['block_category_label'] ) ) : '',
+					'icon'           => isset( $_POST['block_icon'] ) ? sanitize_text_field( wp_unslash( $_POST['block_icon'] ) ) : '',
+					'keywords'       => isset( $_POST['block_keywords'] ) ? sanitize_text_field( wp_unslash( $_POST['block_keywords'] ) ) : '',
+					'mode'           => isset( $_POST['block_mode'] ) ? sanitize_key( wp_unslash( $_POST['block_mode'] ) ) : 'auto',
+					'supports'       => $block_supports,
+				),
 			),
 		),
 		$group_id

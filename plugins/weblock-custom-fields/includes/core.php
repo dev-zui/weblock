@@ -516,6 +516,96 @@ function weblock_cf_sanitize_group_settings( $settings ) {
 		// Only an explicitly saved 0 hides the group from REST; groups
 		// saved before 0.0.12 have no settings and stay included.
 		'show_in_rest'          => array_key_exists( 'show_in_rest', $settings ) ? ( ! empty( $settings['show_in_rest'] ) ? 1 : 0 ) : 1,
+		// Block definition (0.0.15). Groups saved before 0.0.15 have
+		// no "block" key and stay disabled.
+		'block'                 => weblock_cf_sanitize_block_settings( isset( $settings['block'] ) ? $settings['block'] : array() ),
+	);
+}
+
+/**
+ * Default block definition for a field group (0.0.15).
+ * A group only becomes a block when "enabled" is on and a valid
+ * name is set; the full block name is "wbcf/{name}".
+ *
+ * @return array
+ */
+function weblock_cf_block_settings_defaults() {
+	return array(
+		'enabled'        => 0,
+		'name'           => '',
+		'title'          => '',
+		'description'    => '',
+		'category'       => 'text',
+		'category_label' => '',
+		'icon'           => '',
+		'keywords'       => array(),
+		'mode'           => 'auto',
+		'supports'       => array(
+			'align'            => 0,
+			'anchor'           => 0,
+			'custom_class_name' => 1,
+			'html'             => 0,
+			'multiple'         => 1,
+			'inserter'         => 1,
+		),
+	);
+}
+
+/**
+ * Sanitise a group's block definition.
+ *
+ * @param mixed $block Raw block settings.
+ * @return array
+ */
+function weblock_cf_sanitize_block_settings( $block ) {
+	$defaults = weblock_cf_block_settings_defaults();
+	if ( ! is_array( $block ) ) {
+		return $defaults;
+	}
+	// Block name: the slug part only (the "wbcf/" namespace is added
+	// at registration). Must start with a letter or digit and use
+	// lowercase letters, digits, dashes and underscores, like a
+	// post type slug. Anything else is rejected to an empty name,
+	// which keeps the block unregistered.
+	$name = isset( $block['name'] ) ? sanitize_key( (string) $block['name'] ) : '';
+	if ( '' !== $name && ! preg_match( '/^[a-z0-9][a-z0-9_-]*$/', $name ) ) {
+		$name = '';
+	}
+	// Keywords: array, or a comma / newline separated string.
+	$keywords = array();
+	$raw_kw   = isset( $block['keywords'] ) ? $block['keywords'] : array();
+	if ( is_string( $raw_kw ) ) {
+		$raw_kw = preg_split( '/[\r\n,]+/', $raw_kw );
+	}
+	foreach ( (array) $raw_kw as $keyword ) {
+		$keyword = sanitize_text_field( (string) $keyword );
+		if ( '' !== $keyword && ! in_array( $keyword, $keywords, true ) ) {
+			$keywords[] = $keyword;
+		}
+		if ( count( $keywords ) >= 3 ) {
+			break;
+		}
+	}
+	$raw_supports = isset( $block['supports'] ) && is_array( $block['supports'] ) ? $block['supports'] : array();
+	$supports     = array();
+	foreach ( $defaults['supports'] as $support_key => $support_default ) {
+		$supports[ $support_key ] = array_key_exists( $support_key, $raw_supports )
+			? ( ! empty( $raw_supports[ $support_key ] ) ? 1 : 0 )
+			: $support_default;
+	}
+	return array(
+		'enabled'        => ! empty( $block['enabled'] ) ? 1 : 0,
+		'name'           => $name,
+		'title'          => isset( $block['title'] ) ? sanitize_text_field( (string) $block['title'] ) : '',
+		'description'    => isset( $block['description'] ) ? sanitize_textarea_field( (string) $block['description'] ) : '',
+		'category'       => isset( $block['category'] ) && '' !== $block['category'] ? sanitize_key( (string) $block['category'] ) : $defaults['category'],
+		'category_label' => isset( $block['category_label'] ) ? sanitize_text_field( (string) $block['category_label'] ) : '',
+		// Same storage rule as the post type / options page icons:
+		// a Dashicons class name, an image URL or an SVG data URI.
+		'icon'           => isset( $block['icon'] ) ? sanitize_text_field( (string) $block['icon'] ) : '',
+		'keywords'       => $keywords,
+		'mode'           => isset( $block['mode'] ) && in_array( $block['mode'], array( 'preview', 'edit', 'auto' ), true ) ? $block['mode'] : $defaults['mode'],
+		'supports'       => $supports,
 	);
 }
 
