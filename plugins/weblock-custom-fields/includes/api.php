@@ -331,6 +331,20 @@ function weblock_cf_attachment_array( $id ) {
  * @return mixed
  */
 function weblock_cf_get_field( $selector, $post_id = false ) {
+	// Block contexts (0.0.15): inside a block template, values come
+	// from the block's attributes, not from post meta. An explicit
+	// "block_..." target always resolves against the blocks.
+	if ( function_exists( 'weblock_cf_resolve_block_field' ) ) {
+		$block_hit = weblock_cf_resolve_block_field( $selector, $post_id );
+		if ( null !== $block_hit ) {
+			$field = $block_hit['field'];
+			$value = $block_hit['value'];
+			if ( null === $value && $field && '' !== $field['default'] ) {
+				$value = $field['default'];
+			}
+			return weblock_cf_format_value( $field ? $field : array(), $value );
+		}
+	}
 	$field = weblock_cf_find_field( $selector );
 	$name  = $field ? $field['name'] : $selector;
 	$value = weblock_cf_raw_value( $name, $post_id ? $post_id : get_the_ID() );
