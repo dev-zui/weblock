@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_DARK_ADMIN_VERSION', '0.0.6') );
+define( 'WEBLOCK_DARK_ADMIN_VERSION', '0.0.6' );
 define( 'WEBLOCK_DARK_ADMIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_DARK_ADMIN_URL', plugin_dir_url( __FILE__ ) );
 
