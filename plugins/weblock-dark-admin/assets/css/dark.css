@@ -160,8 +160,9 @@ body.wbda-dark .widefat tfoot th {
 }
 body.wbda-dark .widefat td,
 body.wbda-dark .widefat th { border-bottom-color: #343c42; }
-body.wbda-dark .stripes > tbody > :nth-child(odd),
+body.wbda-dark .striped > tbody > :nth-child(odd),
 body.wbda-dark .alternate { background-color: #232a2f; }
+body.wbda-dark .striped > tbody > :nth-child(even) { background-color: #1f262b; }
 body.wbda-dark .widefat .row-actions { color: #a7aaad; }
 body.wbda-dark .wp-list-table .toggle-row:before { color: #a7aaad; }
 body.wbda-dark .tablenav { color: #c3c4c7; }
@@ -415,3 +416,126 @@ body.wbda-dark.wbda-editor-chrome .components-popover__content {
 }
 body.wbda-dark.wbda-editor-chrome .block-editor-inserter__panel-header,
 body.wbda-dark.wbda-editor-chrome .block-editor-inserter__content { background: #1f262b; color: #e2e4e7; }
+
+/* ---------- Leftover light surfaces ---------- */
+body.wbda-dark .plugin-update-tr td { background: #2a2416; color: #e2e4e7; }
+body.wbda-dark .notice-alt { background: #232a2f; }
+body.wbda-dark .welcome-panel {
+	background: #1f262b;
+	border-color: #3a434a;
+	color: #e2e4e7;
+}
+body.wbda-dark .welcome-panel h2,
+body.wbda-dark .welcome-panel h3 { color: #e2e4e7; }
+body.wbda-dark .comment-ays,
+body.wbda-dark .comment-respond { background: #232a2f; border-color: #3a434a; }
+body.wbda-dark #the-comment-list .unapproved td,
+body.wbda-dark #the-comment-list .unapproved th { background: #2a2416; }
+body.wbda-dark tr.inline-edit-row td,
+body.wbda-dark .inline-editor { background: #232a2f; }
+body.wbda-dark .menu-item-handle,
+body.wbda-dark .menu-item-settings,
+body.wbda-dark .manage-menus,
+body.wbda-dark #nav-menu-header,
+body.wbda-dark #nav-menu-footer {
+	background: #232a2f;
+	border-color: #3a434a;
+	color: #e2e4e7;
+}
+body.wbda-dark .widget-top,
+body.wbda-dark .widget-inside,
+body.wbda-dark .widgets-holder-wrap {
+	background: #1f262b;
+	border-color: #3a434a;
+	color: #e2e4e7;
+}
+body.wbda-dark .widget-title h3,
+body.wbda-dark .widget-title h4 { color: #e2e4e7; }
+body.wbda-dark .health-check-accordion-heading,
+body.wbda-dark .privacy-settings-accordion-heading,
+body.wbda-dark .accordion-section-title {
+	background: #232a2f;
+	color: #e2e4e7;
+}
+body.wbda-dark .health-check-accordion-panel,
+body.wbda-dark .accordion-section-content {
+	background: #1f262b;
+	color: #e2e4e7;
+}
+body.wbda-dark .health-check-accordion,
+body.wbda-dark .privacy-settings-accordion { border-color: #3a434a; }
+body.wbda-dark .attachments-browser .media-toolbar { background: #1f262b; border-color: #3a434a; }
+body.wbda-dark .attachment-info .details,
+body.wbda-dark .attachment-info .settings { color: #c3c4c7; }
+
+/* ---------- Customizer (controls pane) ---------- */
+body.wbda-dark .wp-full-overlay-sidebar,
+body.wbda-dark #customize-controls {
+	background: #1f262b;
+	color: #e2e4e7;
+}
+body.wbda-dark #customize-controls .customize-info .accordion-section-title,
+body.wbda-dark .customize-section-title,
+body.wbda-dark #customize-controls .panel-meta.customize-info .accordion-section-title {
+	background: #232a2f;
+	color: #e2e4e7;
+	border-color: #3a434a;
+}
+body.wbda-dark .customize-control-title,
+body.wbda-dark #customize-controls .description { color: #e2e4e7; }
+body.wbda-dark .customize-panel-back,
+body.wbda-dark .customize-section-back {
+	background: #232a2f;
+	border-color: #3a434a;
+	color: #e2e4e7;
+}
+body.wbda-dark #customize-header-actions { background: #191f24; border-bottom-color: #3a434a; }
+body.wbda-dark #customize-footer-actions { background: #191f24; border-top-color: #3a434a; }
+
+/* ---------- WeBlock shared admin UI (.wb-ui) ---------- */
+body.wbda-dark .wb-ui-card {
+	background: #1f262b;
+	border-color: #3a434a;
+	color: #e2e4e7;
+}
+body.wbda-dark .wb-ui-card__title,
+body.wbda-dark .wb-ui-header__main h1 { color: #e2e4e7; }
+body.wbda-dark .wb-ui-header__desc { color: #a7aaad; }
+body.wbda-dark .wb-ui-tabs { border-bottom-color: #3a434a; }
+body.wbda-dark .wb-ui-tabs a,
+body.wbda-dark .wb-ui-tab { color: #c3c4c7; }
+body.wbda-dark .wb-ui-tabs a:hover,
+body.wbda-dark .wb-ui-tab:hover { background: #232a2f; color: #fff; }
+body.wbda-dark .wb-ui-tabs a.is-active,
+body.wbda-dark .wb-ui-tab.is-active { background: #e2e4e7; color: #161b1f; }
+body.wbda-dark .wb-ui-btn {
+	background: #2c3338;
+	border-color: #5a646c;
+	color: #e2e4e7;
+}
+body.wbda-dark .wb-ui-btn:hover { background: #3a434a; color: #fff; }
+body.wbda-dark .wb-ui-chip {
+	background: #232a2f;
+	border-color: #3a434a;
+	color: #e2e4e7;
+}
+body.wbda-dark .wb-ui .form-table input[type="text"],
+body.wbda-dark .wb-ui .form-table input[type="email"],
+body.wbda-dark .wb-ui .form-table input[type="url"],
+body.wbda-dark .wb-ui .form-table input[type="number"],
+body.wbda-dark .wb-ui .form-table input[type="password"],
+body.wbda-dark .wb-ui .form-table input[type="search"],
+body.wbda-dark .wb-ui .form-table select,
+body.wbda-dark .wb-ui .form-table textarea,
+body.wbda-dark .wb-ui input[type="text"],
+body.wbda-dark .wb-ui input[type="number"],
+body.wbda-dark .wb-ui select,
+body.wbda-dark .wb-ui textarea {
+	background: #14181c;
+	border-color: #4a545c;
+	color: #e2e4e7;
+}
+body.wbda-dark .wb-ui code { background: #2c3338; color: #e2e4e7; }
+body.wbda-dark .wb-ui .form-table th,
+body.wbda-dark .wb-ui label { color: #e2e4e7; }
+body.wbda-dark .wb-ui .description { color: #a7aaad; }
