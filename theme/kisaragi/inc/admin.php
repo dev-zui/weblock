@@ -21,7 +21,7 @@ require_once __DIR__ . '/admin-editor.php';
 function kisaragi_admin_menu() {
 	add_menu_page(
 		__( 'KISARAGI', 'kisaragi' ),
-		__( 'KISARAGI', 'kisaragi' ),
+		__( 'KISARAGI設定', 'kisaragi' ),
 		'edit_theme_options',
 		'kisaragi',
 		'kisaragi_admin_page',
@@ -130,7 +130,7 @@ function kisaragi_admin_page() {
 		<div class="wb-ui-header">
 			<div class="wb-ui-topbar">
 				<div class="wb-ui-brand">
-					<img class="wb-ui-brand__logo" src="<?php echo esc_url( KISARAGI_URI . '/assets/img/logo.png' ); ?>" alt="KISARAGI">
+					<img class="wb-ui-brand__logo" src="<?php echo esc_url( KISARAGI_URI . '/assets/img/logo-white.png' ); ?>" alt="KISARAGI">
 					<span class="wb-ui-brand__sep"></span>
 					<span class="wb-ui-brand__name"><?php esc_html_e( 'KISARAGI設定', 'kisaragi' ); ?></span>
 					<span class="wb-ui-brand__version">v<?php echo esc_html( KISARAGI_VERSION ); ?></span>
