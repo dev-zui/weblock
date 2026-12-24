@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック31種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.124
+Version: 1.10.125
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -1568,7 +1568,7 @@ body.ksg-preset-landing .ksg-hero{padding-top:calc(var(--ksg-header-height-pc,72
 .ksg-timeline::before{content:"";position:absolute;left:17px;top:10px;bottom:10px;width:2px;background:var(--ksg-line);border-radius:2px}
 .ksg-timeline-item{position:relative;padding:0 0 38px 56px}
 .ksg-timeline-item:last-child{padding-bottom:4px}
-.ksg-timeline-item__dot{position:absolute;left:6px;top:5px;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--ksg-main);box-shadow:0 0 0 5px color-mix(in srgb,var(--ksg-main) 12%,transparent)}
+.ksg-timeline-item__dot{position:absolute;left:0;top:5px;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--ksg-main);box-shadow:0 0 0 5px color-mix(in srgb,var(--ksg-main) 12%,transparent)}
 .ksg-timeline-item__date{display:inline-block;font-size:.8em;font-weight:800;letter-spacing:.06em;color:var(--ksg-main);background:color-mix(in srgb,var(--ksg-main) 9%,#fff);border-radius:999px;padding:3px 14px;margin-bottom:10px}
 .ksg-timeline-item__title{font-size:1.16em;margin:0 0 8px;color:var(--ksg-sub)}
 .ksg-timeline-item__body{color:var(--ksg-muted);line-height:1.85;max-width:680px}
