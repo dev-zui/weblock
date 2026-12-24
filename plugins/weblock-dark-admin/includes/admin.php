@@ -122,6 +122,10 @@ function weblock_dark_admin_body_class( $classes ) {
 	if ( ! empty( $settings['editor_chrome'] ) ) {
 		$classes .= ' wbda-editor-chrome';
 	}
+	$palette = isset( $settings['palette'] ) ? $settings['palette'] : 'navy';
+	if ( in_array( $palette, array( 'dim', 'black' ), true ) ) {
+		$classes .= ' wbda-pal-' . $palette;
+	}
 	if ( 'dark' === weblock_dark_admin_user_theme() ) {
 		$classes .= ' wbda-dark';
 	}
@@ -259,6 +263,26 @@ function weblock_dark_admin_settings_screen() {
 								</label>
 							</div>
 							<p class="description"><?php esc_html_e( 'まだ切り替えをしていないユーザーに適用されるテーマです。切り替え済みのユーザーには、その人の選択が優先されます。', 'weblock-dark-admin' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th><?php esc_html_e( 'ダークの配色', 'weblock-dark-admin' ); ?></th>
+						<td>
+							<div class="wb-ui-chips">
+								<label class="wb-ui-chip">
+									<input type="radio" name="wbda_settings[palette]" value="navy" <?php checked( $s['palette'], 'navy' ); ?>>
+									<?php esc_html_e( '暗い青', 'weblock-dark-admin' ); ?>
+								</label>
+								<label class="wb-ui-chip">
+									<input type="radio" name="wbda_settings[palette]" value="dim" <?php checked( $s['palette'], 'dim' ); ?>>
+									<?php esc_html_e( '明るい青', 'weblock-dark-admin' ); ?>
+								</label>
+								<label class="wb-ui-chip">
+									<input type="radio" name="wbda_settings[palette]" value="black" <?php checked( $s['palette'], 'black' ); ?>>
+									<?php esc_html_e( '真っ黒', 'weblock-dark-admin' ); ?>
+								</label>
+							</div>
+							<p class="description"><?php esc_html_e( 'ダークテーマの色味です。「明るい青」は昔のTwitterのダークテーマのような明るめの青系、「真っ黒」は背景が純黒になります。', 'weblock-dark-admin' ); ?></p>
 						</td>
 					</tr>
 					<tr>

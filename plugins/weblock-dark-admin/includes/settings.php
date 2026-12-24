@@ -11,6 +11,7 @@ function weblock_dark_admin_default_settings() {
 	return array(
 		'enabled'       => 1,
 		'default_theme' => 'dark',
+		'palette'       => 'navy',
 		'editor_chrome' => 1,
 	);
 }
@@ -26,6 +27,7 @@ function weblock_dark_admin_sanitize_settings( $input ) {
 	$out['enabled']       = ! empty( $input['enabled'] ) ? 1 : 0;
 	$out['editor_chrome'] = ! empty( $input['editor_chrome'] ) ? 1 : 0;
 	$out['default_theme'] = ( isset( $input['default_theme'] ) && 'light' === $input['default_theme'] ) ? 'light' : 'dark';
+	$out['palette']       = ( isset( $input['palette'] ) && in_array( $input['palette'], array( 'navy', 'dim', 'black' ), true ) ) ? $input['palette'] : 'navy';
 	return $out;
 }
 
