@@ -1,0 +1,417 @@
+/*
+ * WeBlock Dark Admin — dark theme for the WordPress admin.
+ * Every rule is gated by body.wbda-dark so the admin-bar toggle can
+ * flip the theme instantly without a reload.
+ *
+ * Palette:
+ *   page background  #161b1f
+ *   surface          #1f262b
+ *   surface alt      #232a2f
+ *   border           #3a434a
+ *   text             #e2e4e7
+ *   muted text       #a7aaad
+ *   link             #72aee6
+ */
+
+/* ---------- Admin-bar toggle icons (needed in both themes) ---------- */
+#wp-admin-bar-wbda-toggle .wbda-icon { display: inline-flex; align-items: center; height: 32px; }
+#wp-admin-bar-wbda-toggle .wbda-icon svg { display: block; }
+#wp-admin-bar-wbda-toggle .wbda-icon--sun { display: none; }
+body.wbda-dark #wp-admin-bar-wbda-toggle .wbda-icon--sun { display: inline-flex; }
+body.wbda-dark #wp-admin-bar-wbda-toggle .wbda-icon--moon { display: none; }
+
+/* ---------- Base ---------- */
+body.wbda-dark {
+	color-scheme: dark;
+	background: #161b1f;
+	color: #e2e4e7;
+}
+body.wbda-dark #wpwrap,
+body.wbda-dark #wpcontent,
+body.wbda-dark #wpbody-content {
+	background: #161b1f;
+}
+body.wbda-dark #wpfooter { color: #a7aaad; }
+body.wbda-dark #wpfooter a { color: #72aee6; }
+
+body.wbda-dark h1,
+body.wbda-dark h2,
+body.wbda-dark h3,
+body.wbda-dark h4,
+body.wbda-dark h5,
+body.wbda-dark h6,
+body.wbda-dark .wrap h1,
+body.wbda-dark .wrap h2 {
+	color: #e2e4e7;
+}
+body.wbda-dark a { color: #72aee6; }
+body.wbda-dark a:hover,
+body.wbda-dark a:focus { color: #a5c8f0; }
+body.wbda-dark .description,
+body.wbda-dark p.description,
+body.wbda-dark .form-wrap p,
+body.wbda-dark .help { color: #a7aaad; }
+
+/* ---------- Admin bar ---------- */
+body.wbda-dark #wpadminbar {
+	background: #0f1418;
+	color: #e2e4e7;
+}
+body.wbda-dark #wpadminbar .ab-item,
+body.wbda-dark #wpadminbar a.ab-item,
+body.wbda-dark #wpadminbar > #wp-toolbar span.ab-label,
+body.wbda-dark #wpadminbar > #wp-toolbar span.noticon {
+	color: #e2e4e7;
+}
+body.wbda-dark #wpadminbar .ab-top-menu > li.hover > .ab-item,
+body.wbda-dark #wpadminbar.nojq .quicklinks .ab-top-menu > li > .ab-item:focus,
+body.wbda-dark #wpadminbar:not(.mobile) .ab-top-menu > li:hover > .ab-item,
+body.wbda-dark #wpadminbar:not(.mobile) .ab-top-menu > li > .ab-item:focus {
+	background: #232a2f;
+	color: #72aee6;
+}
+body.wbda-dark #wpadminbar .menupop .ab-sub-wrapper,
+body.wbda-dark #wpadminbar .shortlink-input {
+	background: #1f262b;
+	box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+body.wbda-dark #wpadminbar .ab-submenu .ab-item { color: #c3c4c7; }
+body.wbda-dark #wpadminbar .quicklinks .menupop ul li a:hover,
+body.wbda-dark #wpadminbar .quicklinks .menupop ul li a:focus { color: #72aee6; }
+
+/* ---------- Side menu ---------- */
+body.wbda-dark #adminmenuback,
+body.wbda-dark #adminmenuwrap,
+body.wbda-dark #adminmenu {
+	background: #191f24;
+}
+body.wbda-dark #adminmenu a { color: #d6d8da; }
+body.wbda-dark #adminmenu div.wp-menu-image:before { color: rgba(230, 233, 235, 0.7); }
+body.wbda-dark #adminmenu .wp-submenu {
+	background: #232a2f;
+}
+body.wbda-dark #adminmenu .wp-submenu a { color: #c3c4c7; }
+body.wbda-dark #adminmenu .wp-submenu a:hover,
+body.wbda-dark #adminmenu .wp-submenu a:focus { color: #72aee6; }
+body.wbda-dark #adminmenu a:hover,
+body.wbda-dark #adminmenu li.menu-top:hover,
+body.wbda-dark #adminmenu li.opensub > a.menu-top,
+body.wbda-dark #adminmenu li > a.menu-top:focus {
+	background: #232a2f;
+	color: #72aee6;
+}
+body.wbda-dark #adminmenu li.wp-has-current-submenu a.wp-has-current-submenu,
+body.wbda-dark #adminmenu li.current a.menu-top,
+body.wbda-dark .folded body.wbda-dark #adminmenu li.wp-has-current-submenu,
+body.wbda-dark #adminmenu .wp-menu-arrow,
+body.wbda-dark #adminmenu .wp-has-current-submenu .wp-submenu .wp-submenu-head,
+body.wbda-dark #adminmenu li.current a .wp-menu-arrow {
+	background: #2271b1;
+	color: #fff;
+}
+body.wbda-dark #adminmenu .wp-submenu li.current a { color: #fff; }
+body.wbda-dark #collapse-menu { color: #a7aaad; }
+body.wbda-dark #collapse-menu:hover { color: #72aee6; }
+body.wbda-dark #adminmenu .awaiting-mod,
+body.wbda-dark #adminmenu .update-plugins { background: #d63638; color: #fff; }
+
+/* ---------- Boxes / metaboxes ---------- */
+body.wbda-dark .postbox,
+body.wbda-dark .card,
+body.wbda-dark #dashboard-widgets .postbox-container .empty-container {
+	background: #1f262b;
+	border-color: #3a434a;
+	color: #e2e4e7;
+}
+body.wbda-dark .postbox-header {
+	border-bottom-color: #3a434a;
+}
+body.wbda-dark .postbox .hndle,
+body.wbda-dark .postbox-header h2,
+body.wbda-dark .stuffbox .hndle {
+	color: #e2e4e7;
+	border-bottom-color: #3a434a;
+}
+body.wbda-dark .metabox-holder .postbox > h3,
+body.wbda-dark .metabox-holder .stuffbox > h3 {
+	background: #1f262b;
+	border-bottom-color: #3a434a;
+	color: #e2e4e7;
+}
+body.wbda-dark #poststuff .inside,
+body.wbda-dark .postbox .inside { color: #e2e4e7; }
+body.wbda-dark .handle-order-higher,
+body.wbda-dark .handle-order-lower,
+body.wbda-dark .toggle-indicator { color: #a7aaad; }
+
+/* ---------- Tables ---------- */
+body.wbda-dark .widefat {
+	background: #1f262b;
+	border-color: #3a434a;
+	color: #e2e4e7;
+}
+body.wbda-dark .widefat thead td,
+body.wbda-dark .widefat thead th,
+body.wbda-dark .widefat tfoot td,
+body.wbda-dark .widefat tfoot th {
+	background: #262d33;
+	border-color: #3a434a;
+	color: #e2e4e7;
+}
+body.wbda-dark .widefat td,
+body.wbda-dark .widefat th { border-bottom-color: #343c42; }
+body.wbda-dark .stripes > tbody > :nth-child(odd),
+body.wbda-dark .alternate { background-color: #232a2f; }
+body.wbda-dark .widefat .row-actions { color: #a7aaad; }
+body.wbda-dark .wp-list-table .toggle-row:before { color: #a7aaad; }
+body.wbda-dark .tablenav { color: #c3c4c7; }
+body.wbda-dark .tablenav .tablenav-pages { color: #c3c4c7; }
+body.wbda-dark .subsubsub { color: #a7aaad; }
+body.wbda-dark .subsubsub a .count,
+body.wbda-dark .subsubsub a.current .count { color: #a7aaad; }
+
+/* ---------- Forms ---------- */
+body.wbda-dark input[type="text"],
+body.wbda-dark input[type="email"],
+body.wbda-dark input[type="url"],
+body.wbda-dark input[type="password"],
+body.wbda-dark input[type="search"],
+body.wbda-dark input[type="number"],
+body.wbda-dark input[type="tel"],
+body.wbda-dark input[type="date"],
+body.wbda-dark input[type="time"],
+body.wbda-dark input[type="datetime-local"],
+body.wbda-dark input[type="month"],
+body.wbda-dark input[type="week"],
+body.wbda-dark select,
+body.wbda-dark textarea {
+	background: #14181c;
+	border-color: #4a545c;
+	color: #e2e4e7;
+	box-shadow: none;
+}
+body.wbda-dark input[type="text"]:focus,
+body.wbda-dark input[type="email"]:focus,
+body.wbda-dark input[type="url"]:focus,
+body.wbda-dark input[type="password"]:focus,
+body.wbda-dark input[type="search"]:focus,
+body.wbda-dark input[type="number"]:focus,
+body.wbda-dark select:focus,
+body.wbda-dark textarea:focus {
+	border-color: #72aee6;
+	box-shadow: 0 0 0 1px #72aee6;
+	color: #fff;
+}
+body.wbda-dark input::placeholder,
+body.wbda-dark textarea::placeholder { color: #787c82; }
+body.wbda-dark .form-table th,
+body.wbda-dark .form-wrap label { color: #e2e4e7; }
+body.wbda-dark fieldset legend { color: #e2e4e7; }
+
+/* ---------- Buttons ---------- */
+body.wbda-dark .button,
+body.wbda-dark .button-secondary {
+	background: #2c3338;
+	border-color: #5a646c;
+	color: #e2e4e7;
+}
+body.wbda-dark .button:hover,
+body.wbda-dark .button-secondary:hover,
+body.wbda-dark .button:focus,
+body.wbda-dark .button-secondary:focus {
+	background: #3a434a;
+	border-color: #72aee6;
+	color: #fff;
+}
+body.wbda-dark .button-primary {
+	background: #2271b1;
+	border-color: #2271b1;
+	color: #fff;
+}
+body.wbda-dark .button-primary:hover,
+body.wbda-dark .button-primary:focus {
+	background: #135e96;
+	border-color: #135e96;
+	color: #fff;
+}
+body.wbda-dark .button-link { color: #72aee6; }
+body.wbda-dark .button-link:hover { color: #a5c8f0; }
+body.wbda-dark .page-title-action {
+	background: #2c3338;
+	border-color: #5a646c;
+	color: #e2e4e7;
+}
+body.wbda-dark .page-title-action:hover { background: #3a434a; color: #fff; border-color: #72aee6; }
+
+/* ---------- Notices ---------- */
+body.wbda-dark .notice,
+body.wbda-dark div.updated,
+body.wbda-dark div.error,
+body.wbda-dark .update-nag {
+	background: #1f262b;
+	color: #e2e4e7;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+body.wbda-dark .notice p,
+body.wbda-dark div.updated p { color: #e2e4e7; }
+body.wbda-dark .notice-dismiss:before { color: #a7aaad; }
+
+/* ---------- Tabs ---------- */
+body.wbda-dark .nav-tab-wrapper,
+body.wbda-dark .wrap h2.nav-tab-wrapper,
+body.wbda-dark h1.nav-tab-wrapper { border-bottom-color: #3a434a; }
+body.wbda-dark .nav-tab {
+	background: #232a2f;
+	border-color: #3a434a;
+	color: #c3c4c7;
+}
+body.wbda-dark .nav-tab:hover { background: #2c3338; color: #fff; }
+body.wbda-dark .nav-tab-active,
+body.wbda-dark .nav-tab-active:hover {
+	background: #161b1f;
+	border-bottom-color: #161b1f;
+	color: #fff;
+}
+
+/* ---------- Help / screen options ---------- */
+body.wbda-dark #contextual-help-wrap,
+body.wbda-dark #screen-options-wrap {
+	background: #1f262b;
+	border-color: #3a434a;
+	color: #e2e4e7;
+}
+body.wbda-dark #contextual-help-back {
+	background: #232a2f;
+	border-color: #3a434a;
+}
+body.wbda-dark .contextual-help-tabs .active { background: #1f262b; border-color: #3a434a; }
+body.wbda-dark .contextual-help-tabs a { color: #c3c4c7; }
+body.wbda-dark #screen-meta-links .show-settings {
+	background: #1f262b;
+	border-color: #3a434a;
+	color: #c3c4c7;
+	box-shadow: none;
+}
+
+/* ---------- Dashboard ---------- */
+body.wbda-dark #dashboard_right_now .sub,
+body.wbda-dark .community-events-footer,
+body.wbda-dark #dashboard-widgets h3,
+body.wbda-dark #dashboard-widgets h4 { color: #e2e4e7; }
+body.wbda-dark .community-events li { color: #c3c4c7; }
+body.wbda-dark #activity-widget #the-comment-list .comment-item { background: #232a2f; }
+body.wbda-dark #future-posts ul span,
+body.wbda-dark #published-posts ul span { color: #a7aaad; }
+
+/* ---------- Plugins / themes screens ---------- */
+body.wbda-dark .plugin-card {
+	background: #1f262b;
+	border-color: #3a434a;
+	color: #e2e4e7;
+}
+body.wbda-dark .plugin-card-bottom { background: #232a2f; border-top-color: #3a434a; color: #c3c4c7; }
+body.wbda-dark .wp-filter {
+	background: #1f262b;
+	border-color: #3a434a;
+	color: #c3c4c7;
+}
+body.wbda-dark .filter-count .count { background: #3a434a; color: #e2e4e7; }
+body.wbda-dark .theme-browser .theme {
+	background: #1f262b;
+	border-color: #3a434a;
+}
+body.wbda-dark .theme-browser .theme .theme-name { background: #1f262b; color: #e2e4e7; }
+body.wbda-dark .theme-overlay .theme-info,
+body.wbda-dark .theme-overlay { background: #161b1f; color: #e2e4e7; }
+body.wbda-dark .plugins .active td,
+body.wbda-dark .plugins .active th { background: #1c2b38; }
+body.wbda-dark .plugins .inactive td,
+body.wbda-dark .plugins .inactive th { background: #1f262b; }
+body.wbda-dark .plugin-update-tr .notice { background: #2a2416; }
+
+/* ---------- Media modal ---------- */
+body.wbda-dark .media-modal-content,
+body.wbda-dark .media-frame-content,
+body.wbda-dark .media-frame-title,
+body.wbda-dark .media-frame-router,
+body.wbda-dark .media-frame-toolbar .media-toolbar {
+	background: #1f262b;
+	color: #e2e4e7;
+	border-color: #3a434a;
+}
+body.wbda-dark .media-menu-item { color: #c3c4c7; }
+body.wbda-dark .media-menu-item.active { color: #fff; }
+body.wbda-dark .attachment-details .setting span,
+body.wbda-dark .compat-item label span { color: #a7aaad; }
+body.wbda-dark .media-sidebar { background: #232a2f; border-left-color: #3a434a; }
+
+/* ---------- Classic editor ---------- */
+body.wbda-dark #postdivrich,
+body.wbda-dark .wp-editor-container { border-color: #3a434a; }
+body.wbda-dark .wp-switch-editor {
+	background: #232a2f;
+	border-color: #3a434a;
+	color: #c3c4c7;
+}
+body.wbda-dark .html-active .switch-html,
+body.wbda-dark .tmce-active .switch-tmce { background: #14181c; color: #fff; }
+body.wbda-dark textarea.wp-editor-area {
+	background: #14181c;
+	color: #e2e4e7;
+}
+body.wbda-dark #major-publishing-actions,
+body.wbda-dark #minor-publishing-actions {
+	background: #232a2f;
+	border-color: #3a434a;
+}
+body.wbda-dark #misc-publishing-actions,
+body.wbda-dark .misc-pub-section { color: #c3c4c7; border-color: #3a434a; }
+body.wbda-dark .categorydiv div.tabs-panel,
+body.wbda-dark .customlinkdiv div.tabs-panel,
+body.wbda-dark .posttypediv div.tabs-panel,
+body.wbda-dark .taxonomydiv div.tabs-panel {
+	background: #232a2f;
+	border-color: #3a434a;
+}
+body.wbda-dark ul.category-tabs li.tabs { background: #232a2f; border-color: #3a434a; }
+
+/* ---------- Select2 (used by many plugins) ---------- */
+body.wbda-dark .select2-dropdown {
+	background: #1f262b;
+	border-color: #4a545c;
+	color: #e2e4e7;
+}
+body.wbda-dark .select2-container--default .select2-selection--single,
+body.wbda-dark .select2-container--default .select2-selection--multiple {
+	background: #14181c;
+	border-color: #4a545c;
+	color: #e2e4e7;
+}
+body.wbda-dark .select2-container--default .select2-selection--single .select2-selection__rendered { color: #e2e4e7; }
+body.wbda-dark .select2-results__option[aria-selected="true"] { background: #2c3338; }
+body.wbda-dark .select2-container--default .select2-results__option--highlighted[aria-selected] { background: #2271b1; color: #fff; }
+
+/* ---------- Block editor chrome (canvas excluded) ---------- */
+body.wbda-dark.wbda-editor-chrome .interface-interface-skeleton__header,
+body.wbda-dark.wbda-editor-chrome .edit-post-header {
+	background: #1d2327;
+	color: #e2e4e7;
+	border-bottom-color: #3a434a;
+}
+body.wbda-dark.wbda-editor-chrome .interface-interface-skeleton__sidebar,
+body.wbda-dark.wbda-editor-chrome .interface-complementary-area,
+body.wbda-dark.wbda-editor-chrome .components-panel {
+	background: #1f262b;
+	color: #e2e4e7;
+}
+body.wbda-dark.wbda-editor-chrome .components-panel__body-title,
+body.wbda-dark.wbda-editor-chrome .components-panel__header { background: #1f262b; color: #e2e4e7; }
+body.wbda-dark.wbda-editor-chrome .components-button { color: #e2e4e7; }
+body.wbda-dark.wbda-editor-chrome .components-button:hover { color: #72aee6; }
+body.wbda-dark.wbda-editor-chrome .components-popover__content {
+	background: #232a2f;
+	color: #e2e4e7;
+	border-color: #3a434a;
+}
+body.wbda-dark.wbda-editor-chrome .block-editor-inserter__panel-header,
+body.wbda-dark.wbda-editor-chrome .block-editor-inserter__content { background: #1f262b; color: #e2e4e7; }
