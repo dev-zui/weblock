@@ -831,3 +831,5 @@ body.wbda-dark #templateside .tree a { color: var(--wbda-link); }
 body.wbda-dark #templateside .highlight { background: var(--wbda-surface3) !important; }
 body.wbda-dark #template .CodeMirror-activeline-background { background: var(--wbda-surface2); }
 body.wbda-dark #template .CodeMirror-linebackground { background: transparent; }
+body.wbda-dark #templateside *:not(.highlight) { background: transparent !important; }
+body.wbda-dark #templateside .tree { color: var(--wbda-text); }
