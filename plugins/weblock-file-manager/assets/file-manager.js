@@ -785,6 +785,7 @@
 	function closeEditor() {
 		state.editorPath = '';
 		el('wbfm-editor').hidden = true;
+		el('wbfm-editor-find').hidden = true;
 	}
 
 	el('wbfm-editor-text').addEventListener('input', syncLineNumbers);
@@ -798,6 +799,116 @@
 			this.setRangeText('\t', start, this.selectionEnd, 'end');
 			syncLineNumbers();
 		}
+	});
+
+	/* ---------------- Editor find (Ctrl/Cmd+F) ---------------- */
+	var findState = { query: '', matches: [], current: -1 };
+
+	function collectFindMatches() {
+		var text = el('wbfm-editor-text');
+		var q = el('wbfm-editor-find-input').value;
+		findState.query = q;
+		findState.matches = [];
+		findState.current = -1;
+		if (q) {
+			var hay = text.value.toLowerCase();
+			var needle = q.toLowerCase();
+			var pos = 0;
+			for (;;) {
+				var found = hay.indexOf(needle, pos);
+				if (found === -1) { break; }
+				findState.matches.push(found);
+				pos = found + Math.max(1, needle.length);
+			}
+		}
+		updateFindCount();
+	}
+
+	function updateFindCount() {
+		var count = el('wbfm-editor-find-count');
+		if (!findState.query) { count.textContent = ''; return; }
+		if (!findState.matches.length) { count.textContent = '0件'; return; }
+		count.textContent = (findState.current + 1) + ' / ' + findState.matches.length + '件';
+	}
+
+	function selectMatch(start) {
+		var text = el('wbfm-editor-text');
+		text.focus();
+		text.setSelectionRange(start, start + findState.query.length);
+		var line = text.value.substring(0, start).split('\n').length - 1;
+		var lineHeight = parseFloat(getComputedStyle(text).lineHeight) || 20;
+		text.scrollTop = Math.max(0, line * lineHeight - text.clientHeight / 3);
+		el('wbfm-editor-lines').scrollTop = text.scrollTop;
+	}
+
+	function goToMatch(dir) {
+		var matches = findState.matches;
+		if (!matches.length) { updateFindCount(); return; }
+		var nextIndex;
+		if (findState.current === -1) {
+			var caret = el('wbfm-editor-text').selectionStart || 0;
+			var i;
+			if (dir >= 0) {
+				nextIndex = 0;
+				for (i = 0; i < matches.length; i++) {
+					if (matches[i] >= caret) { nextIndex = i; break; }
+				}
+			} else {
+				nextIndex = matches.length - 1;
+				for (i = matches.length - 1; i >= 0; i--) {
+					if (matches[i] < caret) { nextIndex = i; break; }
+				}
+			}
+		} else {
+			nextIndex = (findState.current + dir + matches.length) % matches.length;
+		}
+		findState.current = nextIndex;
+		selectMatch(matches[nextIndex]);
+		updateFindCount();
+	}
+
+	function openFind() {
+		var bar = el('wbfm-editor-find');
+		var input = el('wbfm-editor-find-input');
+		var text = el('wbfm-editor-text');
+		var sel = text.value.substring(text.selectionStart, text.selectionEnd);
+		if (sel && sel.indexOf('\n') === -1 && sel.length <= 100) {
+			input.value = sel;
+		}
+		bar.hidden = false;
+		collectFindMatches();
+		input.focus();
+		input.select();
+		if (findState.matches.length) { goToMatch(1); }
+	}
+
+	function closeFind() {
+		el('wbfm-editor-find').hidden = true;
+		el('wbfm-editor-text').focus();
+	}
+
+	el('wbfm-editor').addEventListener('keydown', function (event) {
+		if ((event.ctrlKey || event.metaKey) && 'f' === event.key.toLowerCase()) {
+			event.preventDefault();
+			openFind();
+		}
+	});
+	el('wbfm-editor-find-input').addEventListener('input', collectFindMatches);
+	el('wbfm-editor-find-input').addEventListener('keydown', function (event) {
+		if ('Enter' === event.key) {
+			event.preventDefault();
+			if (!findState.matches.length || findState.query !== this.value) { collectFindMatches(); }
+			goToMatch(event.shiftKey ? -1 : 1);
+		} else if ('Escape' === event.key) {
+			event.preventDefault();
+			closeFind();
+		}
+	});
+	el('wbfm-editor-find-next').addEventListener('click', function () { goToMatch(1); });
+	el('wbfm-editor-find-prev').addEventListener('click', function () { goToMatch(-1); });
+	el('wbfm-editor-find-close').addEventListener('click', closeFind);
+	el('wbfm-editor-text').addEventListener('input', function () {
+		if (!el('wbfm-editor-find').hidden && findState.query) { collectFindMatches(); }
 	});
 	el('wbfm-editor-save').addEventListener('click', function () {
 		if (!state.editorPath) { return; }
