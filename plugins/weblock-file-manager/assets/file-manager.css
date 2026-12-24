@@ -377,6 +377,10 @@
 .wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-link { color: #3794ff; }
 .wbfm-editor--dark .wbfm-editor-lines { background: #252526; color: #858585; }
 .wbfm-editor--dark .wbfm-editor-text { background: #1e1e1e; color: #d4d4d4; }
+
+/* Find: all matches highlighted, current match stronger */
+.wbfm-editor-body .CodeMirror .wbfm-find-hit { background: #fff200; }
+.wbfm-editor-body .CodeMirror .wbfm-find-hit--current { background: #ffb300; }
 .wbfm-editor-find {
 	display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
 	padding: 8px 14px; background: var(--wb-ui-bg-soft);

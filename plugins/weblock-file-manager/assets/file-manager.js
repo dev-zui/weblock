@@ -858,7 +858,37 @@
 	});
 
 	/* ---------------- Editor find (Ctrl/Cmd+F) ---------------- */
-	var findState = { query: '', matches: [], current: -1 };
+	var findState = { query: '', matches: [], current: -1, marks: [], currentMark: null };
+
+	function clearFindMarks() {
+		findState.marks.forEach(function (mark) { mark.clear(); });
+		findState.marks = [];
+		if (findState.currentMark) { findState.currentMark.clear(); findState.currentMark = null; }
+	}
+
+	function applyFindMarks() {
+		clearFindMarks();
+		if (!codeEditor || !findState.query || !findState.matches.length) { return; }
+		findState.matches.forEach(function (start) {
+			findState.marks.push(codeEditor.markText(
+				codeEditor.posFromIndex(start),
+				codeEditor.posFromIndex(start + findState.query.length),
+				{ className: 'wbfm-find-hit' }
+			));
+		});
+		markCurrentFind();
+	}
+
+	function markCurrentFind() {
+		if (findState.currentMark) { findState.currentMark.clear(); findState.currentMark = null; }
+		if (!codeEditor || findState.current < 0 || !findState.matches.length) { return; }
+		var start = findState.matches[findState.current];
+		findState.currentMark = codeEditor.markText(
+			codeEditor.posFromIndex(start),
+			codeEditor.posFromIndex(start + findState.query.length),
+			{ className: 'wbfm-find-hit wbfm-find-hit--current' }
+		);
+	}
 
 	function collectFindMatches() {
 		var q = el('wbfm-editor-find-input').value;
@@ -876,6 +906,7 @@
 				pos = found + Math.max(1, needle.length);
 			}
 		}
+		applyFindMarks();
 		updateFindCount();
 	}
 
@@ -892,11 +923,9 @@
 			var to = codeEditor.posFromIndex(start + findState.query.length);
 			codeEditor.setSelection(from, to);
 			codeEditor.scrollIntoView({ from: from, to: to }, 120);
-			codeEditor.focus();
 			return;
 		}
 		var text = el('wbfm-editor-text');
-		text.focus();
 		text.setSelectionRange(start, start + findState.query.length);
 		var line = text.value.substring(0, start).split('\n').length - 1;
 		var lineHeight = parseFloat(getComputedStyle(text).lineHeight) || 20;
@@ -927,6 +956,7 @@
 		}
 		findState.current = nextIndex;
 		selectMatch(matches[nextIndex]);
+		markCurrentFind();
 		updateFindCount();
 	}
 
@@ -947,6 +977,7 @@
 
 	function closeFind() {
 		el('wbfm-editor-find').hidden = true;
+		clearFindMarks();
 		if (codeEditor) { codeEditor.focus(); } else { el('wbfm-editor-text').focus(); }
 	}
 
@@ -958,17 +989,15 @@
 	});
 	el('wbfm-editor-find-input').addEventListener('input', collectFindMatches);
 	el('wbfm-editor-find-input').addEventListener('keydown', function (event) {
-		if ('Enter' === event.key) {
+		if ('Enter' === event.key || 'ArrowDown' === event.key || 'ArrowUp' === event.key) {
 			event.preventDefault();
 			if (!findState.matches.length || findState.query !== this.value) { collectFindMatches(); }
-			goToMatch(event.shiftKey ? -1 : 1);
+			goToMatch(('ArrowUp' === event.key || (event.shiftKey && 'Enter' === event.key)) ? -1 : 1);
 		} else if ('Escape' === event.key) {
 			event.preventDefault();
 			closeFind();
 		}
 	});
-	el('wbfm-editor-find-next').addEventListener('click', function () { goToMatch(1); });
-	el('wbfm-editor-find-prev').addEventListener('click', function () { goToMatch(-1); });
 	el('wbfm-editor-find-close').addEventListener('click', closeFind);
 	el('wbfm-editor-text').addEventListener('input', function () {
 		if (!el('wbfm-editor-find').hidden && findState.query) { collectFindMatches(); }
