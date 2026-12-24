@@ -307,6 +307,38 @@
 	tab-size: 4; white-space: pre; overflow: auto;
 }
 .wbfm-editor-text:focus { outline: none; box-shadow: inset 0 0 0 2px var(--wb-ui-accent); }
+
+/* CodeMirror editor (VS Code-like dark theme) */
+.wbfm-editor--cm .wbfm-editor-lines { display: none; }
+.wbfm-editor-body .CodeMirror {
+	flex: 1 1 auto; height: 480px; max-height: 560px;
+	font: 13px/1.6 Consolas, "SFMono-Regular", "Liberation Mono", monospace;
+	background: #1e1e1e; color: #d4d4d4;
+}
+.wbfm-editor-body .CodeMirror-gutters { background: #1e1e1e; border-right: 1px solid #2d2d2d; }
+.wbfm-editor-body .CodeMirror-linenumber { color: #858585; }
+.wbfm-editor-body .CodeMirror-cursor { border-left-color: #aeafad; }
+.wbfm-editor-body .CodeMirror-selected { background: #264f78; }
+.wbfm-editor-body .CodeMirror-activeline-background { background: #2a2d2e; }
+.wbfm-editor-body .CodeMirror-matchingbracket { color: #ffd700 !important; text-decoration: underline; }
+.wbfm-editor-body .cm-s-default .cm-keyword { color: #569cd6; }
+.wbfm-editor-body .cm-s-default .cm-atom { color: #569cd6; }
+.wbfm-editor-body .cm-s-default .cm-meta { color: #569cd6; }
+.wbfm-editor-body .cm-s-default .cm-tag { color: #569cd6; }
+.wbfm-editor-body .cm-s-default .cm-string { color: #ce9178; }
+.wbfm-editor-body .cm-s-default .cm-string-2 { color: #d16969; }
+.wbfm-editor-body .cm-s-default .cm-number { color: #b5cea8; }
+.wbfm-editor-body .cm-s-default .cm-comment { color: #6a9955; }
+.wbfm-editor-body .cm-s-default .cm-attribute { color: #9cdcfe; }
+.wbfm-editor-body .cm-s-default .cm-property { color: #9cdcfe; }
+.wbfm-editor-body .cm-s-default .cm-variable-2 { color: #9cdcfe; }
+.wbfm-editor-body .cm-s-default .cm-variable-3,
+.wbfm-editor-body .cm-s-default .cm-type { color: #4ec9b0; }
+.wbfm-editor-body .cm-s-default .cm-builtin { color: #4ec9b0; }
+.wbfm-editor-body .cm-s-default .cm-def { color: #dcdcaa; }
+.wbfm-editor-body .cm-s-default .cm-qualifier { color: #d7ba7d; }
+.wbfm-editor-body .cm-s-default .cm-error { color: #f44747; }
+.wbfm-editor-body .cm-s-default .cm-link { color: #3794ff; }
 .wbfm-editor-find {
 	display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
 	padding: 8px 14px; background: var(--wb-ui-bg-soft);

@@ -57,6 +57,10 @@ function weblock_file_manager_admin_assets( $hook ) {
 		WEBLOCK_FILE_MANAGER_VERSION,
 		true
 	);
+	$editor_settings = wp_enqueue_code_editor( array( 'type' => 'text/x-php' ) );
+	if ( false !== $editor_settings ) {
+		wp_localize_script( 'weblock-file-manager', 'wbfmCodeEditor', $editor_settings );
+	}
 	$settings = weblock_file_manager_settings();
 	wp_localize_script(
 		'weblock-file-manager',

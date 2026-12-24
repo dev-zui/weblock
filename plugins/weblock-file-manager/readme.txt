@@ -4,7 +4,7 @@ Tags: file manager, ftp, database, sql, editor
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ WeBlock File Manager は、FTPソフトやphpMyAdminを開かなくても、Word
 
 主な機能:
 
-* ファイル: 一覧（フォルダツリー＋リスト/グリッド表示、権限・種類列つき）・閲覧・編集（行番号付きエディタ）・新規作成・アップロード・ダウンロード・コピー・パーミッション変更・削除・名前変更・フォルダ作成・zip圧縮/解凍
+* ファイル: 一覧（フォルダツリー＋リスト/グリッド表示、権限・種類列つき）・閲覧・編集（シンタックスハイライト付きエディタ）・新規作成・アップロード・ダウンロード・コピー・パーミッション変更・削除・名前変更・フォルダ作成・zip圧縮/解凍
 * データベース: テーブル一覧・行の閲覧（50行ずつのページネーション）・キーワード検索・行の編集・行の削除・SQL実行
 * 操作対象はWordPressインストールルート配下のみ。ルート外へのアクセスはできません
 
@@ -42,6 +42,9 @@ WeBlock File Manager は、FTPソフトやphpMyAdminを開かなくても、Word
 2. 管理画面の「File Manager」から使えます。
 
 == 変更履歴 ==
+
+= 1.2.0 =
+* エディタにシンタックスハイライトを追加しました。VS Code風のダークテーマで、PHP・CSS・JavaScript・HTML・JSON・XMLの色分け表示、行番号、括弧の対応表示に対応しています。
 
 = 1.1.1 =
 * 設定画面ヘッダーのロゴを白バージョンに変更しました。

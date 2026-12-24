@@ -765,6 +765,49 @@
 		gutter.scrollTop = text.scrollTop;
 	}
 
+	/* ---------------- CodeMirror (syntax highlight) ---------------- */
+	var codeEditor = null;
+
+	function editorModeFor(path) {
+		var ext = (String(path).split('.').pop() || '').toLowerCase();
+		var modes = {
+			php: 'text/x-php', phtml: 'text/x-php', inc: 'text/x-php',
+			css: 'text/css',
+			js: 'text/javascript', mjs: 'text/javascript', json: 'application/json',
+			html: 'text/html', htm: 'text/html',
+			xml: 'text/xml', svg: 'text/xml'
+		};
+		return modes.hasOwnProperty(ext) ? modes[ext] : 'text/plain';
+	}
+
+	function initCodeEditor(path, content, editable) {
+		if (!window.wp || !wp.codeEditor || !window.wbfmCodeEditor) { return; }
+		var mode = editorModeFor(path);
+		if (!codeEditor) {
+			var settings = JSON.parse(JSON.stringify(window.wbfmCodeEditor));
+			settings.codemirror = settings.codemirror || {};
+			settings.codemirror.mode = mode;
+			settings.codemirror.readOnly = !editable;
+			var instance = wp.codeEditor.initialize('wbfm-editor-text', settings);
+			if (!instance || !instance.codemirror) { return; }
+			codeEditor = instance.codemirror;
+			el('wbfm-editor').classList.add('wbfm-editor--cm');
+			codeEditor.on('change', function () {
+				if (!el('wbfm-editor-find').hidden && findState.query) { collectFindMatches(); }
+			});
+		} else {
+			codeEditor.setValue(content);
+			codeEditor.setOption('mode', mode);
+			codeEditor.setOption('readOnly', !editable);
+			codeEditor.clearHistory();
+		}
+		codeEditor.refresh();
+	}
+
+	function editorValue() {
+		return codeEditor ? codeEditor.getValue() : el('wbfm-editor-text').value;
+	}
+
 	function openEditor(path) {
 		api('wbfm_read_file', { path: path })
 			.then(function (result) {
@@ -777,6 +820,7 @@
 				el('wbfm-editor-save').disabled = !result.editable;
 				el('wbfm-editor').hidden = false;
 				syncLineNumbers();
+				initCodeEditor(result.path, result.content, result.editable);
 				el('wbfm-editor').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 			})
 			.catch(function (err) { notice('wbfm-file-notice', err.message, true); });
@@ -805,13 +849,12 @@
 	var findState = { query: '', matches: [], current: -1 };
 
 	function collectFindMatches() {
-		var text = el('wbfm-editor-text');
 		var q = el('wbfm-editor-find-input').value;
 		findState.query = q;
 		findState.matches = [];
 		findState.current = -1;
 		if (q) {
-			var hay = text.value.toLowerCase();
+			var hay = editorValue().toLowerCase();
 			var needle = q.toLowerCase();
 			var pos = 0;
 			for (;;) {
@@ -832,6 +875,14 @@
 	}
 
 	function selectMatch(start) {
+		if (codeEditor) {
+			var from = codeEditor.posFromIndex(start);
+			var to = codeEditor.posFromIndex(start + findState.query.length);
+			codeEditor.setSelection(from, to);
+			codeEditor.scrollIntoView({ from: from, to: to }, 120);
+			codeEditor.focus();
+			return;
+		}
 		var text = el('wbfm-editor-text');
 		text.focus();
 		text.setSelectionRange(start, start + findState.query.length);
@@ -846,7 +897,7 @@
 		if (!matches.length) { updateFindCount(); return; }
 		var nextIndex;
 		if (findState.current === -1) {
-			var caret = el('wbfm-editor-text').selectionStart || 0;
+			var caret = codeEditor ? codeEditor.indexFromPos(codeEditor.getCursor()) : (el('wbfm-editor-text').selectionStart || 0);
 			var i;
 			if (dir >= 0) {
 				nextIndex = 0;
@@ -871,7 +922,7 @@
 		var bar = el('wbfm-editor-find');
 		var input = el('wbfm-editor-find-input');
 		var text = el('wbfm-editor-text');
-		var sel = text.value.substring(text.selectionStart, text.selectionEnd);
+		var sel = codeEditor ? codeEditor.getSelection() : text.value.substring(text.selectionStart, text.selectionEnd);
 		if (sel && sel.indexOf('\n') === -1 && sel.length <= 100) {
 			input.value = sel;
 		}
@@ -884,7 +935,7 @@
 
 	function closeFind() {
 		el('wbfm-editor-find').hidden = true;
-		el('wbfm-editor-text').focus();
+		if (codeEditor) { codeEditor.focus(); } else { el('wbfm-editor-text').focus(); }
 	}
 
 	el('wbfm-editor').addEventListener('keydown', function (event) {
@@ -912,7 +963,7 @@
 	});
 	el('wbfm-editor-save').addEventListener('click', function () {
 		if (!state.editorPath) { return; }
-		api('wbfm_save_file', { path: state.editorPath, content: el('wbfm-editor-text').value })
+		api('wbfm_save_file', { path: state.editorPath, content: editorValue() })
 			.then(function (r) { notice('wbfm-file-notice', r.message); })
 			.catch(function (err) { notice('wbfm-file-notice', err.message, true); });
 	});
