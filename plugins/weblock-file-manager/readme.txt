@@ -4,7 +4,7 @@ Tags: file manager, ftp, database, sql, editor
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,9 @@ WeBlock File Manager は、FTPソフトやphpMyAdminを開かなくても、Word
 2. 管理画面の「File Manager」から使えます。
 
 == 変更履歴 ==
+
+= 1.3.0 =
+* エディタの配色をライトテーマ／ダークテーマで切り替えられるようにしました。エディタ右上のアイコンで切り替え、初期表示はライトテーマです。選んだ配色はユーザーごとに保存されます。
 
 = 1.2.1 =
 * エディタの配色をVS Codeのライトテーマに合わせました。
