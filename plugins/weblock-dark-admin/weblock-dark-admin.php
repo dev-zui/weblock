@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       WordPressの管理画面をダークテーマにする完全無料プラグイン。管理バーのアイコンからユーザーごとにライト／ダークを切り替えできます。
  * Update URI:        https://weblock.works
- * Version:           0.0.3
+ * Version:           0.0.4
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_DARK_ADMIN_VERSION', '0.0.3' );
+define( 'WEBLOCK_DARK_ADMIN_VERSION', '0.0.4' );
 define( 'WEBLOCK_DARK_ADMIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_DARK_ADMIN_URL', plugin_dir_url( __FILE__ ) );
 
