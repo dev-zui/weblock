@@ -83,6 +83,18 @@ function kisaragi_icon_paths() {
 		'download' => 'M12 4v11 M7 10l5 5 5-5 M5 20h14',
 		'upload' => 'M12 15V4 M7 9l5-5 5 5 M5 20h14',
 		'external' => 'M14 5h5v5 M19 5l-8 8 M19 14v5H5V5h5',
+		'box' => 'M4 4h16v16H4z',
+		'step' => 'M3 21h4.5v-4.5H12V12h4.5V7.5H21',
+		'list' => 'M9 6h11 M9 12h11 M9 18h11 M4.6 6h.01 M4.6 12h.01 M4.6 18h.01',
+		'section' => 'M4 4h16v16H4z M4 9.3h16 M4 14.6h16',
+		'tabs' => 'M4 20v-8h16v8z M4 12V5h7v7 M13 12V5h7v7',
+		'expand' => 'M9 4H4v5 M15 4h5v5 M20 15v5h-5 M4 15v5h5',
+		'link' => 'M10.5 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 1 0-5.7-5.7l-1.4 1.4 M13.5 10.5a4 4 0 0 0-5.7 0L5 13.3a4 4 0 1 0 5.7 5.7l1.4-1.4',
+		'slides' => 'M8.5 8.5H21V21H8.5z M3 15.5V3h12.5',
+		'columns' => 'M4 4h16v16H4z M9.3 4v16 M14.6 4v16',
+		'grid' => 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
+		'rss' => 'M5 10.8A9.2 9.2 0 0 1 14.2 20 M5 4a16 16 0 0 1 16 16 M6.6 17.8h.01',
+		'quote' => 'M6.8 6.8C5.2 8.3 4.2 10.2 4.2 13.4c0 2 1.2 3.4 3.1 3.4 1.7 0 3-1.3 3-3.1 0-1.8-1.2-3-2.9-3.1l.7-2.2z M16.8 6.8c-1.6 1.5-2.6 3.4-2.6 6.6 0 2 1.2 3.4 3.1 3.4 1.7 0 3-1.3 3-3.1 0-1.8-1.2-3-2.9-3.1l.7-2.2z',
 	);
 	/**
 	 * オリジナルSVGアイコン一覧（名前 => パスd属性）を変更する。追加時はラベルも kisaragi_icon_labels で追加すること。
@@ -163,6 +175,18 @@ function kisaragi_icon_labels() {
 		'download' => __( 'ダウンロード', 'kisaragi' ),
 		'upload' => __( 'アップロード', 'kisaragi' ),
 		'external' => __( '外部リンク', 'kisaragi' ),
+		'box' => __( 'ボックス', 'kisaragi' ),
+		'step' => __( 'ステップ', 'kisaragi' ),
+		'list' => __( 'リスト', 'kisaragi' ),
+		'section' => __( 'セクション', 'kisaragi' ),
+		'tabs' => __( 'タブ', 'kisaragi' ),
+		'expand' => __( '拡大', 'kisaragi' ),
+		'link' => __( 'リンク', 'kisaragi' ),
+		'slides' => __( 'スライド', 'kisaragi' ),
+		'columns' => __( 'カラム', 'kisaragi' ),
+		'grid' => __( 'グリッド', 'kisaragi' ),
+		'rss' => __( 'RSS', 'kisaragi' ),
+		'quote' => __( '引用', 'kisaragi' ),
 	);
 	/**
 	 * アイコン名 => 日本語ラベル一覧を変更する。

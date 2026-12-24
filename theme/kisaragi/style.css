@@ -4,7 +4,7 @@ Theme URI: https://weblock.works/
 Author: WeBlock
 Author URI: https://weblock.works/
 Description: ブロックエディタで自由にサイトを作れるWordPressテーマ。アフィリエイト・ブログサイトをメインターゲットに、コーポレートサイト・企業のオウンドメディアでも使えるカスタマイズ性（デザインプリセット、テーマカラー／フォント／ヘッダー／フッター／会社情報／サイドバー、専用ブロック31種、広告タグ計測、高速化、ブロックパーツ、パターン）を備えています。
-Version: 1.10.117
+Version: 1.10.124
 Requires at least: 6.3
 Requires PHP: 7.4
 License: GNU General Public License v2 or later
@@ -661,6 +661,13 @@ a.ksg-news-list__cat:hover{background:var(--ksg-main);color:#fff;text-decoration
 .ksg-tabs__tab{appearance:none;background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;padding:12px 22px;font-weight:700;font-size:.95em;color:var(--ksg-muted);cursor:pointer}
 .ksg-tabs__tab:hover{color:var(--ksg-text)}
 .ksg-tabs__tab.is-active{color:var(--ksg-main);border-bottom-color:var(--ksg-main)}
+.ksg-tabs.is-style-block .ksg-tabs__nav{border-bottom:none;gap:8px}
+.ksg-tabs.is-style-block .ksg-tabs__tab{background:#f0f0f1;border:none;border-radius:999px;margin-bottom:0;padding:11px 24px;color:var(--ksg-text)}
+.ksg-tabs.is-style-block .ksg-tabs__tab:hover{background:#e7e7ea;color:var(--ksg-text)}
+.ksg-tabs.is-style-block .ksg-tabs__tab.is-active{background:var(--ksg-main);color:#fff}
+.ksg-tabs.is-style-underline .ksg-tabs__nav{gap:0}
+.ksg-tabs.is-style-underline .ksg-tabs__tab{flex:1 1 0;text-align:center;border-bottom:3px solid transparent;padding:12px 10px}
+.ksg-tabs.is-style-underline .ksg-tabs__tab.is-active{background:color-mix(in srgb,var(--ksg-main) 7%,transparent)}
 .ksg-tab-item{padding:24px 4px 4px}
 .ksg-tabs:not(.is-js) .ksg-tab-item{border-bottom:1px solid var(--ksg-line);padding-bottom:20px}
 .ksg-tab-item__title{margin-top:0}

@@ -421,7 +421,9 @@ function kisaragi_block_schemas() {
 			'contentIcon'      => $str(),
 			'contentIconColor' => $str(),
 		) ),
-		'kisaragi/tabs'      => $class_name,
+		'kisaragi/tabs'      => array_merge( $class_name, array(
+			'tabStyle' => $str( 'normal' ),
+		) ),
 		'kisaragi/tab-item'  => array_merge( $class_name, array(
 			'label' => $str(),
 		) ),
@@ -2375,7 +2377,8 @@ function kisaragi_accordion_qa_html( $attributes, $letter ) {
 }
 
 function kisaragi_render_tabs( $attributes, $content ) {
-	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-tabs' ) ) . '" data-ksg-tabs>' . $content . '</div>';
+	$style = kisaragi_block_enum( kisaragi_block_str( $attributes, 'tabStyle' ), array( 'normal', 'block', 'underline' ), 'normal' );
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-tabs is-style-' . $style ) ) . '" data-ksg-tabs>' . $content . '</div>';
 }
 
 function kisaragi_render_tab_item( $attributes, $content ) {

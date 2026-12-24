@@ -45,8 +45,9 @@
 .ksg-inserter-panel .block-editor-block-types-list__item-icon{position:relative}
 .ksg-inserter-panel .block-editor-block-types-list__item-icon::before{content:"";position:absolute;left:-14px;top:-4px;width:13px;height:13px;background:url(../img/logo-mark.png) center/contain no-repeat;z-index:1}
 
-.ksg-block-icon{position:relative;display:inline-flex}
-.ksg-block-icon__badge{position:absolute;left:-9px;top:-5px;width:12px;height:12px;pointer-events:none}
+.block-editor-block-icon svg.ksg-block-icon__glyph{color:#c80100}
+.block-editor-block-icon svg.ksg-block-icon__glyph *{fill:#c80100!important}
+.block-editor-block-icon svg.ksg-block-icon__glyph [fill="#ffffff"]{fill:#ffffff!important}
 
 /* KISARAGI 記事設定パネル: 入力欄をサイドバー内に収め、16px以上に */
 .ksg-editor-panel select,
