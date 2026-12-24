@@ -161,12 +161,11 @@ function weblock_file_manager_render_page() {
 				<span class="wb-ui-brand__name">WeBlock File Manager</span>
 				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_FILE_MANAGER_VERSION ); ?></span>
 			</div>
-		</div>
-
-		<div class="wbfm-tabs" role="tablist">
-			<button type="button" class="wbfm-tab is-active" data-tab="files">ファイル</button>
-			<button type="button" class="wbfm-tab" data-tab="database">データベース</button>
-			<button type="button" class="wbfm-tab" data-tab="settings">設定</button>
+			<nav class="wb-ui-nav" role="tablist" aria-label="File Manager">
+				<button type="button" class="wb-ui-nav__link wbfm-tab is-active" data-tab="files">ファイル</button>
+				<button type="button" class="wb-ui-nav__link wbfm-tab" data-tab="database">データベース</button>
+				<button type="button" class="wb-ui-nav__link wbfm-tab" data-tab="settings">設定</button>
+			</nav>
 		</div>
 
 		<!-- Files tab -->

@@ -29,21 +29,9 @@
 	font-size: 16px;
 }
 
-/* ---------- Tabs ---------- */
-.wbfm-tabs {
-	display: flex; gap: 6px; flex-wrap: wrap;
-	margin: 0 0 18px;
-}
-.wbfm-tab {
-	appearance: none; cursor: pointer;
-	background: var(--wb-ui-bg); color: var(--wb-ui-ink);
-	border: 1px solid var(--wb-ui-border); border-radius: 999px;
-	padding: 9px 20px; font-size: 14px; font-weight: 600; line-height: 1.4;
-}
-.wbfm-tab:hover { border-color: var(--wb-ui-accent); color: var(--wb-ui-accent); }
-.wbfm-tab.is-active {
-	background: var(--wb-ui-accent); border-color: var(--wb-ui-accent); color: #fff;
-}
+/* ---------- Tabs (in the shared header nav) ---------- */
+.wb-ui-nav button.wbfm-tab { background: none; border: 0; cursor: pointer; font: inherit; }
+.wb-ui-nav button.wbfm-tab.is-active { background: var(--wb-ui-accent); color: #fff; }
 .wbfm-panel { display: none; }
 .wbfm-panel.is-active { display: block; }
 
