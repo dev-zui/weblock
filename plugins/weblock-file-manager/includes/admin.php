@@ -220,6 +220,13 @@ function weblock_file_manager_render_page() {
 						<button type="button" class="wb-ui-btn" id="wbfm-editor-close">閉じる</button>
 					</span>
 				</div>
+				<div class="wbfm-editor-find" id="wbfm-editor-find" hidden>
+					<input type="search" class="wbfm-editor-find-input" id="wbfm-editor-find-input" placeholder="検索" aria-label="ファイル内検索">
+					<span class="wbfm-editor-find-count" id="wbfm-editor-find-count"></span>
+					<button type="button" class="wb-ui-btn" id="wbfm-editor-find-prev">前へ</button>
+					<button type="button" class="wb-ui-btn" id="wbfm-editor-find-next">次へ</button>
+					<button type="button" class="wb-ui-btn" id="wbfm-editor-find-close">閉じる</button>
+				</div>
 				<div class="wbfm-editor-body">
 					<pre class="wbfm-editor-lines" id="wbfm-editor-lines" aria-hidden="true"></pre>
 					<textarea class="wbfm-editor-text" id="wbfm-editor-text" spellcheck="false"></textarea>
