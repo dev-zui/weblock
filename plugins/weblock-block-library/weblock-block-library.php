@@ -2,9 +2,9 @@
 /**
  * Plugin Name:       WeBlock Block Library
  * Plugin URI:        https://weblock.works/
- * Description:       テーマに依存しない設計。料金表・口コミ・比較表・ランキング・FAQ・CTA・ボタン・アイコンボックス・ロゴスライダーのオリジナルブロックを、インストールだけで追加できます。文字はブロック上で直接編集でき、色や文字サイズは右側パネルで設定できます。
+ * Description:       テーマ不問。料金表・口コミ・比較表・ランキング・FAQ・CTA・ボタン・アイコンボックス・ロゴスライダーのオリジナルブロックを、インストールだけで追加できます。文字はブロック上で直接編集でき、色や文字サイズは右側パネルで設定できます。
  * Update URI:        https://weblock.works
- * Version:           0.1.1
+ * Version:           0.1.0
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_BLOCK_LIBRARY_VERSION', '0.1.1' );
+define( 'WEBLOCK_BLOCK_LIBRARY_VERSION', '0.1.0' );
 define( 'WEBLOCK_BLOCK_LIBRARY_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_BLOCK_LIBRARY_URL', plugin_dir_url( __FILE__ ) );
 
