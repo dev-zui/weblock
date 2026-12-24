@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Popup Banner
  * Description:       ポップアップバナーを複数作成し、遅延・スクロール・離脱意図などのトリガー、表示頻度、表示ページ条件を設定できる完全無料プラグイン。
- * Version:           0.0.3
+ * Version:           0.0.4
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/popup-banner/
@@ -14,7 +14,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WEBLOCK_POPUP_VERSION', '0.0.3' );
+define( 'WEBLOCK_POPUP_VERSION', '0.0.4' );
 define( 'WEBLOCK_POPUP_URL', plugin_dir_url( __FILE__ ) );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
 weblock_popup_update_checker_init( 'popup-banner', __FILE__, WEBLOCK_POPUP_VERSION, 'WeBlock Popup Banner' );
@@ -104,7 +104,7 @@ add_action( 'in_admin_header', function () {
 		<div class="wb-ui-header">
 			<div class="wb-ui-topbar">
 				<div class="wb-ui-brand">
-					<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_POPUP_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+					<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_POPUP_URL . 'assets/weblock-logo.png?v=' . WEBLOCK_POPUP_VERSION ); ?>" alt="WeBlock">
 					<span class="wb-ui-brand__sep"></span>
 					<span class="wb-ui-brand__name">WeBlock Popup Banner</span>
 					<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_POPUP_VERSION ); ?></span>
@@ -378,3 +378,25 @@ add_action( 'wp_footer', function () {
 	</style>
 	<?php
 } );
+
+/**
+ * Unified admin menu: keep only the top-level sidebar entry;
+ * page navigation happens through the header tabs.
+ */
+function wbpopup_hide_submenus() {
+	remove_submenu_page( 'edit.php?post_type=wb_popup', 'edit.php?post_type=wb_popup' );
+	remove_submenu_page( 'edit.php?post_type=wb_popup', 'post-new.php?post_type=wb_popup' );
+}
+add_action( 'admin_menu', 'wbpopup_hide_submenus', 999 );
+
+/**
+ * The brand bar is injected above the WordPress list screens; hide the
+ * Screen Options tab there so it cannot overlap the header.
+ */
+function wbpopup_show_screen_options( $show, $screen ) {
+	if ( $screen && 'wb_popup' === $screen->post_type ) {
+		return false;
+	}
+	return $show;
+}
+add_filter( 'screen_options_show_screen', 'wbpopup_show_screen_options', 10, 2 );

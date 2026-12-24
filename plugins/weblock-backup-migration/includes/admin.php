@@ -70,7 +70,7 @@ function weblock_backup_migration_render_header( $active ) {
 	<div class="wb-ui-header">
 		<div class="wb-ui-topbar">
 			<div class="wb-ui-brand">
-				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_BACKUP_MIGRATION_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_BACKUP_MIGRATION_URL . 'assets/weblock-logo.png?v=' . WEBLOCK_BACKUP_MIGRATION_VERSION ); ?>" alt="WeBlock">
 				<span class="wb-ui-brand__sep"></span>
 				<span class="wb-ui-brand__name">Backup &amp; Migration</span>
 				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_BACKUP_MIGRATION_VERSION ); ?></span>

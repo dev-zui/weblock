@@ -4,7 +4,7 @@ Tags: code, syntax highlight, block, prism, source code
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.0.3
+Stable tag: 0.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,6 +34,10 @@ WeBlock Code Highlight は、記事の中でソースコードを読みやすく
 3. 全体の初期値は管理画面の「WeBlock Code Highlight」メニューから変更できます。
 
 == 変更履歴 ==
+
+= 0.0.4 =
+* 管理画面のサイドバーメニューを1つに統一し、ページ移動はヘッダーのタブで行うようにしました。
+* 設定画面ヘッダーのロゴを白バージョンに変更しました。
 
 = 0.0.3 =
 * コードブロックに直接入力できる編集方式に変更し、エディタでも行番号を表示するようにしました

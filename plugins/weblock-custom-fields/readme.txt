@@ -4,7 +4,7 @@ Tags: custom fields, acf, repeater, flexible content, options page
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.15
+Stable tag: 0.0.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,10 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 2. 管理画面「カスタムフィールド」からフィールドグループを作成してください。
 
 == Changelog ==
+
+= 0.0.16 =
+* 管理画面のサイドバーメニューを1つに統一し、ページ移動はヘッダーのタブで行うようにしました。
+* 設定画面ヘッダーのロゴを白バージョンに変更しました。
 
 = 0.0.15 =
 * ブロック作成機能を追加しました。フィールドグループ編集画面の「ブロック」タブで有効化すると、そのグループがブロックエディターで使えるブロック（wbcf/ブロック名）として登録されます。ブロック名・タイトル・説明・カテゴリー（カスタムカテゴリーの登録も可）・アイコン（Dashiconsピッカー）・キーワード・表示モード（プレビュー／編集／自動）・対応要素（配置、アンカー、追加CSSクラスなど）を設定できます。

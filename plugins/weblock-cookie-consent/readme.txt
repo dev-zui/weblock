@@ -4,7 +4,7 @@ Tags: cookie, consent, gdpr, ccpa, privacy
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,6 +28,10 @@ WeBlock Cookie Consent は、Cookie同意バナーを表示し、訪問者の同
 旧バージョンが有効化されている環境でこのプラグインを有効化すると、旧バージョンは自動的に無効化されます。
 
 == Changelog ==
+
+= 0.1.1 =
+* 管理画面のサイドバーメニューを1つに統一し、ページ移動はヘッダーのタブで行うようにしました。
+* 設定画面ヘッダーのロゴを白バージョンに変更しました。
 
 = 0.1.0 =
 * 後継プラグインとして新規リリース。フォルダ名・テキストドメインをプロダクト名に合わせました。設定と同意ログは旧バージョンから自動で引き継がれます。

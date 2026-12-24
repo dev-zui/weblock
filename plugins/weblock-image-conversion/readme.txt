@@ -4,7 +4,7 @@ Tags: webp, avif, image optimization, 画像圧縮, 高速化
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.3
+Stable tag: 0.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. 既存画像は同画面の「既存画像の一括変換」からまとめて変換できます。
 
 == Changelog ==
+
+= 0.0.4 =
+* 設定画面ヘッダーのロゴを白バージョンに変更しました。
 
 = 0.0.3 =
 * 既存画像の変換時に、カスタムフィールド（postmeta）内の旧URLも新しいURLに書き換える機能を追加しました（設定でオン／オフ、配列・オブジェクト形式の値にも対応、バックアップから復元できます）。元ファイルの安全削除チェックにも「カスタムフィールドに旧URLが残っていないこと」を追加しました。

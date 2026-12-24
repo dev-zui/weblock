@@ -282,7 +282,6 @@
 .wb-ui-brand { display: flex; align-items: center; gap: 14px; }
 .wb-ui-brand__logo {
 	height: 30px; width: auto; display: block;
-	background: #fff; border-radius: 8px; padding: 4px 10px;
 }
 .wb-ui-brand__sep { width: 1px; height: 26px; background: rgba(255, 255, 255, .28); }
 .wb-ui-brand__name { font-size: 15px; font-weight: 800; letter-spacing: .01em; color: #fff; white-space: nowrap; }

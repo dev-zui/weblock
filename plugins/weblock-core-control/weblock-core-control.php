@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       WordPressコア機能の停止（絵文字・oEmbed・不要タグ・アーカイブ無効化など）と、投稿タイプごとのパーマリンク自由化（衝突チェック・旧URLリダイレクト付き）ができる完全無料プラグイン。初期状態では何も変更しません。
  * Update URI:        https://weblock.works
- * Version:           0.0.2
+ * Version:           0.0.3
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_CORE_CONTROL_VERSION', '0.0.2' );
+define( 'WEBLOCK_CORE_CONTROL_VERSION', '0.0.3' );
 define( 'WEBLOCK_CORE_CONTROL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_CORE_CONTROL_URL', plugin_dir_url( __FILE__ ) );
 

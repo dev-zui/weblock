@@ -36,7 +36,7 @@ function weblock_contact_admin_topbar( $active ) {
 	?>
 	<div class="wb-ui-topbar">
 		<div class="wb-ui-brand">
-			<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CONTACT_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+			<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CONTACT_URL . 'assets/weblock-logo.png?v=' . WEBLOCK_CONTACT_VERSION ); ?>" alt="WeBlock">
 			<span class="wb-ui-brand__sep"></span>
 			<span class="wb-ui-brand__name">Contact</span>
 			<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CONTACT_VERSION ); ?></span>
@@ -584,3 +584,27 @@ function weblock_contact_from_notice() {
 	}
 }
 add_action( 'admin_notices', 'weblock_contact_from_notice' );
+
+/**
+ * Unified admin menu: keep only the top-level sidebar entry;
+ * page navigation happens through the header tabs.
+ */
+function weblock_contact_hide_submenus() {
+	remove_submenu_page( 'edit.php?post_type=wbc_form', 'edit.php?post_type=wbc_form' );
+	remove_submenu_page( 'edit.php?post_type=wbc_form', 'post-new.php?post_type=wbc_form' );
+	remove_submenu_page( 'edit.php?post_type=wbc_form', 'weblock-contact-entries' );
+	remove_submenu_page( 'edit.php?post_type=wbc_form', 'weblock-contact-settings' );
+}
+add_action( 'admin_menu', 'weblock_contact_hide_submenus', 999 );
+
+/**
+ * The brand bar is injected above the WordPress list screens; hide the
+ * Screen Options tab there so it cannot overlap the header.
+ */
+function weblock_contact_show_screen_options( $show, $screen ) {
+	if ( $screen && 'wbc_form' === $screen->post_type ) {
+		return false;
+	}
+	return $show;
+}
+add_filter( 'screen_options_show_screen', 'weblock_contact_show_screen_options', 10, 2 );

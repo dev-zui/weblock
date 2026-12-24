@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Mail SMTP
  * Description:       WordPressのメールをSMTP・SendGrid・Brevo・Mailgun・Postmark・Resendで確実に配信。送信者設定、テストメール、メールログ・再送、失敗通知まで完全無料。
- * Version:           0.0.4
+ * Version:           0.0.5
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/smtp-mail/
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_SMTP_VERSION', '0.0.4' );
+define( 'WEBLOCK_SMTP_VERSION', '0.0.5' );
 define( 'WEBLOCK_SMTP_URL', plugin_dir_url( __FILE__ ) );
 
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
@@ -349,7 +349,7 @@ function wbsmtp_admin_header( $active, $title, $description = '' ) {
 	<div class="wb-ui-header">
 		<div class="wb-ui-topbar">
 			<div class="wb-ui-brand">
-				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_SMTP_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_SMTP_URL . 'assets/weblock-logo.png?v=' . WEBLOCK_SMTP_VERSION ); ?>" alt="WeBlock">
 				<span class="wb-ui-brand__sep"></span>
 				<span class="wb-ui-brand__name">WeBlock Mail SMTP</span>
 				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_SMTP_VERSION ); ?></span>
@@ -564,3 +564,13 @@ add_action( 'wp_dashboard_setup', function () {
 		echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=weblock-smtp-log' ) ) . '">メールログを見る</a></p>';
 	} );
 } );
+
+/**
+ * Unified admin menu: keep only the top-level sidebar entry;
+ * page navigation happens through the header tabs.
+ */
+function wbsmtp_hide_submenus() {
+	remove_submenu_page( 'weblock-smtp', 'weblock-smtp' );
+	remove_submenu_page( 'weblock-smtp', 'weblock-smtp-log' );
+}
+add_action( 'admin_menu', 'wbsmtp_hide_submenus', 999 );

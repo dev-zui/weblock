@@ -59,7 +59,7 @@ function weblock_seo_admin_header( $tab ) {
 	<div class="wb-ui-header">
 		<div class="wb-ui-topbar">
 			<div class="wb-ui-brand">
-				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_SEO_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_SEO_URL . 'assets/weblock-logo.png?v=' . WEBLOCK_SEO_VERSION ); ?>" alt="WeBlock">
 				<span class="wb-ui-brand__sep"></span>
 				<span class="wb-ui-brand__name">WeBlock SEO</span>
 				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_SEO_VERSION ); ?></span>

@@ -4,7 +4,7 @@ Tags: contact form, form, turnstile, recaptcha, mail
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.9
+Stable tag: 0.0.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,6 +34,11 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 4. Turnstile / reCAPTCHAを使う場合は「コンタクト → 設定」にキーを登録し、各フォームで有効化します。
 
 == Changelog ==
+
+= 0.0.10 =
+* 管理画面のサイドバーメニューを1つに統一し、ページ移動はヘッダーのタブで行うようにしました。
+* 一覧ページで表示オプションがヘッダーに被る問題も修正しました。
+* 設定画面ヘッダーのロゴを白バージョンに変更しました。
 
 = 0.0.9 =
 * 選択肢の連動で、対象外の選択肢がスマートフォン（iOS Safari）でグレーアウト表示されていた問題を修正。対象外の選択肢は一覧に表示されなくなり、PC・スマートフォンで見え方が統一されました。

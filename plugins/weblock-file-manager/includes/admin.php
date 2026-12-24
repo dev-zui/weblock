@@ -140,7 +140,7 @@ function weblock_file_manager_render_page() {
 	<div class="wrap wb-ui wbfm">
 		<div class="wb-ui-topbar">
 			<div class="wb-ui-brand">
-				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_FILE_MANAGER_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_FILE_MANAGER_URL . 'assets/weblock-logo.png?v=' . WEBLOCK_FILE_MANAGER_VERSION ); ?>" alt="WeBlock">
 				<span class="wb-ui-brand__sep"></span>
 				<span class="wb-ui-brand__name">WeBlock File Manager</span>
 				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_FILE_MANAGER_VERSION ); ?></span>

@@ -4,7 +4,7 @@ Tags: sort, order, drag and drop, menu order, 並び替え
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.3
+Stable tag: 0.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,6 +48,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 1画面に表示されるのは先頭500件までです。保存もその範囲に適用されます。
 
 == Changelog ==
+
+= 0.0.4 =
+* 設定画面ヘッダーのロゴを白バージョンに変更しました。
 
 = 0.0.2 =
 * プラグイン名を「WeBlock Contents Sort」から「WeBlock Content Sort」に変更しました（管理メニュー名も「Content Sort」に変更）。
