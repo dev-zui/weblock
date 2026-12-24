@@ -21,20 +21,52 @@
   var data = window.kisaragiEditor || { customFormats: [], headingStyles: [], buttonIcons: [] };
 
 
-  /* KISARAGIブロックのアイコン左上に三日月バッジ（SWELL方式） */
-  addFilter('blocks.registerBlockType', 'kisaragi/block-icon-badge', function (settings, name) {
-    if (!name || name.indexOf('kisaragi/') !== 0 || typeof settings.icon !== 'string' || !data.logoMark) {
-      return settings;
+  /* インサーターのKISARAGIブロックタイル右上に三日月バッジ、カテゴリ見出しにもマーク（SWELL方式） */
+  (function setupInserterBadges() {
+    var CRESCENT = '<svg viewBox="0 0 24 24" width="11" height="11" fill="#c80100" aria-hidden="true"><path d="M20.2 15.3A8.6 8.6 0 1 1 8.7 3.8a7.1 7.1 0 1 0 11.5 11.5z"/></svg>';
+    var style = document.createElement('style');
+    style.textContent =
+      '.block-editor-block-types-list__item{position:relative;overflow:hidden}' +
+      '.ksg-tile-badge{position:absolute;top:7px;right:9px;width:19px;height:19px;border-radius:50%;background:#fff;border:1px solid #dcdcde;box-shadow:0 1px 2px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center;pointer-events:none}' +
+      '.ksg-cat-mark{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:7px;border-radius:50%;background:#fff;border:1px solid #dcdcde;vertical-align:-4px}' +
+      '.ksg-tile-badge svg,.ksg-tile-badge svg path{fill:#c80100!important}';
+    document.head.appendChild(style);
+    function scan() {
+      var glyphs = document.querySelectorAll('svg.ksg-block-icon__glyph');
+      Array.prototype.forEach.call(glyphs, function (g) {
+        var item = g.closest ? g.closest('.block-editor-block-types-list__item') : null;
+        if (item && !item.querySelector('.ksg-tile-badge')) {
+          var badge = document.createElement('span');
+          badge.className = 'ksg-tile-badge';
+          badge.innerHTML = CRESCENT;
+          item.appendChild(badge);
+        }
+      });
+      var heads = document.querySelectorAll('.block-editor-inserter__panel .block-editor-block-types-list__category, .block-editor-inserter__menu .block-editor-block-types-list__category, [class*="inserter"] h2, [class*="inserter"] h3');
+      Array.prototype.forEach.call(heads, function (h) {
+        if (h.textContent && h.textContent.trim() === 'KISARAGI' && !h.querySelector('.ksg-cat-mark')) {
+          var mark = document.createElement('span');
+          mark.className = 'ksg-cat-mark';
+          mark.innerHTML = CRESCENT;
+          h.appendChild(mark);
+        }
+      });
     }
-    var dashicon = settings.icon;
-    settings.icon = {
-      src: el('span', { className: 'ksg-block-icon' },
-        el('span', { className: 'dashicons dashicons-' + dashicon, 'aria-hidden': 'true' }),
-        el('img', { className: 'ksg-block-icon__badge', src: data.logoMark, alt: '', 'aria-hidden': 'true' })
-      )
-    };
-    return settings;
-  });
+    var timer = null;
+    var observer = new MutationObserver(function () {
+      if (timer) { return; }
+      timer = setTimeout(function () { timer = null; scan(); }, 250);
+    });
+    function start() {
+      if (document.body) {
+        observer.observe(document.body, { childList: true, subtree: true });
+        scan();
+      } else {
+        setTimeout(start, 300);
+      }
+    }
+    start();
+  })();
 
   /* ---------------- 表示設定 ---------------- */
   addFilter('blocks.registerBlockType', 'kisaragi/display-settings-attributes', function (settings) {

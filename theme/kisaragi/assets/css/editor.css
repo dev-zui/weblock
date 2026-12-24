@@ -681,3 +681,27 @@
 .editor-styles-wrapper .ksg-hero .ksg-hero__lp-img{display:block;width:100%;height:auto}
 .editor-styles-wrapper .ksg-hero .ksg-hero__lp-img-sp{display:none}
 .editor-styles-wrapper .ksg-hero .ksg-hero__lp-buttons{position:absolute;left:0;right:0;bottom:6%;display:flex;padding:0 5%}
+
+/* 行リスト系ブロック（チェックリスト・料金プラン）のブロック上編集 */
+.editor-styles-wrapper .ksg-line-row{display:flex;align-items:center;gap:8px}
+.editor-styles-wrapper .ksg-line-input{flex:1;min-width:0;background:transparent;border:none;border-bottom:1px dashed transparent;border-radius:0;font:inherit;color:inherit;padding:2px 4px;box-shadow:none}
+.editor-styles-wrapper .ksg-line-input:hover{border-bottom-color:#c3c4c7}
+.editor-styles-wrapper .ksg-line-input:focus{outline:none;border-bottom-color:var(--ksg-main,#c80100);background:rgba(255,255,255,.65)}
+.editor-styles-wrapper .ksg-line-remove{flex:none;width:24px;height:24px;border:none;border-radius:50%;background:rgba(0,0,0,.06);color:inherit;font-size:14px;line-height:1;cursor:pointer;opacity:.45;padding:0}
+.editor-styles-wrapper .ksg-line-remove:hover{opacity:1;background:rgba(200,1,0,.12)}
+.editor-styles-wrapper .ksg-line-add{display:block;width:100%;margin-top:10px;padding:7px 10px;border:1px dashed #c3c4c7;border-radius:6px;background:transparent;color:inherit;font-size:13px;cursor:pointer}
+.editor-styles-wrapper .ksg-line-add:hover{border-color:var(--ksg-main,#c80100);color:var(--ksg-main,#c80100)}
+
+/* タブブロックのブロック上編集（タブバー・非アクティブタブ） */
+.editor-styles-wrapper .ksg-tabs__editor-nav{display:flex;align-items:center;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--ksg-line);margin-bottom:14px}
+.editor-styles-wrapper .ksg-tabs__editor-tab{appearance:none;background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;padding:10px 18px;font:inherit;font-weight:700;font-size:.95em;color:#757575;cursor:pointer}
+.editor-styles-wrapper .ksg-tabs__editor-tab.is-active{color:var(--ksg-main);border-bottom-color:var(--ksg-main)}
+.editor-styles-wrapper .is-style-block .ksg-tabs__editor-nav{border-bottom:none;gap:8px}
+.editor-styles-wrapper .is-style-block .ksg-tabs__editor-tab{background:#f0f0f1;border-radius:999px;margin-bottom:0;padding:9px 20px;color:var(--ksg-text)}
+.editor-styles-wrapper .is-style-block .ksg-tabs__editor-tab.is-active{background:var(--ksg-main);color:#fff}
+.editor-styles-wrapper .is-style-underline .ksg-tabs__editor-tab{flex:1 1 0;text-align:center;border-bottom-width:3px}
+.editor-styles-wrapper .ksg-tabs__editor-tools{margin-left:auto;display:flex;gap:4px;padding-bottom:4px}
+.editor-styles-wrapper .ksg-tabs__tool{width:28px;height:28px;border:1px solid #dcdcde;border-radius:50%;background:#fff;color:#1d2327;font-size:13px;line-height:1;cursor:pointer;padding:0}
+.editor-styles-wrapper .ksg-tabs__tool:hover{border-color:var(--ksg-main);color:var(--ksg-main)}
+.editor-styles-wrapper .ksg-tab-item--inactive{border:1px dashed var(--ksg-line);border-radius:var(--ksg-radius);padding:10px 16px;margin-bottom:10px;cursor:pointer;color:#757575;font-size:.9em}
+.editor-styles-wrapper .ksg-tab-item--inactive:hover{border-color:var(--ksg-main);color:var(--ksg-main)}

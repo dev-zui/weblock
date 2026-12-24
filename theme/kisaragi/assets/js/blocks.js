@@ -156,6 +156,52 @@
       }
     });
   }
+  /* 行リスト系ブロック（チェックリスト・料金プランの内容）用：ブロック上で直接、項目の入力・追加・削除を行う */
+  function rawLines(value) {
+    return String(value || '').split(/\r\n|\r|\n/);
+  }
+  function writeLines(props, attr, lines) {
+    var next = {};
+    next[attr] = lines.join('\n');
+    props.setAttributes(next);
+  }
+  function lineRow(props, attr, index, value, markEl) {
+    return el('li', { key: index, className: 'ksg-line-row' },
+      markEl,
+      el('input', {
+        className: 'ksg-line-input',
+        value: value,
+        placeholder: '項目を入力',
+        onChange: function (event) {
+          var lines = rawLines(props.attributes[attr]);
+          lines[index] = event.target.value;
+          writeLines(props, attr, lines);
+        }
+      }),
+      el('button', {
+        type: 'button',
+        className: 'ksg-line-remove',
+        'aria-label': '項目を削除',
+        title: '項目を削除',
+        onClick: function () {
+          var lines = rawLines(props.attributes[attr]);
+          lines.splice(index, 1);
+          writeLines(props, attr, lines);
+        }
+      }, '×')
+    );
+  }
+  function lineAddButton(props, attr) {
+    return el('button', {
+      type: 'button',
+      className: 'ksg-line-add',
+      onClick: function () {
+        var lines = rawLines(props.attributes[attr]);
+        lines.push('');
+        writeLines(props, attr, lines);
+      }
+    }, '＋ 項目を追加');
+  }
   function columnsSelect(props, label, values) {
     return el(SelectControl, {
       label: label,
@@ -233,7 +279,19 @@
     warning: 'M12 4L2.5 20h19z M12 10v5 M12 17.8h.01',
     download: 'M12 4v11 M7 10l5 5 5-5 M5 20h14',
     upload: 'M12 15V4 M7 9l5-5 5 5 M5 20h14',
-    external: 'M14 5h5v5 M19 5l-8 8 M19 14v5H5V5h5'
+    external: 'M14 5h5v5 M19 5l-8 8 M19 14v5H5V5h5',
+    box: 'M4 4h16v16H4z',
+    step: 'M3 21h4.5v-4.5H12V12h4.5V7.5H21',
+    list: 'M9 6h11 M9 12h11 M9 18h11 M4.6 6h.01 M4.6 12h.01 M4.6 18h.01',
+    section: 'M4 4h16v16H4z M4 9.3h16 M4 14.6h16',
+    tabs: 'M4 20v-8h16v8z M4 12V5h7v7 M13 12V5h7v7',
+    expand: 'M9 4H4v5 M15 4h5v5 M20 15v5h-5 M4 15v5h5',
+    link: 'M10.5 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 1 0-5.7-5.7l-1.4 1.4 M13.5 10.5a4 4 0 0 0-5.7 0L5 13.3a4 4 0 1 0 5.7 5.7l1.4-1.4',
+    slides: 'M8.5 8.5H21V21H8.5z M3 15.5V3h12.5',
+    columns: 'M4 4h16v16H4z M9.3 4v16 M14.6 4v16',
+    grid: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
+    rss: 'M5 10.8A9.2 9.2 0 0 1 14.2 20 M5 4a16 16 0 0 1 16 16 M6.6 17.8h.01',
+    quote: 'M6.8 6.8C5.2 8.3 4.2 10.2 4.2 13.4c0 2 1.2 3.4 3.1 3.4 1.7 0 3-1.3 3-3.1 0-1.8-1.2-3-2.9-3.1l.7-2.2z M16.8 6.8c-1.6 1.5-2.6 3.4-2.6 6.6 0 2 1.2 3.4 3.1 3.4 1.7 0 3-1.3 3-3.1 0-1.8-1.2-3-2.9-3.1l.7-2.2z'
   };
   var ICON_OPTIONS = [
     { label: 'チェック', value: 'check' },
@@ -303,7 +361,19 @@
     { label: '注意', value: 'warning' },
     { label: 'ダウンロード', value: 'download' },
     { label: 'アップロード', value: 'upload' },
-    { label: '外部リンク', value: 'external' }
+    { label: '外部リンク', value: 'external' },
+    { label: 'ボックス', value: 'box' },
+    { label: 'ステップ', value: 'step' },
+    { label: 'リスト', value: 'list' },
+    { label: 'セクション', value: 'section' },
+    { label: 'タブ', value: 'tabs' },
+    { label: '拡大', value: 'expand' },
+    { label: 'リンク', value: 'link' },
+    { label: 'スライド', value: 'slides' },
+    { label: 'カラム', value: 'columns' },
+    { label: 'グリッド', value: 'grid' },
+    { label: 'RSS', value: 'rss' },
+    { label: '引用', value: 'quote' }
   ];
   function iconSvg(name, className, color) {
     return el('svg', {
@@ -313,6 +383,59 @@
       'aria-hidden': true, focusable: false,
       style: color ? { color: color } : undefined
     }, el('path', { d: ICON_PATHS[name] || ICON_PATHS.check }));
+  }
+  /* ブロックアイコン：56グリッドの塗り絵柄（#c80100）。見ただけでブロックが分かるKISARAGI専用デザイン */
+  var BLOCK_ICON_PATHS = {
+    box: '<path fill-rule="evenodd" d="M7,10h42a2,2 0 0 1 2,2v33a2,2 0 0 1 -2,2h-42a2,2 0 0 1 -2,-2v-33a2,2 0 0 1 2,-2zM7.300000000000001,11.9h41.400000000000006a0.4,0.4 0 0 1 0.4,0.4v32.400000000000006a0.4,0.4 0 0 1 -0.4,0.4h-41.400000000000006a0.4,0.4 0 0 1 -0.4,-0.4v-32.400000000000006a0.4,0.4 0 0 1 0.4,-0.4z"/><path fill-rule="evenodd" d="M12,15h16a2,2 0 0 1 2,2v3a2,2 0 0 1 -2,2h-16a2,2 0 0 1 -2,-2v-3a2,2 0 0 1 2,-2zM12.3,16.9h15.399999999999999a0.4,0.4 0 0 1 0.4,0.4v2.4000000000000004a0.4,0.4 0 0 1 -0.4,0.4h-15.399999999999999a0.4,0.4 0 0 1 -0.4,-0.4v-2.4000000000000004a0.4,0.4 0 0 1 0.4,-0.4z"/><rect x="13" y="29" width="30" height="2.3" rx="1.1"/><rect x="13" y="35" width="22" height="2.3" rx="1.1"/>',
+    cta: '<path fill-rule="evenodd" d="M15,17h26a9,9 0 0 1 9,9v0a9,9 0 0 1 -9,9h-26a9,9 0 0 1 -9,-9v-0a9,9 0 0 1 9,-9zM15.0,18.9h26.000000000000004a7.1,7.1 0 0 1 7.1,7.1v0.0a7.1,7.1 0 0 1 -7.1,7.1h-26.000000000000004a7.1,7.1 0 0 1 -7.1,-7.1v-0.0a7.1,7.1 0 0 1 7.1,-7.1z"/><path d="M21.6,29.9L21.0,30.3L20.3,30.6L19.5,30.8L18.7,30.9L17.9,30.9L17.2,30.7L16.5,30.4L15.8,30.0L15.2,29.5L14.7,28.9L14.3,28.3L13.9,27.5L13.8,26.8L13.7,26.0L13.8,25.2L13.9,24.5L14.3,23.7L14.7,23.1L15.2,22.5L15.8,22.0L16.5,21.6L17.2,21.3L17.9,21.1L18.7,21.1L19.5,21.2L20.3,21.4L21.0,21.7L21.6,22.1L20.3,23.9L19.9,23.6L19.5,23.5L19.1,23.3L18.7,23.3L18.2,23.3L17.8,23.4L17.4,23.6L17.0,23.8L16.7,24.1L16.4,24.4L16.2,24.8L16.0,25.2L15.9,25.6L15.9,26.0L15.9,26.4L16.0,26.8L16.2,27.2L16.4,27.6L16.7,27.9L17.0,28.2L17.4,28.4L17.8,28.6L18.2,28.7L18.7,28.7L19.1,28.7L19.5,28.5L19.9,28.4L20.3,28.1z"/><path d="M23.2,21.2h9v2.3h-3.3v7.2h-2.4v-7.2H23.2z"/><path fill-rule="evenodd" d="M33.4,30.7L38.0,21.2L42.599999999999994,30.7h-2.6l-1.1,-2.4h-1.8l-1.1,2.4zM38.0,24.4l1.1,2.8h-2.2z"/><polygon points="43,32 43,48.5 47.6,43.9 50.4,51 53.3,49.6 50.5,42.4 55.5,42.4"/>',
+    star: '<polygon points="28.0,10.5 31.5,20.1 41.8,20.5 33.7,26.9 36.5,36.7 28.0,31.0 19.5,36.7 22.3,26.9 14.2,20.5 24.5,20.1"/><polygon points="11.5,22.0 13.5,27.2 19.1,27.5 14.7,31.1 16.2,36.5 11.5,33.4 6.8,36.5 8.3,31.1 3.9,27.5 9.5,27.2"/><polygon points="44.5,22.0 46.5,27.2 52.1,27.5 47.7,31.1 49.2,36.5 44.5,33.4 39.8,36.5 41.3,31.1 36.9,27.5 42.5,27.2"/>',
+    step: '<rect x="13.05" y="17.5" width="1.9" height="4" rx="0"/><rect x="13.05" y="34.5" width="1.9" height="4" rx="0"/><path fill-rule="evenodd" d="M7.5,11a6.5,6.5 0 1 0 13.0,0a6.5,6.5 0 1 0 -13.0,0M9.4,11a4.6,4.6 0 1 0 9.2,0a4.6,4.6 0 1 0 -9.2,0"/><path fill-rule="evenodd" d="M7.5,28a6.5,6.5 0 1 0 13.0,0a6.5,6.5 0 1 0 -13.0,0M9.4,28a4.6,4.6 0 1 0 9.2,0a4.6,4.6 0 1 0 -9.2,0"/><path fill-rule="evenodd" d="M7.5,45a6.5,6.5 0 1 0 13.0,0a6.5,6.5 0 1 0 -13.0,0M9.4,45a4.6,4.6 0 1 0 9.2,0a4.6,4.6 0 1 0 -9.2,0"/><rect x="26" y="9.8" width="24" height="2.3" rx="1.1"/><rect x="26" y="26.8" width="24" height="2.3" rx="1.1"/><rect x="26" y="43.8" width="18" height="2.3" rx="1.1"/>',
+    comment: '<path fill-rule="evenodd" d="M16,8h24a9,9 0 0 1 9,9v13a9,9 0 0 1 -9,9h-24a9,9 0 0 1 -9,-9v-13a9,9 0 0 1 9,-9zM15,19.5h26v2.6H15zM15,26h18v2.6H15z"/><polygon points="12,35 6,50 23,38.5"/>',
+    image: '<path fill-rule="evenodd" d="M7,15h42a3,3 0 0 1 3,3v20a3,3 0 0 1 -3,3h-42a3,3 0 0 1 -3,-3v-20a3,3 0 0 1 3,-3zM7.0,16.9h42.0a1.1,1.1 0 0 1 1.1,1.1v20.0a1.1,1.1 0 0 1 -1.1,1.1h-42.0a1.1,1.1 0 0 1 -1.1,-1.1v-20.0a1.1,1.1 0 0 1 1.1,-1.1z"/><path d="M17.2,22h9.5v2.4h-6.4v3.2h5.2v2.4h-5.2v4h-3.1z"/><polygon points="29.4,22 32.1,22 34.6,30.6 37.1,22 39.8,22 35.9,34 33.3,34"/>',
+    section: '<rect x="8" y="11.5" width="40" height="2.3" rx="1.1"/><rect x="8" y="42.2" width="40" height="2.3" rx="1.1"/><path fill-rule="evenodd" d="M8,17h40a2,2 0 0 1 2,2v18a2,2 0 0 1 -2,2h-40a2,2 0 0 1 -2,-2v-18a2,2 0 0 1 2,-2zM11,22.65h15v2.3H11zM11,28.5h24v2.3H11zM11,33.5h18v2.3H11z"/>',
+    user: '<path fill-rule="evenodd" d="M11,5h34a3,3 0 0 1 3,3v40a3,3 0 0 1 -3,3h-34a3,3 0 0 1 -3,-3v-40a3,3 0 0 1 3,-3zM11.0,6.9h34.0a1.1,1.1 0 0 1 1.1,1.1v40.0a1.1,1.1 0 0 1 -1.1,1.1h-34.0a1.1,1.1 0 0 1 -1.1,-1.1v-40.0a1.1,1.1 0 0 1 1.1,-1.1z"/><circle cx="28" cy="20" r="6.5"/><path d="M16.5,36.5c1.2,-6.3 5.7,-10 11.5,-10s10.3,3.7 11.5,10z"/><rect x="19" y="42.5" width="18" height="2.3" rx="1.1"/>',
+    list: '<path fill-rule="evenodd" d="M11,5h34a2,2 0 0 1 2,2v42a2,2 0 0 1 -2,2h-34a2,2 0 0 1 -2,-2v-42a2,2 0 0 1 2,-2zM11.3,6.9h33.400000000000006a0.4,0.4 0 0 1 0.4,0.4v41.400000000000006a0.4,0.4 0 0 1 -0.4,0.4h-33.400000000000006a0.4,0.4 0 0 1 -0.4,-0.4v-41.400000000000006a0.4,0.4 0 0 1 0.4,-0.4z"/><path fill-rule="evenodd" d="M11,5h34a2,2 0 0 1 2,2v16a2,2 0 0 1 -2,2h-34a2,2 0 0 1 -2,-2v-16a2,2 0 0 1 2,-2zM13,20.5l6,-7.5 4.5,4.8 3,-3.2 6.5,6zM33.5,9.5a2.6,2.6 0 1 1 0,5.2a2.6,2.6 0 1 1 0,-5.2"/><rect x="14" y="31.15" width="22" height="2.3" rx="1.15"/><rect x="14" y="38" width="28" height="2.3" rx="1.1"/><rect x="14" y="43.5" width="19" height="2.3" rx="1.1"/>',
+    file: '<polygon points="13,20 40,10.5 40,41.5 13,32"/><rect x="5.5" y="22.5" width="7" height="10" rx="2"/><rect x="15.5" y="30.5" width="5.5" height="11" rx="2"/><path d="M45.9,18.6L46.4,19.1L46.8,19.6L47.2,20.2L47.6,20.8L47.9,21.4L48.2,22.0L48.4,22.6L48.6,23.3L48.8,24.0L48.9,24.6L49.0,25.3L49.0,26.0L49.0,26.7L48.9,27.4L48.8,28.0L48.6,28.7L48.4,29.4L48.2,30.0L47.9,30.6L47.6,31.2L47.2,31.8L46.8,32.4L46.4,32.9L45.9,33.4L44.4,31.9L44.7,31.5L45.1,31.1L45.4,30.6L45.7,30.1L45.9,29.7L46.2,29.2L46.4,28.7L46.5,28.1L46.6,27.6L46.7,27.1L46.8,26.5L46.8,26.0L46.8,25.5L46.7,24.9L46.6,24.4L46.5,23.9L46.4,23.3L46.2,22.8L45.9,22.3L45.7,21.9L45.4,21.4L45.1,20.9L44.7,20.5L44.4,20.1z"/><path d="M50.2,14.3L50.9,15.1L51.6,16.0L52.2,16.8L52.8,17.8L53.3,18.7L53.7,19.7L54.1,20.7L54.4,21.7L54.7,22.8L54.9,23.8L55.0,24.9L55.0,26.0L55.0,27.1L54.9,28.2L54.7,29.2L54.4,30.3L54.1,31.3L53.7,32.3L53.3,33.3L52.8,34.2L52.2,35.2L51.6,36.0L50.9,36.9L50.2,37.7L48.6,36.1L49.3,35.4L49.8,34.7L50.4,33.9L50.9,33.1L51.3,32.3L51.7,31.5L52.0,30.6L52.3,29.7L52.5,28.8L52.7,27.9L52.8,26.9L52.8,26.0L52.8,25.1L52.7,24.1L52.5,23.2L52.3,22.3L52.0,21.4L51.7,20.5L51.3,19.7L50.9,18.9L50.4,18.1L49.8,17.3L49.3,16.6L48.6,15.9z"/>',
+    folder: '<path d="M8,11L27,11L27,17.1A3.4,3.4 0 0 1 27,23.9L27,30L20.9,30A3.4,3.4 0 0 0 14.1,30L8,30z"/><path d="M29,11L48,11L48,30L41.9,30A3.4,3.4 0 0 0 35.1,30L29,30L29,23.9A3.4,3.4 0 0 0 29,17.1z"/><path d="M8,32L14.1,32A3.4,3.4 0 0 1 20.9,32L27,32L27,38.1A3.4,3.4 0 0 0 27,44.9L27,51L8,51z"/><path d="M29,32L35.1,32A3.4,3.4 0 0 1 41.9,32L48,32L48,51L29,51L29,44.9A3.4,3.4 0 0 1 29,38.1z"/>',
+    tag: '<path fill-rule="evenodd" d="M8,15h40a4,4 0 0 1 4,4v18a4,4 0 0 1 -4,4h-40a4,4 0 0 1 -4,-4v-18a4,4 0 0 1 4,-4zM8.0,16.9h40.0a2.1,2.1 0 0 1 2.1,2.1v18.0a2.1,2.1 0 0 1 -2.1,2.1h-40.0a2.1,2.1 0 0 1 -2.1,-2.1v-18.0a2.1,2.1 0 0 1 2.1,-2.1z"/><g transform="translate(-0.9,0.5)"><path fill-rule="evenodd" d="M15,35L21.5,20L28,35h-3.2l-1.4,-3.5h-3.8L18.2,35zM21.5,25.4l-0.9,3.2h1.8z"/><path d="M39.6,20h3.2v15h-3.2z"/><path fill-rule="evenodd" d="M30.6,29.8a5.2,5.2 0 1 0 10.4,0a5.2,5.2 0 1 0 -10.4,0zM33.4,29.8a2.4,2.4 0 1 0 4.8,0a2.4,2.4 0 1 0 -4.8,0z"/></g>',
+    menu: '<path fill-rule="evenodd" d="M7,28a21,21 0 1 0 42,0a21,21 0 1 0 -42,0M8.9,28a19.1,19.1 0 1 0 38.2,0a19.1,19.1 0 1 0 -38.2,0"/><rect x="17" y="20.15" width="22" height="2.3" rx="1.15"/><rect x="17" y="26.85" width="22" height="2.3" rx="1.15"/><rect x="17" y="33.55" width="22" height="2.3" rx="1.15"/>',
+    'accordion-item': '<path fill-rule="evenodd" d="M8,8h40a2,2 0 0 1 2,2v13a2,2 0 0 1 -2,2h-40a2,2 0 0 1 -2,-2v-13a2,2 0 0 1 2,-2zM8.3,9.9h39.400000000000006a0.4,0.4 0 0 1 0.4,0.4v12.399999999999999a0.4,0.4 0 0 1 -0.4,0.4h-39.400000000000006a0.4,0.4 0 0 1 -0.4,-0.4v-12.399999999999999a0.4,0.4 0 0 1 0.4,-0.4z"/><rect x="11" y="15.3" width="16" height="2.3" rx="1.1"/><polygon points="36,13.5 43,13.5 39.5,19.5"/><path fill-rule="evenodd" d="M8,31h40a2,2 0 0 1 2,2v13a2,2 0 0 1 -2,2h-40a2,2 0 0 1 -2,-2v-13a2,2 0 0 1 2,-2zM8.3,32.9h39.400000000000006a0.4,0.4 0 0 1 0.4,0.4v12.399999999999999a0.4,0.4 0 0 1 -0.4,0.4h-39.400000000000006a0.4,0.4 0 0 1 -0.4,-0.4v-12.399999999999999a0.4,0.4 0 0 1 0.4,-0.4z"/><rect x="11" y="38.3" width="16" height="2.3" rx="1.1"/><polygon points="36,36.5 39.5,42.5 43,36.5"/>',
+    tabs: '<rect x="6" y="9" width="13" height="8" rx="4"/><rect x="21.5" y="9" width="13" height="8" rx="4"/><rect x="37" y="9" width="13" height="8" rx="4"/><path fill-rule="evenodd" d="M8,21h40a2,2 0 0 1 2,2v22a2,2 0 0 1 -2,2h-40a2,2 0 0 1 -2,-2v-22a2,2 0 0 1 2,-2zM8.3,22.9h39.400000000000006a0.4,0.4 0 0 1 0.4,0.4v21.4a0.4,0.4 0 0 1 -0.4,0.4h-39.400000000000006a0.4,0.4 0 0 1 -0.4,-0.4v-21.4a0.4,0.4 0 0 1 0.4,-0.4z"/><rect x="11" y="29" width="24" height="2.3" rx="1.1"/><rect x="11" y="36" width="17" height="2.3" rx="1.1"/>',
+    'tab-item': '<rect x="8" y="10" width="18" height="9" rx="4.5"/><path fill-rule="evenodd" d="M8,23h40a2,2 0 0 1 2,2v20a2,2 0 0 1 -2,2h-40a2,2 0 0 1 -2,-2v-20a2,2 0 0 1 2,-2zM8.3,24.9h39.400000000000006a0.4,0.4 0 0 1 0.4,0.4v19.400000000000006a0.4,0.4 0 0 1 -0.4,0.4h-39.400000000000006a0.4,0.4 0 0 1 -0.4,-0.4v-19.400000000000006a0.4,0.4 0 0 1 0.4,-0.4z"/><rect x="11" y="31" width="24" height="2.3" rx="1.1"/><rect x="11" y="38" width="17" height="2.3" rx="1.1"/>',
+    expand: '<rect x="10" y="11" width="36" height="2.3" rx="1.1"/><rect x="10" y="18.5" width="36" height="2.3" rx="1.1"/><rect x="10" y="26" width="26" height="2.3" rx="1.1"/><polygon points="21,38 35,38 28,45"/>',
+    'banner-link': '<rect x="5" y="9" width="25" height="1.9" rx="0"/><rect x="49.1" y="28" width="1.9" height="19" rx="0"/><rect x="5" y="9" width="1.9" height="38" rx="0"/><rect x="5" y="45.1" width="46" height="1.9" rx="0"/><circle cx="16" cy="20" r="3.2"/><polygon points="8,43 20,29 28.5,37.5 32.5,33.5 41,43"/><polygon points="31.9,22.9 39.3,15.4 36.5,12.7 47.6,10.4 45.3,21.5 42.6,18.7 35.1,26.1"/>',
+    slides: '<path fill-rule="evenodd" d="M12,10h32a2,2 0 0 1 2,2v24a2,2 0 0 1 -2,2h-32a2,2 0 0 1 -2,-2v-24a2,2 0 0 1 2,-2zM12.3,11.9h31.400000000000002a0.4,0.4 0 0 1 0.4,0.4v23.4a0.4,0.4 0 0 1 -0.4,0.4h-31.400000000000002a0.4,0.4 0 0 1 -0.4,-0.4v-23.4a0.4,0.4 0 0 1 0.4,-0.4z"/><circle cx="20" cy="19" r="2.6"/><polygon points="13.5,34 21,24.5 26,29.5 29,26.5 34,34"/><polygon points="2,24 8,18.5 8,29.5"/><polygon points="54,24 48,18.5 48,29.5"/><circle cx="21" cy="45" r="2.6"/><circle cx="28" cy="45" r="2.6"/><circle cx="35" cy="45" r="2.6"/>',
+    'ab-test': '<rect x="5" y="10" width="21" height="36" rx="3"/><g transform="translate(7.72,37.50) scale(0.02429,-0.02429)"><path fill="#ffffff" d="M-4 0H146L198 190H437L489 0H645L408 741H233ZM230 305 252 386C274 463 295 547 315 628H319C341 549 361 463 384 386L406 305Z"/></g><path fill-rule="evenodd" d="M33,10h15a3,3 0 0 1 3,3v30a3,3 0 0 1 -3,3h-15a3,3 0 0 1 -3,-3v-30a3,3 0 0 1 3,-3zM33.0,11.9h15.0a1.1,1.1 0 0 1 1.1,1.1v30.000000000000004a1.1,1.1 0 0 1 -1.1,1.1h-15.0a1.1,1.1 0 0 1 -1.1,-1.1v-30.000000000000004a1.1,1.1 0 0 1 1.1,-1.1z"/><g transform="translate(32.23,37.50) scale(0.02429,-0.02429)"><path d="M91 0H355C518 0 641 69 641 218C641 317 583 374 503 393V397C566 420 604 489 604 558C604 696 488 741 336 741H91ZM239 439V627H327C416 627 460 601 460 536C460 477 420 439 326 439ZM239 114V330H342C444 330 497 299 497 227C497 150 442 114 342 114Z"/></g>',
+    'ab-item': '<rect x="11" y="8" width="34" height="40" rx="3"/><g transform="translate(19.30,38.50) scale(0.02714,-0.02714)"><path fill="#ffffff" d="M-4 0H146L198 190H437L489 0H645L408 741H233ZM230 305 252 386C274 463 295 547 315 628H319C341 549 361 463 384 386L406 305Z"/></g>',
+    columns: '<path fill-rule="evenodd" d="M7,10h9.5a2,2 0 0 1 2,2v32a2,2 0 0 1 -2,2h-9.5a2,2 0 0 1 -2,-2v-32a2,2 0 0 1 2,-2zM7.300000000000001,11.9h8.899999999999999a0.4,0.4 0 0 1 0.4,0.4v31.400000000000002a0.4,0.4 0 0 1 -0.4,0.4h-8.899999999999999a0.4,0.4 0 0 1 -0.4,-0.4v-31.400000000000002a0.4,0.4 0 0 1 0.4,-0.4z"/><path fill-rule="evenodd" d="M23.2,10h9.5a2,2 0 0 1 2,2v32a2,2 0 0 1 -2,2h-9.5a2,2 0 0 1 -2,-2v-32a2,2 0 0 1 2,-2zM23.499999999999996,11.9h8.899999999999999a0.4,0.4 0 0 1 0.4,0.4v31.400000000000002a0.4,0.4 0 0 1 -0.4,0.4h-8.899999999999999a0.4,0.4 0 0 1 -0.4,-0.4v-31.400000000000002a0.4,0.4 0 0 1 0.4,-0.4z"/><path fill-rule="evenodd" d="M39.4,10h9.5a2,2 0 0 1 2,2v32a2,2 0 0 1 -2,2h-9.5a2,2 0 0 1 -2,-2v-32a2,2 0 0 1 2,-2zM39.699999999999996,11.9h8.899999999999999a0.4,0.4 0 0 1 0.4,0.4v31.400000000000002a0.4,0.4 0 0 1 -0.4,0.4h-8.899999999999999a0.4,0.4 0 0 1 -0.4,-0.4v-31.400000000000002a0.4,0.4 0 0 1 0.4,-0.4z"/>',
+    'rich-column': '<path fill-rule="evenodd" d="M7,8h9a2,2 0 0 1 2,2v34a2,2 0 0 1 -2,2h-9a2,2 0 0 1 -2,-2v-34a2,2 0 0 1 2,-2zM7.300000000000001,9.9h8.399999999999999a0.4,0.4 0 0 1 0.4,0.4v33.400000000000006a0.4,0.4 0 0 1 -0.4,0.4h-8.399999999999999a0.4,0.4 0 0 1 -0.4,-0.4v-33.400000000000006a0.4,0.4 0 0 1 0.4,-0.4z"/><path fill-rule="evenodd" d="M23.5,8h9a2,2 0 0 1 2,2v34a2,2 0 0 1 -2,2h-9a2,2 0 0 1 -2,-2v-34a2,2 0 0 1 2,-2zM23.799999999999997,9.9h8.399999999999999a0.4,0.4 0 0 1 0.4,0.4v33.400000000000006a0.4,0.4 0 0 1 -0.4,0.4h-8.399999999999999a0.4,0.4 0 0 1 -0.4,-0.4v-33.400000000000006a0.4,0.4 0 0 1 0.4,-0.4z"/><path fill-rule="evenodd" d="M40,8h9a2,2 0 0 1 2,2v34a2,2 0 0 1 -2,2h-9a2,2 0 0 1 -2,-2v-34a2,2 0 0 1 2,-2zM40.3,9.9h8.399999999999999a0.4,0.4 0 0 1 0.4,0.4v33.400000000000006a0.4,0.4 0 0 1 -0.4,0.4h-8.399999999999999a0.4,0.4 0 0 1 -0.4,-0.4v-33.400000000000006a0.4,0.4 0 0 1 0.4,-0.4z"/><rect x="24.8" y="14.25" width="6.4" height="2.3" rx="1.15"/><rect x="24.8" y="21.25" width="6.4" height="2.3" rx="1.15"/><rect x="24.8" y="28.25" width="6.4" height="2.3" rx="1.15"/><rect x="24.8" y="35.25" width="6.4" height="2.3" rx="1.15"/>',
+    rss: '<path fill-rule="evenodd" d="M10,6h36a4,4 0 0 1 4,4v36a4,4 0 0 1 -4,4h-36a4,4 0 0 1 -4,-4v-36a4,4 0 0 1 4,-4zM10.0,7.9h36.0a2.1,2.1 0 0 1 2.1,2.1v36.0a2.1,2.1 0 0 1 -2.1,2.1h-36.0a2.1,2.1 0 0 1 -2.1,-2.1v-36.0a2.1,2.1 0 0 1 2.1,-2.1z"/><circle cx="17" cy="39" r="2.8"/><path d="M17.3,29.2L18.0,29.2L18.6,29.3L19.2,29.5L19.9,29.6L20.5,29.8L21.1,30.1L21.6,30.4L22.2,30.7L22.7,31.0L23.2,31.4L23.7,31.9L24.2,32.3L24.6,32.8L25.0,33.3L25.3,33.8L25.7,34.4L25.9,35.0L26.2,35.6L26.4,36.2L26.5,36.8L26.7,37.4L26.8,38.1L26.8,38.7L26.8,39.3L24.5,39.3L24.5,38.8L24.5,38.3L24.4,37.8L24.3,37.3L24.2,36.8L24.0,36.4L23.8,35.9L23.6,35.5L23.4,35.1L23.1,34.6L22.8,34.3L22.5,33.9L22.1,33.5L21.8,33.2L21.4,32.9L21.0,32.6L20.5,32.4L20.1,32.2L19.7,32.0L19.2,31.8L18.7,31.7L18.2,31.6L17.8,31.5L17.3,31.5z"/><path d="M17.6,23.0L18.6,23.1L19.6,23.2L20.7,23.4L21.7,23.7L22.7,24.0L23.6,24.4L24.6,24.9L25.5,25.4L26.3,26.0L27.2,26.7L28.0,27.3L28.7,28.1L29.4,28.9L30.0,29.7L30.6,30.6L31.1,31.5L31.6,32.4L32.0,33.4L32.3,34.4L32.6,35.4L32.8,36.4L32.9,37.5L33.0,38.5L33.0,39.6L30.7,39.5L30.7,38.6L30.6,37.7L30.5,36.8L30.3,35.9L30.1,35.1L29.8,34.2L29.5,33.4L29.1,32.6L28.6,31.8L28.2,31.0L27.6,30.3L27.0,29.7L26.4,29.0L25.7,28.4L25.0,27.9L24.3,27.4L23.5,26.9L22.7,26.5L21.9,26.2L21.0,25.9L20.1,25.7L19.3,25.5L18.4,25.4L17.5,25.3z"/>',
+    lock: '<path fill-rule="evenodd" d="M7,28a21,21 0 1 0 42,0a21,21 0 1 0 -42,0M8.9,28a19.1,19.1 0 1 0 38.2,0a19.1,19.1 0 1 0 -38.2,0"/><g transform="translate(28,28) scale(0.62) translate(-28,-30)"><path d="M19.9,26v-3.1a8.1,8.1 0 0 1 16.2,0v3.1h-3v-3.1a5.1,5.1 0 0 0 -10.2,0v3.1z"/><rect x="14" y="26" width="28" height="22" rx="3"/><circle cx="28" cy="36" r="3.4" fill="#ffffff"/><rect fill="#ffffff" x="26.8" y="36" width="2.4" height="5.5" rx="1.2"/></g>',
+    layout: '<rect x="6" y="8" width="20" height="40" rx="2"/><rect x="31" y="13" width="19" height="2.3" rx="1.1"/><rect x="31" y="21" width="19" height="2.3" rx="1.1"/><rect x="31" y="29" width="13" height="2.3" rx="1.1"/>',
+    grid: '<path fill-rule="evenodd" d="M9,6h14a3,3 0 0 1 3,3v14a3,3 0 0 1 -3,3h-14a3,3 0 0 1 -3,-3v-14a3,3 0 0 1 3,-3zM9.0,7.9h14.0a1.1,1.1 0 0 1 1.1,1.1v14.0a1.1,1.1 0 0 1 -1.1,1.1h-14.0a1.1,1.1 0 0 1 -1.1,-1.1v-14.0a1.1,1.1 0 0 1 1.1,-1.1z"/><circle cx="16" cy="16" r="2.6"/><path fill-rule="evenodd" d="M33,6h14a3,3 0 0 1 3,3v14a3,3 0 0 1 -3,3h-14a3,3 0 0 1 -3,-3v-14a3,3 0 0 1 3,-3zM33.0,7.9h14.0a1.1,1.1 0 0 1 1.1,1.1v14.0a1.1,1.1 0 0 1 -1.1,1.1h-14.0a1.1,1.1 0 0 1 -1.1,-1.1v-14.0a1.1,1.1 0 0 1 1.1,-1.1z"/><circle cx="40" cy="16" r="2.6"/><path fill-rule="evenodd" d="M9,30h14a3,3 0 0 1 3,3v14a3,3 0 0 1 -3,3h-14a3,3 0 0 1 -3,-3v-14a3,3 0 0 1 3,-3zM9.0,31.9h14.0a1.1,1.1 0 0 1 1.1,1.1v14.0a1.1,1.1 0 0 1 -1.1,1.1h-14.0a1.1,1.1 0 0 1 -1.1,-1.1v-14.0a1.1,1.1 0 0 1 1.1,-1.1z"/><circle cx="16" cy="40" r="2.6"/><path fill-rule="evenodd" d="M33,30h14a3,3 0 0 1 3,3v14a3,3 0 0 1 -3,3h-14a3,3 0 0 1 -3,-3v-14a3,3 0 0 1 3,-3zM33.0,31.9h14.0a1.1,1.1 0 0 1 1.1,1.1v14.0a1.1,1.1 0 0 1 -1.1,1.1h-14.0a1.1,1.1 0 0 1 -1.1,-1.1v-14.0a1.1,1.1 0 0 1 1.1,-1.1z"/><circle cx="40" cy="40" r="2.6"/>',
+    'feature-item': '<path fill-rule="evenodd" d="M12,8h32a4,4 0 0 1 4,4v32a4,4 0 0 1 -4,4h-32a4,4 0 0 1 -4,-4v-32a4,4 0 0 1 4,-4zM12.0,9.9h32.0a2.1,2.1 0 0 1 2.1,2.1v32.0a2.1,2.1 0 0 1 -2.1,2.1h-32.0a2.1,2.1 0 0 1 -2.1,-2.1v-32.0a2.1,2.1 0 0 1 2.1,-2.1z"/><polygon points="28.0,16.5 30.8,24.2 38.9,24.4 32.5,29.5 34.8,37.3 28.0,32.7 21.2,37.3 23.5,29.5 17.1,24.4 25.2,24.2"/>',
+    check: '<polygon points="5,13.5 8.6,17.1 15.5,10.1 13.2,7.8 8.6,12.4 7.2,11.0"/><polygon points="5,28 8.6,31.6 15.5,24.6 13.2,22.3 8.6,26.9 7.2,25.5"/><polygon points="5,42.5 8.6,46.1 15.5,39.1 13.2,36.8 8.6,41.4 7.2,40.0"/><rect x="20" y="11.05" width="31" height="2.3" rx="1.15"/><rect x="20" y="25.55" width="31" height="2.3" rx="1.15"/><rect x="20" y="40.05" width="31" height="2.3" rx="1.15"/>',
+    chart: '<rect x="8.65" y="6" width="1.9" height="39" rx="0"/><rect x="8" y="45.45" width="42" height="1.9" rx="0.95"/><rect x="17" y="30" width="7" height="15" rx="0"/><rect x="28" y="20" width="7" height="25" rx="0"/><rect x="39" y="12" width="7" height="33" rx="0"/>',
+    'stat-item': '<rect x="10" y="34" width="8" height="14" rx="0"/><rect x="24" y="14" width="8" height="34" rx="0"/><rect x="38" y="34" width="8" height="14" rx="0"/><circle cx="28" cy="7.5" r="3"/><rect x="6" y="48.5" width="44" height="2.3" rx="1.15"/>',
+    yen: '<g transform="translate(15.36,42.00) scale(0.04286,-0.04286)"><path d="M222 0H367V170H545V243H367V308H545V381H400L573 721H425L359 559C339 510 319 460 299 408H295C273 459 254 509 235 559L169 721H17L188 381H45V308H222V243H45V170H222Z"/></g>',
+    'pricing-item': '<path fill-rule="evenodd" d="M12,6h32a2,2 0 0 1 2,2v40a2,2 0 0 1 -2,2h-32a2,2 0 0 1 -2,-2v-40a2,2 0 0 1 2,-2zM12.3,7.9h31.400000000000002a0.4,0.4 0 0 1 0.4,0.4v39.400000000000006a0.4,0.4 0 0 1 -0.4,0.4h-31.400000000000002a0.4,0.4 0 0 1 -0.4,-0.4v-39.400000000000006a0.4,0.4 0 0 1 0.4,-0.4z"/><g transform="translate(21.68,28.50) scale(0.02143,-0.02143)"><path d="M222 0H367V170H545V243H367V308H545V381H400L573 721H425L359 559C339 510 319 460 299 408H295C273 459 254 509 235 559L169 721H17L188 381H45V308H222V243H45V170H222Z"/></g><rect x="16" y="34.5" width="24" height="2.3" rx="1.1"/><rect x="16" y="42" width="19" height="2.3" rx="1.1"/>',
+    quote: '<circle cx="17" cy="16" r="6"/><path d="M6.5,36a10.5,9 0 0 1 21,0z"/><polygon points="36.0,8.4 37.2,11.4 40.4,11.6 37.9,13.6 38.7,16.7 36.0,15.0 33.3,16.7 34.1,13.6 31.6,11.6 34.8,11.4"/><polygon points="45.0,8.4 46.2,11.4 49.4,11.6 46.9,13.6 47.7,16.7 45.0,15.0 42.3,16.7 43.1,13.6 40.6,11.6 43.8,11.4"/><polygon points="36.0,19.4 37.2,22.4 40.4,22.6 37.9,24.6 38.7,27.7 36.0,26.0 33.3,27.7 34.1,24.6 31.6,22.6 34.8,22.4"/><polygon points="45.0,19.4 46.2,22.4 49.4,22.6 46.9,24.6 47.7,27.7 45.0,26.0 42.3,27.7 43.1,24.6 40.6,22.6 43.8,22.4"/>',
+    clock: '<rect x="12.05" y="6" width="1.9" height="44" rx="0.95"/><circle cx="13" cy="13" r="5"/><circle cx="13" cy="28" r="5"/><circle cx="13" cy="43" r="5"/><rect x="22" y="11.8" width="26" height="2.3" rx="1.1"/><rect x="22" y="26.8" width="26" height="2.3" rx="1.1"/><rect x="22" y="41.8" width="19" height="2.3" rx="1.1"/>',
+    'timeline-item': '<circle cx="13" cy="28" r="6"/><rect x="12.05" y="5" width="1.9" height="15" rx="0.95"/><rect x="12.05" y="36" width="1.9" height="15" rx="0.95"/><rect x="24" y="21" width="24" height="3.4" rx="1.7"/><rect x="24" y="29" width="19" height="2.3" rx="1.15"/>',
+    'card-link': '<path fill-rule="evenodd" d="M16,5h24a2,2 0 0 1 2,2v42a2,2 0 0 1 -2,2h-24a2,2 0 0 1 -2,-2v-42a2,2 0 0 1 2,-2zM16.3,6.9h23.4a0.4,0.4 0 0 1 0.4,0.4v41.400000000000006a0.4,0.4 0 0 1 -0.4,0.4h-23.4a0.4,0.4 0 0 1 -0.4,-0.4v-41.400000000000006a0.4,0.4 0 0 1 0.4,-0.4z"/><path fill-rule="evenodd" d="M16,5h24a2,2 0 0 1 2,2v19a2,2 0 0 1 -2,2h-24a2,2 0 0 1 -2,-2v-19a2,2 0 0 1 2,-2zM14,26h28a0,0 0 0 1 0,0v2a0,0 0 0 1 -0,0h-28a0,0 0 0 1 -0,-0v-2a0,0 0 0 1 0,-0zM18,24.5l6,-8 4.5,4.4 3,-2.8 5.5,6.4zM36,9.8a2.3,2.3 0 1 1 0,4.6a2.3,2.3 0 1 1 0,-4.6z"/><rect x="19" y="34" width="18" height="2.3" rx="1.1"/><rect x="19" y="41" width="13" height="2.3" rx="1.1"/>',
+    'menu-list': '<path fill-rule="evenodd" d="M14,8h28a2,2 0 0 1 2,2v38a2,2 0 0 1 -2,2h-28a2,2 0 0 1 -2,-2v-38a2,2 0 0 1 2,-2zM14.3,9.9h27.4a0.4,0.4 0 0 1 0.4,0.4v37.400000000000006a0.4,0.4 0 0 1 -0.4,0.4h-27.4a0.4,0.4 0 0 1 -0.4,-0.4v-37.400000000000006a0.4,0.4 0 0 1 0.4,-0.4z"/><rect x="21" y="4" width="14" height="8" rx="3"/><circle cx="18" cy="20.2" r="2.2"/><rect x="24" y="19" width="15" height="2.3" rx="1.1"/><circle cx="18" cy="31.2" r="2.2"/><rect x="24" y="30" width="15" height="2.3" rx="1.1"/><circle cx="18" cy="42.2" r="2.2"/><rect x="24" y="41" width="15" height="2.3" rx="1.1"/>',
+    'menu-item': '<path fill-rule="evenodd" d="M8,14h40a2,2 0 0 1 2,2v24a2,2 0 0 1 -2,2h-40a2,2 0 0 1 -2,-2v-24a2,2 0 0 1 2,-2zM8.3,15.9h39.400000000000006a0.4,0.4 0 0 1 0.4,0.4v23.4a0.4,0.4 0 0 1 -0.4,0.4h-39.400000000000006a0.4,0.4 0 0 1 -0.4,-0.4v-23.4a0.4,0.4 0 0 1 0.4,-0.4z"/><circle cx="14" cy="28" r="2.4"/><rect x="21" y="26.8" width="16" height="2.3" rx="1.1"/><rect x="41" y="26.8" width="5" height="2.3" rx="1.1"/>',
+    sparkle: '<path  d="M28,6.5A21.5,21.5 0 1 0 49.5,28A17,17 0 0 1 28,6.5z"/>'
+  };
+  function blockIcon(name) {
+    var markup = BLOCK_ICON_PATHS[name] || BLOCK_ICON_PATHS.star;
+    return el('svg', {
+      className: 'ksg-block-icon__glyph',
+      viewBox: '0 0 56 56', width: 24, height: 24,
+      fill: '#c80100',
+      'aria-hidden': true, focusable: false,
+      dangerouslySetInnerHTML: { __html: markup }
+    });
   }
   function iconLabel(name) {
     for (var i = 0; i < ICON_OPTIONS.length; i++) {
@@ -773,7 +896,7 @@
     apiVersion: 3,
     title: 'ボックス',
     description: 'ポイント・注意・情報・NGの囲みボックス',
-    icon: 'editor-table',
+    icon: blockIcon('box'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -808,7 +931,7 @@
     apiVersion: 3,
     title: 'CTA',
     description: '申し込み・資料請求への誘導ブロック',
-    icon: 'megaphone',
+    icon: blockIcon('cta'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -879,7 +1002,7 @@
     apiVersion: 3,
     title: 'レビュー・商品紹介',
     description: '星評価・良い点・気になる点・公式サイトボタン',
-    icon: 'star-filled',
+    icon: blockIcon('star'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -929,7 +1052,7 @@
     apiVersion: 3,
     title: 'ステップ',
     description: '番号付きの手順',
-    icon: 'editor-ol',
+    icon: blockIcon('step'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -954,7 +1077,7 @@
     apiVersion: 3,
     title: '吹き出し',
     description: '会話形式の吹き出し（左右切替）',
-    icon: 'format-chat',
+    icon: blockIcon('comment'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -1040,7 +1163,7 @@
     apiVersion: 3,
     title: 'ヒーロー（メインビジュアル）',
     description: 'トップページの大きな見出しエリア',
-    icon: 'cover-image',
+    icon: blockIcon('image'),
     category: 'kisaragi',
     supports: { align: ['wide', 'full'] },
     attributes: {
@@ -1256,7 +1379,7 @@
     apiVersion: 3,
     title: 'セクション',
     description: '見出し付きの全幅セクション（中身は自由）',
-    icon: 'layout',
+    icon: blockIcon('section'),
     category: 'kisaragi',
     supports: { align: ['wide', 'full'] },
     attributes: {
@@ -1334,7 +1457,7 @@
     apiVersion: 3,
     title: 'プロフィール',
     description: '画像・名前・紹介文・SNSリンク',
-    icon: 'admin-users',
+    icon: blockIcon('user'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -1371,7 +1494,7 @@
     apiVersion: 3,
     title: '記事リスト',
     description: '新着・人気・ランダムの記事一覧（自動更新）',
-    icon: 'grid-view',
+    icon: blockIcon('list'),
     category: 'kisaragi',
     supports: { align: ['wide', 'full'] },
     attributes: {
@@ -1488,7 +1611,7 @@
     apiVersion: 3,
     title: 'お知らせリスト',
     description: 'サムネイル＋日付＋カテゴリー＋タイトルの一覧（コーポレート向け）',
-    icon: 'list-view',
+    icon: blockIcon('file'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -1535,7 +1658,7 @@
     apiVersion: 3,
     title: 'ブロックパーツ',
     description: '作成済みブロックパーツを挿入',
-    icon: 'layout',
+    icon: blockIcon('folder'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -1565,7 +1688,7 @@
     apiVersion: 3,
     title: '広告タグ',
     description: '登録済み広告タグを挿入（表示・クリック計測付き）',
-    icon: 'megaphone',
+    icon: blockIcon('tag'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -1595,7 +1718,7 @@
     apiVersion: 3,
     title: 'アコーディオン',
     description: 'クリックで開閉する項目のまとまり',
-    icon: 'editor-ul',
+    icon: blockIcon('menu'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -1650,7 +1773,7 @@
   registerBlockType('kisaragi/accordion-item', {
     apiVersion: 3,
     title: 'アコーディオン項目',
-    icon: 'arrow-down-alt2',
+    icon: blockIcon('accordion-item'),
     category: 'kisaragi',
     parent: ['kisaragi/accordion'],
     attributes: {
@@ -1740,22 +1863,79 @@
   registerBlockType('kisaragi/tabs', {
     apiVersion: 3,
     title: 'タブ',
-    description: 'タブ切替で内容を見せる（エディタでは縦並び編集）',
-    icon: 'category',
+    description: 'タブ切替で内容を見せる（タブの追加・切替・並び替えはブロック上で編集）',
+    icon: blockIcon('tabs'),
     category: 'kisaragi',
     attributes: {
-      className: { type: 'string', default: '' }
+      className: { type: 'string', default: '' },
+      tabStyle: { type: 'string', default: 'normal' },
+      activeIndex: { type: 'number', default: 0 }
     },
-    edit: function () {
-      return el('div', useBlockProps({ className: 'ksg-tabs' }),
-        el(InnerBlocks, {
-          allowedBlocks: ['kisaragi/tab-item'],
-          template: [
-            ['kisaragi/tab-item', { label: 'タブ1' }, [['core/paragraph', { placeholder: '内容を入力…' }]]],
-            ['kisaragi/tab-item', { label: 'タブ2' }, [['core/paragraph', { placeholder: '内容を入力…' }]]]
-          ],
-          templateLock: false
-        })
+    edit: function (props) {
+      var a = props.attributes;
+      var tabItems = wp.data.useSelect(function (select) {
+        return select('core/block-editor').getBlocks(props.clientId).map(function (b) {
+          return { clientId: b.clientId, label: String(b.attributes.label || '').replace(/<[^>]*>/g, '') };
+        });
+      }, [props.clientId]);
+      var active = Math.max(0, Math.min(a.activeIndex || 0, tabItems.length - 1));
+      var editorDispatch = wp.data.dispatch('core/block-editor');
+      function activate(index, clientId) {
+        props.setAttributes({ activeIndex: index });
+        if (clientId) { editorDispatch.selectBlock(clientId); }
+      }
+      function addTab() {
+        var block = wp.blocks.createBlock('kisaragi/tab-item', { label: 'タブ' + (tabItems.length + 1) }, [
+          wp.blocks.createBlock('core/paragraph', { placeholder: '内容を入力…' })
+        ]);
+        editorDispatch.insertBlock(block, tabItems.length, props.clientId);
+        props.setAttributes({ activeIndex: tabItems.length });
+      }
+      function removeTab() {
+        if (tabItems.length <= 1) { return; }
+        editorDispatch.removeBlock(tabItems[active].clientId);
+        props.setAttributes({ activeIndex: Math.max(0, active - 1) });
+      }
+      function moveTab(dir) {
+        var to = active + dir;
+        if (to < 0 || to >= tabItems.length) { return; }
+        editorDispatch.moveBlocksToPosition([tabItems[active].clientId], props.clientId, props.clientId, to);
+        props.setAttributes({ activeIndex: to });
+      }
+      return el(Fragment, null,
+        inspector([
+          select(props, 'tabStyle', 'タブのスタイル', [
+            { label: 'ノーマル', value: 'normal' },
+            { label: 'ブロック（ボタン風）', value: 'block' },
+            { label: '下線', value: 'underline' }
+          ])
+        ]),
+        el('div', useBlockProps({ className: 'ksg-tabs is-style-' + a.tabStyle }),
+          el('div', { className: 'ksg-tabs__editor-nav' },
+            tabItems.map(function (tab, index) {
+              return el('button', {
+                key: tab.clientId,
+                type: 'button',
+                className: 'ksg-tabs__editor-tab' + (index === active ? ' is-active' : ''),
+                onClick: function () { activate(index, tab.clientId); }
+              }, tab.label || ('タブ' + (index + 1)));
+            }),
+            el('span', { className: 'ksg-tabs__editor-tools' },
+              el('button', { type: 'button', className: 'ksg-tabs__tool', title: '選択中のタブを左へ移動', onClick: function () { moveTab(-1); } }, '◀'),
+              el('button', { type: 'button', className: 'ksg-tabs__tool', title: '選択中のタブを右へ移動', onClick: function () { moveTab(1); } }, '▶'),
+              el('button', { type: 'button', className: 'ksg-tabs__tool', title: '選択中のタブを削除', onClick: removeTab }, '×'),
+              el('button', { type: 'button', className: 'ksg-tabs__tool', title: 'タブを追加', onClick: addTab }, '＋')
+            )
+          ),
+          el(InnerBlocks, {
+            allowedBlocks: ['kisaragi/tab-item'],
+            template: [
+              ['kisaragi/tab-item', { label: 'タブ1' }, [['core/paragraph', { placeholder: '内容を入力…' }]]],
+              ['kisaragi/tab-item', { label: 'タブ2' }, [['core/paragraph', { placeholder: '内容を入力…' }]]]
+            ],
+            templateLock: false
+          })
+        )
       );
     },
     save: function () {
@@ -1766,7 +1946,7 @@
   registerBlockType('kisaragi/tab-item', {
     apiVersion: 3,
     title: 'タブ項目',
-    icon: 'category',
+    icon: blockIcon('tab-item'),
     category: 'kisaragi',
     parent: ['kisaragi/tabs'],
     attributes: {
@@ -1774,6 +1954,27 @@
       label: { type: 'string', default: '' }
     },
     edit: function (props) {
+      var info = wp.data.useSelect(function (select) {
+        var be = select('core/block-editor');
+        var root = be.getBlockRootClientId(props.clientId);
+        var parent = root ? be.getBlock(root) : null;
+        return {
+          root: root,
+          index: root ? be.getBlockIndex(props.clientId, root) : 0,
+          active: parent ? (parent.attributes.activeIndex || 0) : 0
+        };
+      }, [props.clientId]);
+      if (info && info.root && info.index !== info.active) {
+        return el('section', useBlockProps({
+          className: 'ksg-tab-item ksg-tab-item--inactive',
+          onClick: function () {
+            wp.data.dispatch('core/block-editor').updateBlockAttributes(info.root, { activeIndex: info.index });
+          }
+        }),
+          el('span', { className: 'ksg-tab-item__inactive-label' },
+            (String(props.attributes.label || '').replace(/<[^>]*>/g, '') || 'タブ') + '（クリックで編集）')
+        );
+      }
       return el('section', useBlockProps({ className: 'ksg-tab-item' }),
         rich(props, 'label', 'h3', 'ksg-tab-item__title', 'タブのラベル'),
         el('div', { className: 'ksg-tab-item__body' },
@@ -1791,7 +1992,7 @@
     apiVersion: 3,
     title: 'フルワイド',
     description: '全幅の背景セクション（中身は自由）',
-    icon: 'align-full-width',
+    icon: blockIcon('expand'),
     category: 'kisaragi',
     supports: { align: ['wide', 'full'] },
     attributes: {
@@ -1849,7 +2050,7 @@
     apiVersion: 3,
     title: 'バナーリンク',
     description: '画像＋タイトル＋説明のリンクカード',
-    icon: 'format-image',
+    icon: blockIcon('banner-link'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -1897,7 +2098,7 @@
     apiVersion: 3,
     title: '記事スライダー',
     description: '記事を横スライドで見せる（自動再生・スワイプ対応）',
-    icon: 'slides',
+    icon: blockIcon('slides'),
     category: 'kisaragi',
     supports: { align: ['wide', 'full'] },
     attributes: {
@@ -1968,7 +2169,7 @@
     apiVersion: 3,
     title: 'ABテスト',
     description: 'パターンをランダム表示して表示・クリックを計測',
-    icon: 'randomize',
+    icon: blockIcon('ab-test'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -2013,7 +2214,7 @@
   registerBlockType('kisaragi/ab-item', {
     apiVersion: 3,
     title: 'ABテストパターン',
-    icon: 'randomize',
+    icon: blockIcon('ab-item'),
     category: 'kisaragi',
     parent: ['kisaragi/ab-test'],
     attributes: {
@@ -2063,7 +2264,7 @@
     apiVersion: 3,
     title: 'リッチカラム',
     description: '列数・比率・デバイス別列数を細かく設定できるカラム',
-    icon: 'columns',
+    icon: blockIcon('columns'),
     category: 'kisaragi',
     supports: { align: ['wide', 'full'] },
     attributes: {
@@ -2135,7 +2336,7 @@
   registerBlockType('kisaragi/rich-column', {
     apiVersion: 3,
     title: 'リッチカラム項目',
-    icon: 'columns',
+    icon: blockIcon('rich-column'),
     category: 'kisaragi',
     parent: ['kisaragi/rich-columns'],
     attributes: {
@@ -2200,7 +2401,7 @@
     apiVersion: 3,
     title: 'RSS',
     description: '外部サイトのRSS/Atomフィードを一覧表示（キャッシュ付き）',
-    icon: 'rss',
+    icon: blockIcon('rss'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -2253,7 +2454,7 @@
     apiVersion: 3,
     title: '制限エリア',
     description: 'ログイン状態・ロールで表示を切り替えるエリア',
-    icon: 'lock',
+    icon: blockIcon('lock'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -2313,7 +2514,7 @@
     apiVersion: 3,
     title: 'メディア＋テキスト',
     description: '画像とテキストの交互レイアウト（LP・公式サイト向け）',
-    icon: 'align-pull-left',
+    icon: blockIcon('layout'),
     category: 'kisaragi',
     supports: { align: ['wide', 'full'] },
     attributes: {
@@ -2373,7 +2574,7 @@
     apiVersion: 3,
     title: '機能グリッド',
     description: 'アイコン付き機能・特徴カードのグリッド',
-    icon: 'grid-view',
+    icon: blockIcon('grid'),
     category: 'kisaragi',
     supports: { align: ['wide', 'full'] },
     attributes: {
@@ -2412,7 +2613,7 @@
   registerBlockType('kisaragi/feature-item', {
     apiVersion: 3,
     title: '機能グリッド項目',
-    icon: 'star-filled',
+    icon: blockIcon('feature-item'),
     category: 'kisaragi',
     parent: ['kisaragi/feature-grid'],
     attributes: {
@@ -2453,8 +2654,8 @@
   registerBlockType('kisaragi/check-list', {
     apiVersion: 3,
     title: 'チェックリスト',
-    description: '悩みリスト・できることリスト（改行区切りで入力）',
-    icon: 'yes-alt',
+    description: '悩みリスト・できることリスト（ブロック上で項目を追加・編集）',
+    icon: blockIcon('check'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -2465,10 +2666,9 @@
     },
     edit: function (props) {
       var a = props.attributes;
-      var items = blockLines(a.items);
+      var lines = rawLines(a.items);
       return el(Fragment, null,
         inspector([
-          textarea(props, 'items', '項目（1行に1項目）', '改行で項目が増えます。'),
           select(props, 'style', 'マーク', [
             { label: 'チェック', value: 'check' },
             { label: 'バツ（悩みリスト）', value: 'cross' }
@@ -2477,14 +2677,12 @@
         ]),
         el('div', useBlockProps({ className: 'ksg-check-list is-style-' + a.style }),
           rich(props, 'title', 'div', 'ksg-check-list__title', 'リストのタイトル（任意）'),
-          items.length
-            ? el('ul', { className: 'ksg-check-list__items is-cols-' + a.columns },
-                items.map(function (item, index) {
-                  return el('li', { key: index },
-                    el('span', { className: 'ksg-check-list__mark' }, iconSvg(a.style === 'cross' ? 'cross' : 'check')),
-                    el('span', null, item));
-                }))
-            : el('p', { className: 'ksg-editor-note' }, '右側の設定で項目を入力してください（1行に1項目）。')
+          el('ul', { className: 'ksg-check-list__items is-cols-' + a.columns },
+            lines.map(function (item, index) {
+              return lineRow(props, 'items', index, item,
+                el('span', { className: 'ksg-check-list__mark' }, iconSvg(a.style === 'cross' ? 'cross' : 'check')));
+            })),
+          lineAddButton(props, 'items')
         )
       );
     },
@@ -2496,7 +2694,7 @@
     apiVersion: 3,
     title: '数字スタッツ',
     description: '実績・数字を大きく見せるグリッド',
-    icon: 'chart-bar',
+    icon: blockIcon('chart'),
     category: 'kisaragi',
     supports: { align: ['wide', 'full'] },
     attributes: {
@@ -2529,7 +2727,7 @@
   registerBlockType('kisaragi/stat-item', {
     apiVersion: 3,
     title: '数字スタッツ項目',
-    icon: 'chart-bar',
+    icon: blockIcon('stat-item'),
     category: 'kisaragi',
     parent: ['kisaragi/stats'],
     attributes: {
@@ -2555,7 +2753,7 @@
     apiVersion: 3,
     title: '料金表',
     description: 'プラン比較の料金カードグリッド',
-    icon: 'money-alt',
+    icon: blockIcon('yen'),
     category: 'kisaragi',
     supports: { align: ['wide', 'full'] },
     attributes: {
@@ -2587,7 +2785,7 @@
   registerBlockType('kisaragi/pricing-item', {
     apiVersion: 3,
     title: '料金プラン',
-    icon: 'money-alt',
+    icon: blockIcon('pricing-item'),
     category: 'kisaragi',
     parent: ['kisaragi/pricing'],
     attributes: {
@@ -2605,12 +2803,11 @@
     },
     edit: function (props) {
       var a = props.attributes;
-      var features = blockLines(a.features);
+      var lines = rawLines(a.features);
       return el(Fragment, null,
         inspector([
           toggle(props, 'highlight', '強調表示（ダーク背景）'),
           text(props, 'badge', 'バッジ（例: おすすめ）'),
-          textarea(props, 'features', '含まれる内容（1行に1項目）'),
           text(props, 'btnUrl', 'ボタンのURL'),
           iconPickerControl(props, 'iconLeft', 'ボタン左アイコン'),
           iconPickerControl(props, 'iconRight', 'ボタン右アイコン')
@@ -2623,12 +2820,12 @@
             rich(props, 'price', 'span', '', '1,980円'),
             rich(props, 'period', 'span', 'ksg-pricing-item__period', '/月')
           ),
-          features.length ? el('ul', { className: 'ksg-pricing-item__features' },
-            features.map(function (feature, index) {
-              return el('li', { key: index },
-                el('span', { className: 'ksg-pricing-item__check' }, iconSvg('check')),
-                el('span', null, feature));
-            })) : null,
+          el('ul', { className: 'ksg-pricing-item__features' },
+            lines.map(function (feature, index) {
+              return lineRow(props, 'features', index, feature,
+                el('span', { className: 'ksg-pricing-item__check' }, iconSvg('check')));
+            })),
+          lineAddButton(props, 'features'),
           btnPreview(props, 'btnText',
             'ksg-btn ksg-btn--block ' + (a.highlight ? 'ksg-btn--primary' : 'ksg-btn--outline'),
             'ボタン（任意）', 'iconLeft', 'iconRight')
@@ -2643,7 +2840,7 @@
     apiVersion: 3,
     title: 'お客様の声カード',
     description: '星評価・コメント・名前の声カード',
-    icon: 'format-quote',
+    icon: blockIcon('quote'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -2687,7 +2884,7 @@
     apiVersion: 3,
     title: 'タイムライン',
     description: '沿革・導入の流れの縦型タイムライン',
-    icon: 'editor-ol',
+    icon: blockIcon('clock'),
     category: 'kisaragi',
     supports: { align: ['wide', 'full'] },
     attributes: {
@@ -2713,7 +2910,7 @@
   registerBlockType('kisaragi/timeline-item', {
     apiVersion: 3,
     title: 'タイムライン項目',
-    icon: 'editor-ol',
+    icon: blockIcon('timeline-item'),
     category: 'kisaragi',
     parent: ['kisaragi/timeline'],
     attributes: {
@@ -2738,7 +2935,7 @@
     apiVersion: 3,
     title: 'カードリンク',
     description: 'デモ・事例紹介の画像付きリンクカード',
-    icon: 'admin-links',
+    icon: blockIcon('card-link'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
@@ -2781,7 +2978,7 @@
     apiVersion: 3,
     title: 'メニューリスト',
     description: '飲食店メニュー（品名…価格のリーダー線）',
-    icon: 'food',
+    icon: blockIcon('menu-list'),
     category: 'kisaragi',
     supports: { align: ['wide', 'full'] },
     attributes: {
@@ -2812,7 +3009,7 @@
   registerBlockType('kisaragi/menu-item', {
     apiVersion: 3,
     title: 'メニュー項目',
-    icon: 'food',
+    icon: blockIcon('menu-item'),
     category: 'kisaragi',
     parent: ['kisaragi/menu-list'],
     attributes: {
@@ -2853,7 +3050,7 @@
     apiVersion: 3,
     title: 'アイコン',
     description: 'SVGアイコン単体（色・サイズ・背景形状・リンク設定可）',
-    icon: 'star-filled',
+    icon: blockIcon('sparkle'),
     category: 'kisaragi',
     attributes: {
       className: { type: 'string', default: '' },
