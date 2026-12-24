@@ -4,7 +4,7 @@ Tags: dark mode, admin, dashboard, theme
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.3
+Stable tag: 0.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,6 +34,9 @@ WeBlock Dark Admin は、WordPressの管理画面全体をダークテーマに�
 3. 切り替えは管理バー右上のアイコンから。既定値の変更は「ダーク管理画面 ＞ 設定」から行えます。
 
 == 変更履歴 ==
+
+= 0.0.4 =
+* ダッシュボードのウェルカムパネル、WeBlock各プラグインの表や保存バー、テーマ／プラグイン編集画面のコードエディタなど、白く残っていた箇所をダーク化しました。白背景に薄い文字で読みにくくなっていた箇所もあわせて修正しました。
 
 = 0.0.3 =
 * ダークテーマの配色を3種類（暗い青／明るい青／真っ黒）から選べるようにしました。設定画面の「ダークの配色」から切り替えます。

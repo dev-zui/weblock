@@ -732,3 +732,87 @@ body.wbda-dark .pagination > li > span {
 }
 body.wbda-dark .tooltip-inner { background: #000; color: #fff; }
 body.wbda-dark hr { border-top-color: var(--wbda-border); }
+
+/* ---------- Round 2: cells, wb-ui tables, welcome panel, code editor ---------- */
+body.wbda-dark .widefat thead th,
+body.wbda-dark .widefat thead td,
+body.wbda-dark .widefat tfoot th,
+body.wbda-dark .widefat tfoot td {
+	background: var(--wbda-surface3) !important;
+	color: var(--wbda-text) !important;
+	border-color: var(--wbda-border) !important;
+}
+body.wbda-dark .widefat tbody td,
+body.wbda-dark .widefat tbody th { background: transparent !important; }
+body.wbda-dark .plugins .active td,
+body.wbda-dark .plugins .active th { background: var(--wbda-active-row) !important; }
+body.wbda-dark #the-comment-list .unapproved td,
+body.wbda-dark #the-comment-list .unapproved th { background: var(--wbda-warm) !important; }
+
+body.wbda-dark .welcome-panel-content {
+	background: var(--wbda-surface);
+	color: var(--wbda-text);
+}
+body.wbda-dark .welcome-panel .welcome-panel-column p { color: var(--wbda-text2); }
+body.wbda-dark .welcome-panel-close { color: var(--wbda-text2); }
+
+body.wbda-dark .wb-ui-table,
+body.wbda-dark .wb-ui .widefat {
+	background: var(--wbda-surface) !important;
+	border-color: var(--wbda-border) !important;
+	color: var(--wbda-text);
+}
+body.wbda-dark .wb-ui-table th,
+body.wbda-dark .wb-ui .widefat th {
+	background: var(--wbda-surface2) !important;
+	color: var(--wbda-muted) !important;
+	border-color: var(--wbda-border-soft) !important;
+}
+body.wbda-dark .wb-ui-table td,
+body.wbda-dark .wb-ui .widefat td { color: var(--wbda-text); border-color: var(--wbda-border-soft); }
+body.wbda-dark .wb-ui-table tbody tr:hover td,
+body.wbda-dark .wb-ui .widefat tbody tr:hover td { background: var(--wbda-surface2); }
+body.wbda-dark .wb-ui-footer-actions {
+	background: var(--wbda-surface) !important;
+	border-color: var(--wbda-border) !important;
+}
+body.wbda-dark .wb-ui-badge {
+	background: var(--wbda-surface2);
+	color: var(--wbda-text2);
+	border-color: var(--wbda-border);
+}
+body.wbda-dark .wb-ui .form-table tr + tr th,
+body.wbda-dark .wb-ui .form-table tr + tr td,
+body.wbda-dark .wb-ui-field-row + .wb-ui-field-row { border-color: var(--wbda-border-soft); }
+body.wbda-dark .wb-ui .notice { background: var(--wbda-surface); }
+
+body.wbda-dark .wbc-field { background: var(--wbda-surface); border-color: var(--wbda-border-soft); color: var(--wbda-text); }
+body.wbda-dark .wbc-field-toggle { color: var(--wbda-text); }
+body.wbda-dark .wbc-pagination .page-numbers { background: var(--wbda-btn-bg); border-color: var(--wbda-btn-border); color: var(--wbda-text); }
+body.wbda-dark .wbc-entry-detail th { color: var(--wbda-text); }
+
+/* Core theme / plugin code editor */
+body.wbda-dark #templateside { background: var(--wbda-surface); }
+body.wbda-dark #templateside h2 { color: var(--wbda-text); }
+body.wbda-dark #templateside .highlight { background: var(--wbda-surface2); }
+body.wbda-dark #template .CodeMirror { background: var(--wbda-input-bg); color: var(--wbda-text); }
+body.wbda-dark #template .CodeMirror-gutters { background: var(--wbda-input-bg); border-right-color: var(--wbda-border-soft); }
+body.wbda-dark #template .CodeMirror-linenumber { color: var(--wbda-muted); }
+body.wbda-dark #template .CodeMirror-cursor { border-left-color: #aeafad; }
+body.wbda-dark #template .CodeMirror-selected { background: #264f78; }
+body.wbda-dark #template .cm-s-default .cm-keyword { color: #569cd6; }
+body.wbda-dark #template .cm-s-default .cm-atom { color: #569cd6; }
+body.wbda-dark #template .cm-s-default .cm-tag { color: #569cd6; }
+body.wbda-dark #template .cm-s-default .cm-string { color: #ce9178; }
+body.wbda-dark #template .cm-s-default .cm-number { color: #b5cea8; }
+body.wbda-dark #template .cm-s-default .cm-comment { color: #6a9955; }
+body.wbda-dark #template .cm-s-default .cm-attribute { color: #9cdcfe; }
+body.wbda-dark #template .cm-s-default .cm-property { color: #9cdcfe; }
+body.wbda-dark #template .cm-s-default .cm-variable-2 { color: #9cdcfe; }
+body.wbda-dark #template .cm-s-default .cm-variable-3,
+body.wbda-dark #template .cm-s-default .cm-type { color: #4ec9b0; }
+body.wbda-dark #template .cm-s-default .cm-builtin { color: #4ec9b0; }
+body.wbda-dark #template .cm-s-default .cm-def { color: #dcdcaa; }
+body.wbda-dark #template .cm-s-default .cm-error { color: #f44747; }
+body.wbda-dark #template textarea#newcontent { background: var(--wbda-input-bg); color: var(--wbda-text); }
+body.wbda-dark .fileedit-sub { color: var(--wbda-text2); }
