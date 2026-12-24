@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       投稿・固定ページの見出しから目次を自動生成。自動挿入・ショートコード・ブロック対応、開閉トグルやスクロール追従ハイライト付き。
  * Update URI:        https://weblock.works
- * Version:           0.0.4
+ * Version:           0.0.5
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_TOC_VERSION', '0.0.4' );
+define( 'WEBLOCK_TOC_VERSION', '0.0.5' );
 define( 'WEBLOCK_TOC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_TOC_URL', plugin_dir_url( __FILE__ ) );
 
@@ -107,4 +107,4 @@ register_activation_hook( __FILE__, 'weblock_toc_activate' );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'toc', __FILE__, '0.0.4', 'WeBlock Table of Contents' );
+weblock_update_checker_init( 'toc', __FILE__, '0.0.5', 'WeBlock Table of Contents' );

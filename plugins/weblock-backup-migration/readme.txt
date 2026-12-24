@@ -4,7 +4,7 @@ Tags: backup, restore, migration, database
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.10
+Stable tag: 0.0.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,6 +50,9 @@ wp-content/uploads/weblock-backups/ です。.htaccess 等で直接アクセス�
 WP-Cron はサイトへのアクセスで動作します。アクセスの少ないサイトでは実行が遅れる場合があります。サーバーの cron で wp-cron.php を定期実行すると確実です。
 
 == 変更履歴 ==
+
+= 0.0.11 =
+* 設定画面ヘッダーのロゴを白バージョンに変更しました。
 
 = 0.0.10 =
 * ユーザー保持の仕様を変更。「現在の管理者アカウントを保持する」から「このサイトのユーザーを保持する」に改め、管理者だけでなく全アカウントを保持したまま移行元のユーザーが追加される形にしました

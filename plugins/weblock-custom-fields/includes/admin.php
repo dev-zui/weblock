@@ -193,7 +193,7 @@ function weblock_cf_admin_header( $active, $title, $description = '', $action = 
 	<div class="wb-ui-header">
 		<div class="wb-ui-topbar">
 			<div class="wb-ui-brand">
-				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CF_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CF_URL . 'assets/weblock-logo.png?v=' . WEBLOCK_CF_VERSION ); ?>" alt="WeBlock">
 				<span class="wb-ui-brand__sep"></span>
 				<span class="wb-ui-brand__name">Custom Fields</span>
 				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CF_VERSION ); ?></span>
@@ -1256,3 +1256,17 @@ function weblock_cf_handle_save_options() {
 	exit;
 }
 add_action( 'admin_post_wbcf_save_options', 'weblock_cf_handle_save_options' );
+
+/**
+ * Unified admin menu: keep only the top-level sidebar entry;
+ * page navigation happens through the header tabs.
+ */
+function weblock_cf_hide_submenus() {
+	remove_submenu_page( 'weblock-cf', 'weblock-cf' );
+	remove_submenu_page( 'weblock-cf', 'weblock-cf-edit' );
+	remove_submenu_page( 'weblock-cf', 'weblock-cf-post-types' );
+	remove_submenu_page( 'weblock-cf', 'weblock-cf-taxonomies' );
+	remove_submenu_page( 'weblock-cf', 'weblock-cf-settings-pages' );
+	remove_submenu_page( 'weblock-cf', 'weblock-cf-import' );
+}
+add_action( 'admin_menu', 'weblock_cf_hide_submenus', 999 );

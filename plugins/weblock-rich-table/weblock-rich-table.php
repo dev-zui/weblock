@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Rich Table
  * Description:       表（テーブル）ブロック。罫線・背景・見出し・スマホ表示を設定でき、入力した表を棒・折れ線・円など13種類のグラフに変換できます。完全無料。
- * Version:           0.0.5
+ * Version:           0.0.6
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/rich-table/
@@ -14,7 +14,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WEBLOCK_RICH_TABLE_VERSION', '0.0.5' );
+define( 'WEBLOCK_RICH_TABLE_VERSION', '0.0.6' );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
 weblock_rich_table_update_checker_init( 'rich-table', __FILE__, WEBLOCK_RICH_TABLE_VERSION, 'WeBlock Rich Table' );
 
@@ -252,7 +252,7 @@ function wbrt_admin_header( $title, $description = '' ) {
 	<div class="wb-ui-header">
 		<div class="wb-ui-topbar">
 			<div class="wb-ui-brand">
-				<img class="wb-ui-brand__logo" src="<?php echo esc_url( plugins_url( 'assets/weblock-logo.png', __FILE__ ) ); ?>" alt="WeBlock">
+				<img class="wb-ui-brand__logo" src="<?php echo esc_url( plugins_url( 'assets/weblock-logo.png?v=' . WEBLOCK_RICH_TABLE_VERSION, __FILE__ ) ); ?>" alt="WeBlock">
 				<span class="wb-ui-brand__sep"></span>
 				<span class="wb-ui-brand__name">WeBlock Rich Table</span>
 				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_RICH_TABLE_VERSION ); ?></span>

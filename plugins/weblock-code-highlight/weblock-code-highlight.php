@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Code Highlight
  * Description:       コードをシンタックスハイライト表示するGutenbergブロックを追加する完全無料プラグイン。言語ラベル・ファイル名・行番号・コピーボタン、ライト／ダークテーマに対応。
- * Version:           0.0.3
+ * Version:           0.0.4
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/code-highlight/
@@ -14,7 +14,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WBCODE_VERSION', '0.0.3' );
+define( 'WBCODE_VERSION', '0.0.4' );
 define( 'WBCODE_URL', plugin_dir_url( __FILE__ ) );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
 wbcode_update_checker_init( 'code-highlight', __FILE__, WBCODE_VERSION, 'WeBlock Code Highlight' );
@@ -473,7 +473,7 @@ function wbcode_admin_header( $title, $description = '' ) {
 	<div class="wb-ui-header">
 		<div class="wb-ui-topbar">
 			<div class="wb-ui-brand">
-				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WBCODE_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WBCODE_URL . 'assets/weblock-logo.png?v=' . WBCODE_VERSION ); ?>" alt="WeBlock">
 				<span class="wb-ui-brand__sep"></span>
 				<span class="wb-ui-brand__name">WeBlock Code Highlight</span>
 				<span class="wb-ui-brand__version">v<?php echo esc_html( WBCODE_VERSION ); ?></span>
@@ -550,3 +550,12 @@ function wbcode_admin_page() {
 	</div>
 	<?php
 }
+
+/**
+ * Unified admin menu: keep only the top-level sidebar entry;
+ * page navigation happens through the header tabs.
+ */
+function wbcode_hide_submenus() {
+	remove_submenu_page( 'weblock-code-highlight', 'weblock-code-highlight' );
+}
+add_action( 'admin_menu', 'wbcode_hide_submenus', 999 );

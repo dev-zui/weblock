@@ -4,7 +4,7 @@ Tags: activity log, audit log, history, security, admin
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.2
+Stable tag: 0.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -77,6 +77,9 @@ WeBlock Activity Log は、WordPress サイトで起きた変更を専用テー�
 各サイトごとにテーブルが作成され、そのサイトの操作が記録されます。環境情報にブログIDも残ります。
 
 == Changelog ==
+
+= 0.0.3 =
+* 設定画面ヘッダーのロゴを白バージョンに変更しました。
 
 = 0.0.1 =
 * ベータ版を公開。認証・投稿・メディア・コメント・ユーザー・プラグイン／テーマ／本体・設定・メニュー／ウィジェット／カスタマイザーの記録、管理画面での絞り込み・詳細表示・CSVエクスポート、保持期間と自動削除、種別ごとの記録ON/OFF、IPマスク表示に対応。

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Cookie Consent
  * Description:       電気通信事業法の外部送信規律・GDPR/ePrivacy・CCPA/CPRA（GPC対応）に配慮したCookie同意バナー。同意前スクリプト遮断、カテゴリ別同意、同意ログ、Google Consent Mode対応。完全無料。
- * Version:           0.1.0
+ * Version:           0.1.1
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/cookie-consent/
@@ -14,7 +14,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WEBLOCK_COOKIE_CONSENT_VERSION', '0.1.0' );
+define( 'WEBLOCK_COOKIE_CONSENT_VERSION', '0.1.1' );
 define( 'WEBLOCK_COOKIE_CONSENT_URL', plugin_dir_url( __FILE__ ) );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
 weblock_consent_update_checker_init( 'cookie-consent', __FILE__, WEBLOCK_COOKIE_CONSENT_VERSION, 'WeBlock Cookie Consent' );
@@ -338,7 +338,7 @@ function wbconsent_admin_header( $active, $title, $description = '' ) {
 	<div class="wb-ui-header">
 		<div class="wb-ui-topbar">
 			<div class="wb-ui-brand">
-				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_COOKIE_CONSENT_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+				<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_COOKIE_CONSENT_URL . 'assets/weblock-logo.png?v=' . WEBLOCK_COOKIE_CONSENT_VERSION ); ?>" alt="WeBlock">
 				<span class="wb-ui-brand__sep"></span>
 				<span class="wb-ui-brand__name">WeBlock Cookie Consent</span>
 				<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_COOKIE_CONSENT_VERSION ); ?></span>
@@ -491,3 +491,13 @@ function wbconsent_activate() {
 	update_option( 'wbcookie_successor_version', WEBLOCK_COOKIE_CONSENT_VERSION );
 }
 register_activation_hook( __FILE__, 'wbconsent_activate' );
+
+/**
+ * Unified admin menu: keep only the top-level sidebar entry;
+ * page navigation happens through the header tabs.
+ */
+function wbconsent_hide_submenus() {
+	remove_submenu_page( 'wbcookie', 'wbcookie' );
+	remove_submenu_page( 'wbcookie', 'wbcookie-log' );
+}
+add_action( 'admin_menu', 'wbconsent_hide_submenus', 999 );

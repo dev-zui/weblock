@@ -2,7 +2,7 @@
 /**
 * Plugin Name: WeBlock Recruiting
 * Description: ハローワーク求人票に準拠した項目で求人ページを作成し、検索・応募受付・応募管理・JobPosting構造化データまで対応する完全無料プラグイン。
-* Version: 0.0.3
+* Version: 0.0.4
 * Author: WeBlock
 * Author URI: https://weblock.works/
 * Plugin URI: https://weblock.works/products/recruiting/
@@ -14,7 +14,7 @@
 if (! defined( 'ABSPATH')) {
 exit;
 }
-define( 'WEBLOCK_RECRUITING_VERSION', '0.0.3');
+define( 'WEBLOCK_RECRUITING_VERSION', '0.0.4');
 define( 'WEBLOCK_RECRUITING_URL', plugin_dir_url( __FILE__));
 require_once plugin_dir_path( __FILE__). 'includes/weblock-update-checker.php';
 weblock_recruiting_update_checker_init( 'recruiting', __FILE__, WEBLOCK_RECRUITING_VERSION, 'WeBlock Recruiting');
@@ -145,7 +145,7 @@ $nav = array(
 <div class="wb-ui-header">
 <div class="wb-ui-topbar">
 <div class="wb-ui-brand">
-<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_RECRUITING_URL. 'assets/weblock-logo.png');?>" alt="WeBlock">
+<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_RECRUITING_URL. 'assets/weblock-logo.png?v=' . WEBLOCK_RECRUITING_VERSION);?>" alt="WeBlock">
 <span class="wb-ui-brand__sep"></span>
 <span class="wb-ui-brand__name">WeBlock Recruiting</span>
 <span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_RECRUITING_VERSION);?></span>
@@ -580,3 +580,28 @@ add_filter( 'template_include', function ( $template ) {
 	}
 	return $template;
 } );
+
+/**
+ * Unified admin menu: keep only the top-level sidebar entry;
+ * page navigation happens through the header tabs.
+ */
+function wbr_hide_submenus() {
+	remove_submenu_page( 'edit.php?post_type=wb_job', 'edit.php?post_type=wb_job' );
+	remove_submenu_page( 'edit.php?post_type=wb_job', 'post-new.php?post_type=wb_job' );
+	remove_submenu_page( 'edit.php?post_type=wb_job', 'edit.php?post_type=wb_application' );
+	remove_submenu_page( 'edit.php?post_type=wb_job', 'post-new.php?post_type=wb_application' );
+	remove_submenu_page( 'edit.php?post_type=wb_job', 'wbr-settings' );
+}
+add_action( 'admin_menu', 'wbr_hide_submenus', 999 );
+
+/**
+ * The brand bar is injected above the WordPress list screens; hide the
+ * Screen Options tab there so it cannot overlap the header.
+ */
+function wbr_show_screen_options( $show, $screen ) {
+	if ( $screen && in_array( $screen->post_type, array( 'wb_job', 'wb_application' ), true ) ) {
+		return false;
+	}
+	return $show;
+}
+add_filter( 'screen_options_show_screen', 'wbr_show_screen_options', 10, 2 );

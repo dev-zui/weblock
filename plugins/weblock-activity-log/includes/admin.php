@@ -242,7 +242,7 @@ class WeBlock_Activity_Log_Admin {
 		<div class="wb-ui-header">
 			<div class="wb-ui-topbar">
 				<div class="wb-ui-brand">
-					<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_ACTIVITY_LOG_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+					<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_ACTIVITY_LOG_URL . 'assets/weblock-logo.png?v=' . WEBLOCK_ACTIVITY_LOG_VERSION ); ?>" alt="WeBlock">
 					<span class="wb-ui-brand__sep"></span>
 					<span class="wb-ui-brand__name">Activity Log</span>
 					<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_ACTIVITY_LOG_VERSION ); ?></span>

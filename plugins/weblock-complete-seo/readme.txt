@@ -4,7 +4,7 @@ Tags: seo, ogp, sitemap, schema, gtm
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.4
+Stable tag: 0.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. パンくずを表示したい場所に [weblock_breadcrumb] を置きます（テーマのテンプレートでは do_shortcode でも可）。
 
 == Changelog ==
+
+= 0.0.5 =
+* 設定画面ヘッダーのロゴを白バージョンに変更しました。
 
 = 0.0.2 =
 * 管理画面にWeBlock共通UIデザイン（黒ヘッダーバー＋白カード）を適用。

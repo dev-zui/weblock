@@ -391,7 +391,7 @@ function weblock_core_control_settings_page() {
 		<div class="wb-ui-header">
 			<div class="wb-ui-topbar">
 				<div class="wb-ui-brand">
-					<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CORE_CONTROL_URL . 'assets/weblock-logo.png' ); ?>" alt="WeBlock">
+					<img class="wb-ui-brand__logo" src="<?php echo esc_url( WEBLOCK_CORE_CONTROL_URL . 'assets/weblock-logo.png?v=' . WEBLOCK_CORE_CONTROL_VERSION ); ?>" alt="WeBlock">
 					<span class="wb-ui-brand__sep"></span>
 					<span class="wb-ui-brand__name">Core Control</span>
 					<span class="wb-ui-brand__version">v<?php echo esc_html( WEBLOCK_CORE_CONTROL_VERSION ); ?></span>

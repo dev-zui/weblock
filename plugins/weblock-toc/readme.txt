@@ -4,7 +4,7 @@ Tags: table of contents, toc, headings, anchor, 目次
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.4
+Stable tag: 0.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,6 +32,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. 任意の位置に置く場合は [weblock_toc] か目次ブロックを使ってください。
 
 == Changelog ==
+
+= 0.0.5 =
+* 設定画面ヘッダーのロゴを白バージョンに変更しました。
 
 = 0.0.3 =
 * プラグイン表示名を「WeBlock TOC」から「WeBlock Table of Contents」に変更（フォルダ名・内部slugは変更なし）。

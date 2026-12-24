@@ -4,7 +4,7 @@ Tags: search, filter, form, block
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.4
+Stable tag: 0.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,9 @@ control（checkbox / radio / select）、show_keyword / show_date / show_taxonom
 per_page（表示件数）、title（見出し）が指定できます。
 
 == Changelog ==
+
+= 0.0.5 =
+* 設定画面ヘッダーのロゴを白バージョンに変更しました。
 
 = 0.0.3 =
 * プラグイン名を「WeBlock Site Search」に変更しました（フォルダ名・ブロック名・ショートコード名に変更はありません）。
