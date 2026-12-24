@@ -816,3 +816,18 @@ body.wbda-dark #template .cm-s-default .cm-def { color: #dcdcaa; }
 body.wbda-dark #template .cm-s-default .cm-error { color: #f44747; }
 body.wbda-dark #template textarea#newcontent { background: var(--wbda-input-bg); color: var(--wbda-text); }
 body.wbda-dark .fileedit-sub { color: var(--wbda-text2); }
+
+/* ---------- Round 3 ---------- */
+body.wbda-dark .welcome-panel,
+body.wbda-dark .welcome-panel-content,
+body.wbda-dark .welcome-panel-column-container,
+body.wbda-dark .welcome-panel .welcome-panel-column { background: var(--wbda-surface) !important; }
+body.wbda-dark code { background: var(--wbda-btn-bg); color: var(--wbda-text); }
+body.wbda-dark #templateside,
+body.wbda-dark #templateside .tree,
+body.wbda-dark #templateside .tree li,
+body.wbda-dark #templateside .tree ul { background: var(--wbda-surface) !important; }
+body.wbda-dark #templateside .tree a { color: var(--wbda-link); }
+body.wbda-dark #templateside .highlight { background: var(--wbda-surface3) !important; }
+body.wbda-dark #template .CodeMirror-activeline-background { background: var(--wbda-surface2); }
+body.wbda-dark #template .CodeMirror-linebackground { background: transparent; }
