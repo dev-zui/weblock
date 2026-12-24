@@ -380,14 +380,15 @@ add_action( 'wp_footer', function () {
 } );
 
 /**
- * Unified admin menu: keep only the top-level sidebar entry;
- * page navigation happens through the header tabs.
+ * Unified admin menu: keep only the top-level sidebar entry visible.
+ * The submenus are hidden with CSS (NOT remove_submenu_page, which can
+ * unregister pages and make them inaccessible); page navigation
+ * happens through the header tabs.
  */
-function wbpopup_hide_submenus() {
-	remove_submenu_page( 'edit.php?post_type=wb_popup', 'edit.php?post_type=wb_popup' );
-	remove_submenu_page( 'edit.php?post_type=wb_popup', 'post-new.php?post_type=wb_popup' );
+function wbpopup_admin_menu_css() {
+	echo '<style>#menu-posts-wb_popup .wp-submenu { display: none !important; }</style>';
 }
-add_action( 'admin_menu', 'wbpopup_hide_submenus', 999 );
+add_action( 'admin_head', 'wbpopup_admin_menu_css' );
 
 /**
  * The brand bar is injected above the WordPress list screens; hide the

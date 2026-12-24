@@ -493,11 +493,12 @@ function wbconsent_activate() {
 register_activation_hook( __FILE__, 'wbconsent_activate' );
 
 /**
- * Unified admin menu: keep only the top-level sidebar entry;
- * page navigation happens through the header tabs.
+ * Unified admin menu: keep only the top-level sidebar entry visible.
+ * The submenus are hidden with CSS (NOT remove_submenu_page, which can
+ * unregister pages and make them inaccessible); page navigation
+ * happens through the header tabs.
  */
-function wbconsent_hide_submenus() {
-	remove_submenu_page( 'wbcookie', 'wbcookie' );
-	remove_submenu_page( 'wbcookie', 'wbcookie-log' );
+function wbconsent_admin_menu_css() {
+	echo '<style>#toplevel_page_wbcookie .wp-submenu { display: none !important; }</style>';
 }
-add_action( 'admin_menu', 'wbconsent_hide_submenus', 999 );
+add_action( 'admin_head', 'wbconsent_admin_menu_css' );
