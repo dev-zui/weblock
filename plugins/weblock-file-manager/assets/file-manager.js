@@ -808,6 +808,18 @@
 		return codeEditor ? codeEditor.getValue() : el('wbfm-editor-text').value;
 	}
 
+	/* ---------------- Editor theme (light / dark, per user) ---------------- */
+	function applyEditorTheme(theme) {
+		el('wbfm-editor').classList.toggle('wbfm-editor--dark', 'dark' === theme);
+	}
+
+	applyEditorTheme(data.editorTheme || 'light');
+	el('wbfm-editor-theme').addEventListener('click', function () {
+		var theme = el('wbfm-editor').classList.contains('wbfm-editor--dark') ? 'light' : 'dark';
+		applyEditorTheme(theme);
+		api('wbfm_save_editor_theme', { theme: theme }).catch(function () {});
+	});
+
 	function openEditor(path) {
 		api('wbfm_read_file', { path: path })
 			.then(function (result) {

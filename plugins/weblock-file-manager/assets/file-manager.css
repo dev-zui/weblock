@@ -340,6 +340,43 @@
 .wbfm-editor-body .cm-s-default .cm-qualifier { color: #800000; }
 .wbfm-editor-body .cm-s-default .cm-error { color: #cd3131; }
 .wbfm-editor-body .cm-s-default .cm-link { color: #006ab1; }
+
+/* Editor theme toggle */
+.wbfm-theme-toggle { display: inline-flex; align-items: center; justify-content: center; padding: 6px 8px; }
+.wbfm-theme-toggle svg { width: 18px; height: 18px; display: block; }
+.wbfm-theme-toggle__icon--sun { display: none !important; }
+.wbfm-editor--dark .wbfm-theme-toggle__icon--sun { display: block !important; }
+.wbfm-editor--dark .wbfm-theme-toggle__icon--moon { display: none !important; }
+
+/* CodeMirror editor dark theme (per-user toggle) */
+.wbfm-editor--dark .wbfm-editor-body .CodeMirror { background: #1e1e1e; color: #d4d4d4; }
+.wbfm-editor--dark .wbfm-editor-body .CodeMirror-gutters { background: #1e1e1e; border-right-color: #2d2d2d; }
+.wbfm-editor--dark .wbfm-editor-body .CodeMirror-linenumber { color: #858585; }
+.wbfm-editor--dark .wbfm-editor-body .CodeMirror-cursor { border-left-color: #aeafad; }
+.wbfm-editor--dark .wbfm-editor-body .CodeMirror-selected { background: #264f78; }
+.wbfm-editor--dark .wbfm-editor-body .CodeMirror-activeline-background { background: #2a2d2e; }
+.wbfm-editor--dark .wbfm-editor-body .CodeMirror-matchingbracket { color: #ffd700 !important; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-keyword { color: #569cd6; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-atom { color: #569cd6; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-meta { color: #569cd6; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-tag { color: #569cd6; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-string { color: #ce9178; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-string-2 { color: #d16969; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-number { color: #b5cea8; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-comment { color: #6a9955; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-attribute { color: #9cdcfe; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-property { color: #9cdcfe; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-variable { color: #d4d4d4; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-variable-2 { color: #9cdcfe; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-variable-3,
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-type { color: #4ec9b0; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-builtin { color: #4ec9b0; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-def { color: #dcdcaa; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-qualifier { color: #d7ba7d; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-error { color: #f44747; }
+.wbfm-editor--dark .wbfm-editor-body .cm-s-default .cm-link { color: #3794ff; }
+.wbfm-editor--dark .wbfm-editor-lines { background: #252526; color: #858585; }
+.wbfm-editor--dark .wbfm-editor-text { background: #1e1e1e; color: #d4d4d4; }
 .wbfm-editor-find {
 	display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
 	padding: 8px 14px; background: var(--wb-ui-bg-soft);

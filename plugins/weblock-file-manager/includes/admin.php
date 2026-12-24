@@ -72,6 +72,7 @@ function weblock_file_manager_admin_assets( $hook ) {
 			'downloadNonce' => wp_create_nonce( 'weblock_file_manager_download' ),
 			'canDelete'   => $settings['allow_delete'],
 			'canSql'      => $settings['allow_sql'],
+			'editorTheme' => 'dark' === get_user_meta( get_current_user_id(), 'wbfm_editor_theme', true ) ? 'dark' : 'light',
 			'rootLabel'   => 'サイトルート',
 		)
 	);
@@ -97,6 +98,17 @@ function weblock_file_manager_ajax_save_settings() {
 	);
 }
 add_action( 'wp_ajax_wbfm_save_settings', 'weblock_file_manager_ajax_save_settings' );
+
+/**
+ * Save the editor color theme for the current user (AJAX).
+ */
+function weblock_file_manager_ajax_save_editor_theme() {
+	weblock_file_manager_ajax_guard();
+	$theme = 'dark' === weblock_file_manager_post_string( 'theme' ) ? 'dark' : 'light';
+	update_user_meta( get_current_user_id(), 'wbfm_editor_theme', $theme );
+	wp_send_json_success( array( 'theme' => $theme ) );
+}
+add_action( 'wp_ajax_wbfm_save_editor_theme', 'weblock_file_manager_ajax_save_editor_theme' );
 
 /**
  * Inline SVG line icon for the file-manager toolbar.
@@ -220,6 +232,10 @@ function weblock_file_manager_render_page() {
 					<span class="wbfm-editor-name" id="wbfm-editor-name"></span>
 					<span class="wbfm-editor-locked" id="wbfm-editor-locked" hidden>保護されているため編集できません</span>
 					<span class="wbfm-editor-actions">
+						<button type="button" class="wb-ui-btn wbfm-theme-toggle" id="wbfm-editor-theme" aria-label="エディタの配色を切り替え" title="エディタの配色を切り替え">
+							<svg class="wbfm-theme-toggle__icon wbfm-theme-toggle__icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+							<svg class="wbfm-theme-toggle__icon wbfm-theme-toggle__icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+						</button>
 						<button type="button" class="wb-ui-btn wb-ui-btn--primary" id="wbfm-editor-save">保存</button>
 						<button type="button" class="wb-ui-btn" id="wbfm-editor-close">閉じる</button>
 					</span>
