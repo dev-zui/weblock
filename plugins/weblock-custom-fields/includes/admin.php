@@ -1258,15 +1258,12 @@ function weblock_cf_handle_save_options() {
 add_action( 'admin_post_wbcf_save_options', 'weblock_cf_handle_save_options' );
 
 /**
- * Unified admin menu: keep only the top-level sidebar entry;
- * page navigation happens through the header tabs.
+ * Unified admin menu: keep only the top-level sidebar entry visible.
+ * The submenus are hidden with CSS (NOT remove_submenu_page, which can
+ * unregister pages and make them inaccessible); page navigation
+ * happens through the header tabs.
  */
-function weblock_cf_hide_submenus() {
-	remove_submenu_page( 'weblock-cf', 'weblock-cf' );
-	remove_submenu_page( 'weblock-cf', 'weblock-cf-edit' );
-	remove_submenu_page( 'weblock-cf', 'weblock-cf-post-types' );
-	remove_submenu_page( 'weblock-cf', 'weblock-cf-taxonomies' );
-	remove_submenu_page( 'weblock-cf', 'weblock-cf-settings-pages' );
-	remove_submenu_page( 'weblock-cf', 'weblock-cf-import' );
+function weblock_cf_admin_menu_css() {
+	echo '<style>#toplevel_page_weblock-cf .wp-submenu { display: none !important; }</style>';
 }
-add_action( 'admin_menu', 'weblock_cf_hide_submenus', 999 );
+add_action( 'admin_head', 'weblock_cf_admin_menu_css' );

@@ -552,10 +552,12 @@ function wbcode_admin_page() {
 }
 
 /**
- * Unified admin menu: keep only the top-level sidebar entry;
- * page navigation happens through the header tabs.
+ * Unified admin menu: keep only the top-level sidebar entry visible.
+ * The submenus are hidden with CSS (NOT remove_submenu_page, which can
+ * unregister pages and make them inaccessible); page navigation
+ * happens through the header tabs.
  */
-function wbcode_hide_submenus() {
-	remove_submenu_page( 'weblock-code-highlight', 'weblock-code-highlight' );
+function wbcode_admin_menu_css() {
+	echo '<style>#toplevel_page_weblock-code-highlight .wp-submenu { display: none !important; }</style>';
 }
-add_action( 'admin_menu', 'wbcode_hide_submenus', 999 );
+add_action( 'admin_head', 'wbcode_admin_menu_css' );

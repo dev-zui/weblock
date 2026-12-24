@@ -586,16 +586,15 @@ function weblock_contact_from_notice() {
 add_action( 'admin_notices', 'weblock_contact_from_notice' );
 
 /**
- * Unified admin menu: keep only the top-level sidebar entry;
- * page navigation happens through the header tabs.
+ * Unified admin menu: keep only the top-level sidebar entry visible.
+ * The submenus are hidden with CSS (NOT remove_submenu_page, which can
+ * unregister pages and make them inaccessible); page navigation
+ * happens through the header tabs.
  */
-function weblock_contact_hide_submenus() {
-	remove_submenu_page( 'edit.php?post_type=wbc_form', 'edit.php?post_type=wbc_form' );
-	remove_submenu_page( 'edit.php?post_type=wbc_form', 'post-new.php?post_type=wbc_form' );
-	remove_submenu_page( 'edit.php?post_type=wbc_form', 'weblock-contact-entries' );
-	remove_submenu_page( 'edit.php?post_type=wbc_form', 'weblock-contact-settings' );
+function weblock_contact_admin_menu_css() {
+	echo '<style>#menu-posts-wbc_form .wp-submenu { display: none !important; }</style>';
 }
-add_action( 'admin_menu', 'weblock_contact_hide_submenus', 999 );
+add_action( 'admin_head', 'weblock_contact_admin_menu_css' );
 
 /**
  * The brand bar is injected above the WordPress list screens; hide the

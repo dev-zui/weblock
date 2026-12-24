@@ -566,11 +566,12 @@ add_action( 'wp_dashboard_setup', function () {
 } );
 
 /**
- * Unified admin menu: keep only the top-level sidebar entry;
- * page navigation happens through the header tabs.
+ * Unified admin menu: keep only the top-level sidebar entry visible.
+ * The submenus are hidden with CSS (NOT remove_submenu_page, which can
+ * unregister pages and make them inaccessible); page navigation
+ * happens through the header tabs.
  */
-function wbsmtp_hide_submenus() {
-	remove_submenu_page( 'weblock-smtp', 'weblock-smtp' );
-	remove_submenu_page( 'weblock-smtp', 'weblock-smtp-log' );
+function wbsmtp_admin_menu_css() {
+	echo '<style>#toplevel_page_weblock-smtp .wp-submenu { display: none !important; }</style>';
 }
-add_action( 'admin_menu', 'wbsmtp_hide_submenus', 999 );
+add_action( 'admin_head', 'wbsmtp_admin_menu_css' );
