@@ -4,7 +4,7 @@ Tags: file manager, ftp, database, sql, editor
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,9 @@ WeBlock File Manager は、FTPソフトやphpMyAdminを開かなくても、Word
 2. 管理画面の「File Manager」から使えます。
 
 == 変更履歴 ==
+
+= 1.1.0 =
+* ファイルの上書きアップロードに対応しました。同名のファイルがある場合は、確認ポップアップで上書きするかどうかを選べます。
 
 = 1.0.0 =
 * リリースしました。

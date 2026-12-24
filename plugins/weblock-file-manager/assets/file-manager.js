@@ -721,22 +721,37 @@
 				.catch(function (err) { notice('wbfm-file-notice', err.message, true); });
 		});
 	});
-	el('wbfm-upload').addEventListener('change', function () {
-		var file = this.files && this.files[0];
-		this.value = '';
-		if (!file) { return; }
+	function uploadFile(file, overwrite) {
 		var fd = new FormData();
 		fd.append('action', 'wbfm_upload');
 		fd.append('nonce', data.nonce);
 		fd.append('path', state.path);
 		fd.append('file', file);
+		if (overwrite) { fd.append('overwrite', '1'); }
 		fetch(data.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' })
 			.then(function (res) { return res.json(); })
 			.then(function (json) {
-				if (!json.success) { throw new Error(json.data.message); }
+				if (!json.success) {
+					if (json.data && 'exists' === json.data.code && !overwrite) {
+						return confirmDialog(
+							'上書きの確認',
+							'「' + file.name + '」は既に存在します。上書きすると元のファイルの内容は失われます。本当に上書きしますか？',
+							'上書きする'
+						).then(function (ok) {
+							if (ok) { uploadFile(file, true); }
+						});
+					}
+					throw new Error(json.data && json.data.message ? json.data.message : 'アップロードに失敗しました。');
+				}
 				refreshAfter(json.data.message);
 			})
 			.catch(function (err) { notice('wbfm-file-notice', err.message, true); });
+	}
+	el('wbfm-upload').addEventListener('change', function () {
+		var file = this.files && this.files[0];
+		this.value = '';
+		if (!file) { return; }
+		uploadFile(file, false);
 	});
 
 	/* ---------------- Editor ---------------- */

@@ -417,7 +417,14 @@ function weblock_file_manager_ajax_upload() {
 		weblock_file_manager_path_error( 'アップロード先が見つかりません。' );
 	}
 	if ( file_exists( $dest ) ) {
-		weblock_file_manager_path_error( '同じ名前のファイルが既にあります。' );
+		$overwrite = '1' === weblock_file_manager_post_string( 'overwrite' );
+		if ( ! $overwrite ) {
+			// Let the UI ask the user whether to overwrite.
+			wp_send_json_error( array( 'message' => '同じ名前のファイルが既にあります。', 'code' => 'exists', 'name' => $name ) );
+		}
+		if ( is_dir( $dest ) ) {
+			weblock_file_manager_path_error( '同じ名前のフォルダがあるため上書きできません。' );
+		}
 	}
 	if ( ! move_uploaded_file( wp_unslash( $_FILES['file']['tmp_name'] ), $dest ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		weblock_file_manager_path_error( 'アップロードに失敗しました。' );
