@@ -71,7 +71,7 @@ function weblock_dark_admin_assets() {
 		)
 	);
 }
-add_action( 'admin_enqueue_scripts', 'weblock_dark_admin_assets' );
+add_action( 'admin_enqueue_scripts', 'weblock_dark_admin_assets', 100 );
 
 /**
  * Settings screen assets (shared WeBlock Admin UI).
