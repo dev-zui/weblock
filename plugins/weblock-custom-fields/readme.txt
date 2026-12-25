@@ -4,7 +4,7 @@ Tags: custom fields, acf, repeater, flexible content, options page
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.16
+Stable tag: 0.0.17
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 2. 管理画面「カスタムフィールド」からフィールドグループを作成してください。
 
 == Changelog ==
+
+= 0.0.17 =
+ヘッダーの「その他」ドロップダウンの文字が、他のナビリンクより細く表示される問題を修正しました。あわせて、ドロップダウンの「▼」を大きくして見やすくしました。
 
 = 0.0.16 =
 * 管理画面のサイドバーメニューを1つに統一し、ページ移動はヘッダーのタブで行うようにしました。
