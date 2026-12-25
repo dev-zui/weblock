@@ -47,8 +47,12 @@
 .wb-ui-nav__link:hover, .wb-ui-nav__link:focus { background: rgba(255, 255, 255, .12); color: #fff; }
 .wb-ui-nav__link.is-active { background: var(--wb-ui-accent); color: #fff; }
 .wb-ui-nav__group { position: relative; }
-.wb-ui-nav__toggle { background: none; border: 0; cursor: pointer; font: inherit; }
-.wb-ui-nav__caret { font-size: 10px; }
+.wb-ui-nav__toggle {
+	background: none; border: 0; cursor: pointer; -webkit-appearance: none; appearance: none;
+	font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1.3;
+	color: rgba(255, 255, 255, .78);
+}
+.wb-ui-nav__caret { font-size: 13px; margin-left: 2px; }
 .wb-ui-nav__dropdown {
 	display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 100;
 	min-width: 200px; padding: 6px; background: #fff; border: 1px solid var(--wb-ui-border);
@@ -298,7 +302,6 @@
 .wb-ui-brand { display: flex; align-items: center; gap: 14px; }
 .wb-ui-brand__logo {
 	height: 30px; width: auto; display: block;
-	background: #fff; border-radius: 8px; padding: 4px 10px;
 }
 .wb-ui-brand__sep { width: 1px; height: 26px; background: rgba(255, 255, 255, .28); }
 .wb-ui-brand__name { font-size: 15px; font-weight: 800; letter-spacing: .01em; color: #fff; white-space: nowrap; }
