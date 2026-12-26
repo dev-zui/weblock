@@ -656,12 +656,12 @@ function kisaragi_run_demo_import() {
 	// まずデザイン関連の theme_mod を全てデモ初期値（スタンダード）へ
 	// リセットする。デザインプリセットを切り替えるとカラー・フォント等の
 	// 個別設定が書き換わるため、プリセット名だけ戻しても見た目が戻らない。
-	// SNSリンク・広告枠コード・headコード・OGP／構造化データのON/OFFは
+	// SNSリンク・広告枠コード・headコードは
 	// サイト固有の運用設定として保持し、計測数値にも触らない。
 	$keep_mods = array(
 		'sns_x', 'sns_instagram', 'sns_tiktok', 'sns_youtube', 'sns_note',
 		'ad_header_under', 'ad_article_top', 'ad_article_bottom', 'ad_sidebar',
-		'head_code', 'ogp_show', 'schema_show',
+		'head_code',
 	);
 	foreach ( kisaragi_defaults() as $key => $value ) {
 		if ( in_array( $key, $keep_mods, true ) ) {

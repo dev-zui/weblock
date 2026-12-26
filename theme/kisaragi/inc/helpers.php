@@ -228,8 +228,6 @@ function kisaragi_defaults() {
 		'header_under_widget_scope' => 'top',
 		// 高度な設定
 		'head_code'         => '',
-		'ogp_show'          => 1,
-		'schema_show'       => 1,
 		// メンテナンス・404
 		'maintenance_enabled'     => 0,
 		'maintenance_page'        => 0,
@@ -436,20 +434,11 @@ function kisaragi_settings_defaults() {
 		'compat_generic'        => 1,
 		// 広告・計測
 		'tracking_enabled'      => 1,
-		// 構造化データ
-		'schema_org_type'       => 'Organization',
-		'schema_org_name'       => '',
-		'schema_org_logo'       => '',
-		'schema_org_sameas'     => '',
-		'schema_website'        => 1,
-		'schema_breadcrumb'     => 1,
-		'schema_article_type'   => 'Article',
 		// 基本
 		'news_enabled'          => 1,
 		'youtube_pip_enabled'   => 1,
 		'remove_empty_p_enabled' => 1,
 		// 便利機能の保存先（1=停止。news/youtube_pip/tracking は既存キーと同期）
-		'stop_seo'              => 0,
 		'stop_toc'              => 0,
 		'stop_pv'               => 0,
 		'stop_smooth_scroll'    => 0,
@@ -465,7 +454,6 @@ function kisaragi_settings_defaults() {
 		'stop_comments'         => 0,
 		'body_end_code'         => '',
 		'redirects'             => '',
-		'ogp_default_image'     => '',
 		// エディター
 		'editor_colors'         => '',
 		'marker_color'          => '#ffe66d',
@@ -1328,7 +1316,7 @@ function kisaragi_author_name( $user_id = null ) {
  * Breadcrumb
  * ---------------------------------------------------------------------- */
 /**
- * パンくず階層を配列で返す（表示とBreadcrumbList構造化データで共用）。
+ * パンくず階層を配列で返す。
  *
  * @return array<int,array{name:string,url:string}> url が空文字の項目が現在ページ。
  */
@@ -1384,7 +1372,7 @@ function kisaragi_breadcrumb_items() {
 		$items[] = array( 'name' => __( 'ページが見つかりません', 'kisaragi' ), 'url' => '' );
 	}
 	/**
-	 * パンくず階層（表示とBreadcrumbList構造化データ共通）を変更する。
+	 * パンくず階層を変更する。
 	 *
 	 * @param array $items array( array( 'name' => 名前, 'url' => URL ) )。url空が現在ページ。
 	 */
@@ -1394,7 +1382,7 @@ function kisaragi_breadcrumb_items() {
 function kisaragi_breadcrumb() {
 	// 機能停止タブで停止中は、カスタマイザーの表示設定を保持したまま出力だけ止める。
 	$show = ! kisaragi_setting( 'stop_breadcrumb' ) && ! is_front_page() && kisaragi_mod( 'breadcrumb_show' );
-	// ページ単位の非表示（表示のみ。構造化データのBreadcrumbListは対象外）。
+	// ページ単位の非表示（表示のみ）。
 	if ( $show && is_singular() && get_post_meta( get_queried_object_id(), '_ksg_hide_breadcrumb', true ) ) {
 		$show = false;
 	}
@@ -1865,65 +1853,9 @@ function kisaragi_output_slot( $part_key, $ad_key = '' ) {
 }
 
 /* -------------------------------------------------------------------------
- * OGP / Twitter card / Article schema / head code
+ * head内コード
  * ---------------------------------------------------------------------- */
 function kisaragi_head_meta() {
-	if ( ! kisaragi_setting( 'stop_seo' ) && kisaragi_mod( 'ogp_show' ) ) {
-		$title = wp_get_document_title();
-		$desc  = get_bloginfo( 'description' );
-		$url   = home_url( '/' );
-		$image = '';
-		$type  = 'website';
-		if ( is_singular() ) {
-			$post  = get_queried_object();
-			$title = get_the_title( $post );
-			$desc  = has_excerpt( $post ) ? get_the_excerpt( $post ) : wp_trim_words( wp_strip_all_tags( $post->post_content ), 60, '…' );
-			$url   = get_permalink( $post );
-			$type  = is_single() ? 'article' : 'website';
-			$image = kisaragi_post_thumb_url( $post, 'large' );
-		}
-		if ( ! $image ) {
-			$image = esc_url( (string) kisaragi_setting( 'ogp_default_image' ) );
-		}
-		if ( ! $image && has_custom_logo() ) {
-			$logo  = wp_get_attachment_image_src( get_theme_mod( 'custom_logo' ), 'full' );
-			$image = $logo ? $logo[0] : '';
-		}
-		$ogp = array(
-			'type'        => $type,
-			'title'       => $title,
-			'description' => $desc,
-			'url'         => $url,
-			'site_name'   => get_bloginfo( 'name' ),
-			'image'       => $image,
-			'twitter_card' => $image ? 'summary_large_image' : 'summary',
-		);
-		/**
-		 * OGP / Twitterカードの値を変更する。
-		 *
-		 * @param array $ogp type/title/description/url/site_name/image/twitter_card。
-		 */
-		$ogp  = apply_filters( 'kisaragi_ogp_data', $ogp );
-		$html = '<meta property="og:type" content="' . esc_attr( $ogp['type'] ) . '">' . "\n"
-			. '<meta property="og:title" content="' . esc_attr( $ogp['title'] ) . '">' . "\n"
-			. '<meta property="og:description" content="' . esc_attr( $ogp['description'] ) . '">' . "\n"
-			. '<meta property="og:url" content="' . esc_url( $ogp['url'] ) . '">' . "\n"
-			. '<meta property="og:site_name" content="' . esc_attr( $ogp['site_name'] ) . '">' . "\n";
-		if ( $ogp['image'] ) {
-			$html .= '<meta property="og:image" content="' . esc_url( $ogp['image'] ) . '">' . "\n";
-		}
-		$html .= '<meta name="twitter:card" content="' . esc_attr( $ogp['twitter_card'] ) . '">' . "\n";
-		/**
-		 * OGP / TwitterカードのメタタグHTMLを変更する。
-		 *
-		 * @param string $html メタタグHTML。
-		 * @param array  $ogp  OGP値一覧。
-		 */
-		echo apply_filters( 'kisaragi_ogp_html', $html, $ogp ); // phpcs:ignore -- values escaped above.
-	}
-	if ( ! kisaragi_setting( 'stop_seo' ) && function_exists( 'kisaragi_schema_jsonld_output' ) ) {
-		kisaragi_schema_jsonld_output();
-	}
 	$head_code = kisaragi_mod( 'head_code' );
 	/**
 	 * head内コード（カスタマイザー入力値）を変更する。

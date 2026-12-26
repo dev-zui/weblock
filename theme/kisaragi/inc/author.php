@@ -60,7 +60,7 @@ function kisaragi_author_sns_links( $user_id ) {
 			);
 		}
 	}
-	// ウェブサイトURL（WP標準 user_url）もリンク列・構造化データ sameAs に含める。
+	// ウェブサイトURL（WP標準 user_url）もリンク列に含める。
 	$user = get_userdata( (int) $user_id );
 	if ( $user && '' !== trim( (string) $user->user_url ) ) {
 		$links[] = array(
