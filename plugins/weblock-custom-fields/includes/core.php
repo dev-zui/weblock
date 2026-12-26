@@ -1886,11 +1886,45 @@ function weblock_cf_validate_fields( $fields, $values ) {
 /**
  * Raw stored value.
  *
+ * Reads the CF-native single row first. For composite fields
+ * (group / clone / repeater / flexible content) whose single row is
+ * not a usable CF-shaped value, the value is rebuilt from the ACF
+ * flat storage format ("{name}_{sub}", "{name}_{i}_{sub}", repeater
+ * row counts, flexible layout-name lists) so sites migrated from
+ * ACF keep working without a data conversion pass. Every read path
+ * (get_field(), the editor metaboxes, term / user / comment editors
+ * and options pages) goes through this function, so the rebuild
+ * applies to all of them.
+ *
  * @param string     $name Field name.
  * @param int|string $post_id Post ID or 'option'.
  * @return mixed
  */
 function weblock_cf_raw_value( $name, $post_id ) {
+	$value = weblock_cf_raw_single( $name, $post_id );
+	if ( ! is_string( $name ) || '' === $name ) {
+		return $value;
+	}
+	$field = weblock_cf_value_field( $name );
+	if ( ! $field || weblock_cf_composite_is_native( $field, $value ) ) {
+		return $value;
+	}
+	$ops = weblock_cf_target_ops( $post_id );
+	if ( ! $ops ) {
+		return $value;
+	}
+	$rebuilt = weblock_cf_rebuild_flat_value( $field, $name, $ops['get'] );
+	return null !== $rebuilt ? $rebuilt : $value;
+}
+
+/**
+ * Raw single-row stored value (CF-native storage only).
+ *
+ * @param string     $name Field name.
+ * @param int|string $post_id Post ID or 'option'.
+ * @return mixed
+ */
+function weblock_cf_raw_single( $name, $post_id ) {
 	if ( 'option' === $post_id || 'options' === $post_id ) {
 		return get_option( 'wbcf_option_' . $name, null );
 	}
@@ -1925,6 +1959,7 @@ function weblock_cf_store_value( $field, $value, $post_id ) {
 	if ( 'option' === $post_id || 'options' === $post_id ) {
 		update_option( 'wbcf_option_' . $field['name'], $value );
 		update_option( '_wbcf_option_' . $field['name'], $field['key'] );
+		weblock_cf_store_flat_value( $field, $value, $post_id );
 		return;
 	}
 	// Extended targets (0.0.12): 'term_{id}', 'user_{id}', 'comment_{id}'.
@@ -1940,9 +1975,470 @@ function weblock_cf_store_value( $field, $value, $post_id ) {
 			update_comment_meta( $target_id, $field['name'], $value );
 			update_comment_meta( $target_id, '_' . $field['name'], $field['key'] );
 		}
+		weblock_cf_store_flat_value( $field, $value, $post_id );
 		return;
 	}
 	$post_id = (int) $post_id;
 	update_post_meta( $post_id, $field['name'], $value );
 	update_post_meta( $post_id, '_' . $field['name'], $field['key'] );
+	weblock_cf_store_flat_value( $field, $value, $post_id );
+}
+
+/* -------------------------------------------------------------------------
+ * ACF flat storage compatibility.
+ *
+ * ACF stores composite field values spread over many meta rows:
+ *   group / clone : "{name}_{sub name}" per sub field (no parent row)
+ *   repeater      : "{name}" = row count, "{name}_{i}_{sub name}"
+ *   flexible      : "{name}" = list of layout names,
+ *                   "{name}_{i}_{sub name}", each row also carrying
+ *                   its layout in "acf_fc_layout"
+ * plus a "_{flat key}" reference row holding the sub field's key for
+ * every node. CF natively stores one (array) row per field instead.
+ * The helpers below rebuild CF-shaped values from the flat rows on
+ * read, and mirror writes into the flat rows, so a site migrated
+ * from ACF (where only the flat rows exist) works as-is, and a site
+ * saved by CF stays readable by ACF-shaped consumers.
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Composite field definition for a top-level field name, memoised
+ * per request (weblock_cf_find_field() scans every group).
+ *
+ * @param string $name Field name.
+ * @return array|null Field definition, or null when the field is
+ *                    unknown or not composite.
+ */
+function weblock_cf_value_field( $name ) {
+	static $cache = array();
+	if ( ! array_key_exists( $name, $cache ) ) {
+		$field         = weblock_cf_find_field( $name );
+		$cache[ $name ] = ( $field && isset( $field['type'] ) && in_array( $field['type'], array( 'group', 'clone', 'repeater', 'flexible_content' ), true ) ) ? $field : null;
+	}
+	return $cache[ $name ];
+}
+
+/**
+ * Whether a stored single-row value already has the CF-native shape
+ * for a composite field (and must be used as-is).
+ *
+ * CF native: group / clone = associative array, repeater / flexible
+ * = list of row arrays. ACF flat storage never looks like that in
+ * the parent row: a group has no parent row at all, a repeater
+ * parent row is the integer row count, and a flexible parent row is
+ * a list of layout-name strings.
+ *
+ * @param array $field Field definition.
+ * @param mixed $value Single-row value.
+ * @return bool
+ */
+function weblock_cf_composite_is_native( $field, $value ) {
+	if ( ! is_array( $value ) ) {
+		return false;
+	}
+	if ( 'group' === $field['type'] || 'clone' === $field['type'] ) {
+		return true;
+	}
+	if ( array() === $value ) {
+		return true;
+	}
+	$first = reset( $value );
+	return is_array( $first );
+}
+
+/**
+ * Storage operations (get / set / del / keys) for a value target,
+ * mirroring the target branches of weblock_cf_raw_single() and
+ * weblock_cf_store_value(). "get" normalises missing / empty values
+ * to null. "keys" lists every meta key stored for the target and is
+ * null where keys cannot be enumerated (options).
+ *
+ * @param int|string $post_id Post ID, 'option', or an extended
+ *                            'term_{id}' / 'user_{id}' / 'comment_{id}'
+ *                            target.
+ * @return array|null Operations, or null when the target is invalid.
+ */
+function weblock_cf_target_ops( $post_id ) {
+	if ( 'option' === $post_id || 'options' === $post_id ) {
+		return array(
+			'get'  => function ( $key ) {
+				$value = get_option( $key, null );
+				if ( null === $value ) {
+					// ACF stores options-page values under an
+					// "options_" prefixed name as well.
+					$value = get_option( 'options_' . $key, null );
+				}
+				return ( null === $value || false === $value || '' === $value ) ? null : $value;
+			},
+			'set'  => function ( $key, $value ) {
+				update_option( $key, $value );
+			},
+			'del'  => function ( $key ) {
+				delete_option( $key );
+			},
+			'keys' => null,
+		);
+	}
+	// Extended targets (0.0.12): 'term_{id}', 'user_{id}', 'comment_{id}'.
+	if ( is_string( $post_id ) && preg_match( '/^(term|user|comment)_(\d+)$/', $post_id, $target_match ) ) {
+		$kind = $target_match[1];
+		$id   = (int) $target_match[2];
+		return array(
+			'get'  => function ( $key ) use ( $kind, $id ) {
+				$value = call_user_func( 'get_' . $kind . '_meta', $id, $key, true );
+				return ( '' === $value || false === $value ) ? null : $value;
+			},
+			'set'  => function ( $key, $value ) use ( $kind, $id ) {
+				call_user_func( 'update_' . $kind . '_meta', $id, $key, $value );
+			},
+			'del'  => function ( $key ) use ( $kind, $id ) {
+				call_user_func( 'delete_' . $kind . '_meta', $id, $key );
+			},
+			'keys' => function () use ( $kind, $id ) {
+				$all = call_user_func( 'get_' . $kind . '_meta', $id );
+				return is_array( $all ) ? array_keys( $all ) : array();
+			},
+		);
+	}
+	$post_id = $post_id ? (int) $post_id : (int) get_the_ID();
+	if ( ! $post_id ) {
+		return null;
+	}
+	return array(
+		'get'  => function ( $key ) use ( $post_id ) {
+			$value = get_post_meta( $post_id, $key, true );
+			return ( '' === $value || false === $value ) ? null : $value;
+		},
+		'set'  => function ( $key, $value ) use ( $post_id ) {
+			update_post_meta( $post_id, $key, $value );
+		},
+		'del'  => function ( $key ) use ( $post_id ) {
+			delete_post_meta( $post_id, $key );
+		},
+		'keys' => function () use ( $post_id ) {
+			$all = get_post_meta( $post_id );
+			return is_array( $all ) ? array_keys( $all ) : array();
+		},
+	);
+}
+
+/**
+ * Rebuild a CF-shaped value for a field from ACF flat rows.
+ *
+ * @param array    $field Field definition.
+ * @param string   $prefix Flat key prefix for this field (its own
+ *                         flat key, e.g. "job_address" or
+ *                         "items_0_job_address" when nested).
+ * @param callable $get Single-row reader (null when missing).
+ * @return mixed Rebuilt value, or null when no flat data exists.
+ */
+function weblock_cf_rebuild_flat_value( $field, $prefix, $get ) {
+	$type = isset( $field['type'] ) ? $field['type'] : 'text';
+	if ( 'group' === $type || 'clone' === $type ) {
+		$out   = array();
+		$found = false;
+		foreach ( weblock_cf_clone_sub_fields( $field ) as $sub ) {
+			if ( in_array( $sub['type'], array( 'tab', 'message', 'accordion' ), true ) ) {
+				continue;
+			}
+			$sub_value = weblock_cf_rebuild_flat_value( $sub, $prefix . '_' . $sub['name'], $get );
+			if ( null !== $sub_value ) {
+				$found = true;
+			}
+			$out[ weblock_cf_sub_name( $field, $sub ) ] = $sub_value;
+		}
+		return $found ? $out : null;
+	}
+	if ( 'repeater' === $type ) {
+		$count = call_user_func( $get, $prefix );
+		if ( ! is_numeric( $count ) ) {
+			// No ACF row count row: probe row indexes while any sub
+			// field (value row or reference row) exists for the row.
+			$count = weblock_cf_probe_flat_rows( $field, $prefix, $get );
+			if ( 0 === $count ) {
+				return null;
+			}
+		}
+		$rows = array();
+		for ( $i = 0; $i < (int) $count; $i++ ) {
+			$rows[] = weblock_cf_rebuild_flat_row( (array) $field['sub_fields'], $prefix . '_' . $i, $get );
+		}
+		return $rows;
+	}
+	if ( 'flexible_content' === $type ) {
+		$stored = call_user_func( $get, $prefix );
+		if ( ! is_array( $stored ) ) {
+			return null;
+		}
+		$layouts = array();
+		foreach ( (array) $field['layouts'] as $layout ) {
+			$layouts[ $layout['name'] ] = $layout;
+		}
+		$rows = array();
+		foreach ( array_values( $stored ) as $i => $layout_name ) {
+			if ( ! is_string( $layout_name ) && ! is_numeric( $layout_name ) ) {
+				// Not an ACF layout-name list after all.
+				return null;
+			}
+			$layout_name = (string) $layout_name;
+			$row         = array( 'acf_fc_layout' => $layout_name );
+			if ( isset( $layouts[ $layout_name ] ) ) {
+				$row = array_merge( $row, weblock_cf_rebuild_flat_row( (array) $layouts[ $layout_name ]['sub_fields'], $prefix . '_' . $i, $get ) );
+			}
+			$rows[] = $row;
+		}
+		return $rows;
+	}
+	return call_user_func( $get, $prefix );
+}
+
+/**
+ * Rebuild one repeater / flexible row from ACF flat rows.
+ *
+ * @param array    $sub_fields Sub field definitions.
+ * @param string   $row_prefix Flat key prefix of the row
+ *                             ("{field}_{i}").
+ * @param callable $get Single-row reader (null when missing).
+ * @return array Row keyed by sub field name.
+ */
+function weblock_cf_rebuild_flat_row( $sub_fields, $row_prefix, $get ) {
+	$row = array();
+	foreach ( $sub_fields as $sub ) {
+		if ( in_array( $sub['type'], array( 'tab', 'message', 'accordion' ), true ) ) {
+			continue;
+		}
+		$row[ $sub['name'] ] = weblock_cf_rebuild_flat_value( $sub, $row_prefix . '_' . $sub['name'], $get );
+	}
+	return $row;
+}
+
+/**
+ * Count ACF flat rows of a repeater whose parent row is not a
+ * numeric count, by probing successive row indexes.
+ *
+ * @param array    $field Repeater field definition.
+ * @param string   $prefix Flat key prefix of the field.
+ * @param callable $get Single-row reader (null when missing).
+ * @return int Number of consecutive rows found, starting at 0.
+ */
+function weblock_cf_probe_flat_rows( $field, $prefix, $get ) {
+	$count = 0;
+	for ( $i = 0; $i < 10000; $i++ ) {
+		$exists = false;
+		foreach ( (array) $field['sub_fields'] as $sub ) {
+			$key = $prefix . '_' . $i . '_' . $sub['name'];
+			if ( null !== call_user_func( $get, $key ) || null !== call_user_func( $get, '_' . $key ) ) {
+				$exists = true;
+				break;
+			}
+		}
+		if ( ! $exists ) {
+			break;
+		}
+		$count = $i + 1;
+	}
+	return $count;
+}
+
+/**
+ * Mirror a composite field's value into ACF flat rows.
+ *
+ * Called from weblock_cf_store_value() after the CF-native single
+ * row has been written; simple fields are a no-op.
+ *
+ * @param array      $field Field definition.
+ * @param mixed      $value Sanitised value.
+ * @param int|string $post_id Value target.
+ */
+function weblock_cf_store_flat_value( $field, $value, $post_id ) {
+	if ( ! isset( $field['type'] ) || ! in_array( $field['type'], array( 'group', 'clone', 'repeater', 'flexible_content' ), true ) ) {
+		return;
+	}
+	$ops = weblock_cf_target_ops( $post_id );
+	if ( ! $ops ) {
+		return;
+	}
+	weblock_cf_write_flat_value( $field, $value, $field['name'], $ops );
+}
+
+/**
+ * Write one composite field's payload into ACF flat rows: sub field
+ * rows for group / clone, the row count (repeater) or layout-name
+ * list (flexible) plus per-row sub field rows. The node's own
+ * reference row is the caller's responsibility (weblock_cf_store_value()
+ * for the top-level field, weblock_cf_write_flat_node() for sub fields).
+ *
+ * @param array  $field Field definition (composite).
+ * @param mixed  $value Sanitised value.
+ * @param string $prefix Flat key prefix of the field.
+ * @param array  $ops Storage operations from weblock_cf_target_ops().
+ */
+function weblock_cf_write_flat_value( $field, $value, $prefix, $ops ) {
+	$type = $field['type'];
+	if ( 'group' === $type || 'clone' === $type ) {
+		foreach ( weblock_cf_clone_sub_fields( $field ) as $sub ) {
+			if ( in_array( $sub['type'], array( 'tab', 'message', 'accordion' ), true ) ) {
+				continue;
+			}
+			$sub_key   = weblock_cf_sub_name( $field, $sub );
+			$sub_value = null;
+			if ( is_array( $value ) && array_key_exists( $sub_key, $value ) ) {
+				$sub_value = $value[ $sub_key ];
+			} elseif ( is_array( $value ) && array_key_exists( $sub['name'], $value ) ) {
+				$sub_value = $value[ $sub['name'] ];
+			}
+			weblock_cf_write_flat_node( $sub, $sub_value, $prefix . '_' . $sub['name'], $ops );
+		}
+		return;
+	}
+	if ( 'repeater' === $type || 'flexible_content' === $type ) {
+		$rows = is_array( $value ) ? array_values( $value ) : array();
+		// Previous row count, captured before the parent row is
+		// overwritten; used by the key-scan-less cleanup fallback.
+		$old_count = 0;
+		$old_flat  = call_user_func( $ops['get'], $prefix );
+		if ( is_numeric( $old_flat ) ) {
+			$old_count = (int) $old_flat;
+		} elseif ( is_array( $old_flat ) ) {
+			$old_count = count( $old_flat );
+		}
+		if ( 'repeater' === $type ) {
+			call_user_func( $ops['set'], $prefix, count( $rows ) );
+			foreach ( $rows as $i => $row ) {
+				foreach ( (array) $field['sub_fields'] as $sub ) {
+					if ( in_array( $sub['type'], array( 'tab', 'message', 'accordion' ), true ) ) {
+						continue;
+					}
+					$sub_value = ( is_array( $row ) && array_key_exists( $sub['name'], $row ) ) ? $row[ $sub['name'] ] : null;
+					weblock_cf_write_flat_node( $sub, $sub_value, $prefix . '_' . $i . '_' . $sub['name'], $ops );
+				}
+			}
+		} else {
+			$layouts = array();
+			foreach ( (array) $field['layouts'] as $layout ) {
+				$layouts[ $layout['name'] ] = $layout;
+			}
+			$layout_names = array();
+			foreach ( $rows as $row ) {
+				$layout_names[] = ( is_array( $row ) && ! empty( $row['acf_fc_layout'] ) ) ? (string) $row['acf_fc_layout'] : '';
+			}
+			call_user_func( $ops['set'], $prefix, $layout_names );
+			foreach ( $rows as $i => $row ) {
+				$layout_name = $layout_names[ $i ];
+				if ( ! isset( $layouts[ $layout_name ] ) ) {
+					continue;
+				}
+				foreach ( (array) $layouts[ $layout_name ]['sub_fields'] as $sub ) {
+					if ( in_array( $sub['type'], array( 'tab', 'message', 'accordion' ), true ) ) {
+						continue;
+					}
+					$sub_value = ( is_array( $row ) && array_key_exists( $sub['name'], $row ) ) ? $row[ $sub['name'] ] : null;
+					weblock_cf_write_flat_node( $sub, $sub_value, $prefix . '_' . $i . '_' . $sub['name'], $ops );
+				}
+			}
+		}
+		weblock_cf_delete_stale_flat_rows( $field, $prefix, count( $rows ), $old_count, $ops );
+	}
+}
+
+/**
+ * Write one sub field node (reference row + value) into ACF flat
+ * storage, recursing into composite sub fields.
+ *
+ * @param array  $field Sub field definition.
+ * @param mixed  $value Sanitised sub value.
+ * @param string $prefix Flat key of this node.
+ * @param array  $ops Storage operations from weblock_cf_target_ops().
+ */
+function weblock_cf_write_flat_node( $field, $value, $prefix, $ops ) {
+	call_user_func( $ops['set'], '_' . $prefix, $field['key'] );
+	if ( isset( $field['type'] ) && in_array( $field['type'], array( 'group', 'clone', 'repeater', 'flexible_content' ), true ) ) {
+		weblock_cf_write_flat_value( $field, $value, $prefix, $ops );
+		return;
+	}
+	call_user_func( $ops['set'], $prefix, null === $value ? '' : $value );
+}
+
+/**
+ * Delete ACF flat rows of a repeater / flexible field whose row
+ * index is at or beyond the new row count.
+ *
+ * Where every stored key can be listed (post / term / user /
+ * comment meta), keys are matched against this node's prefix.
+ * Otherwise (options) the known sub field keys of the removed rows
+ * are deleted one by one.
+ *
+ * @param array  $field Field definition (repeater / flexible).
+ * @param string $prefix Flat key prefix of the field.
+ * @param int    $new_count New row count.
+ * @param int    $old_count Previous row count.
+ * @param array  $ops Storage operations from weblock_cf_target_ops().
+ */
+function weblock_cf_delete_stale_flat_rows( $field, $prefix, $new_count, $old_count, $ops ) {
+	if ( null !== $ops['keys'] ) {
+		$pattern = '/^_?' . preg_quote( $prefix, '/' ) . '_(\d+)(?:_|$)/';
+		foreach ( (array) call_user_func( $ops['keys'] ) as $key ) {
+			if ( preg_match( $pattern, (string) $key, $matches ) && (int) $matches[1] >= $new_count ) {
+				call_user_func( $ops['del'], $key );
+			}
+		}
+		return;
+	}
+	for ( $i = $new_count; $i < $old_count; $i++ ) {
+		foreach ( weblock_cf_flat_row_sub_fields( $field ) as $sub ) {
+			weblock_cf_delete_flat_node( $sub, $prefix . '_' . $i . '_' . $sub['name'], $ops );
+		}
+	}
+}
+
+/**
+ * Sub field definitions that can appear in a repeater / flexible
+ * row (for flexible content, the union of all layouts' sub fields).
+ *
+ * @param array $field Field definition (repeater / flexible).
+ * @return array Sub field definitions keyed by name.
+ */
+function weblock_cf_flat_row_sub_fields( $field ) {
+	if ( 'flexible_content' !== $field['type'] ) {
+		return (array) $field['sub_fields'];
+	}
+	$subs = array();
+	foreach ( (array) $field['layouts'] as $layout ) {
+		foreach ( (array) $layout['sub_fields'] as $sub ) {
+			$subs[ $sub['name'] ] = $sub;
+		}
+	}
+	return array_values( $subs );
+}
+
+/**
+ * Delete one sub field node's flat rows (value + reference),
+ * recursing into composite sub fields. Used by the key-scan-less
+ * cleanup fallback; nested repeater / flexible row counts are read
+ * back from their flat parent rows.
+ *
+ * @param array  $field Sub field definition.
+ * @param string $prefix Flat key of this node.
+ * @param array  $ops Storage operations from weblock_cf_target_ops().
+ */
+function weblock_cf_delete_flat_node( $field, $prefix, $ops ) {
+	$type = isset( $field['type'] ) ? $field['type'] : 'text';
+	if ( 'group' === $type || 'clone' === $type ) {
+		foreach ( weblock_cf_clone_sub_fields( $field ) as $sub ) {
+			if ( in_array( $sub['type'], array( 'tab', 'message', 'accordion' ), true ) ) {
+				continue;
+			}
+			weblock_cf_delete_flat_node( $sub, $prefix . '_' . $sub['name'], $ops );
+		}
+	} elseif ( 'repeater' === $type || 'flexible_content' === $type ) {
+		$old       = call_user_func( $ops['get'], $prefix );
+		$old_count = is_numeric( $old ) ? (int) $old : ( is_array( $old ) ? count( $old ) : 0 );
+		for ( $i = 0; $i < $old_count; $i++ ) {
+			foreach ( weblock_cf_flat_row_sub_fields( $field ) as $sub ) {
+				weblock_cf_delete_flat_node( $sub, $prefix . '_' . $i . '_' . $sub['name'], $ops );
+			}
+		}
+	}
+	call_user_func( $ops['del'], $prefix );
+	call_user_func( $ops['del'], '_' . $prefix );
 }
