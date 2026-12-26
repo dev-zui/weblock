@@ -792,9 +792,6 @@ function kisaragi_customize_register( $wp_customize ) {
 	/* 高度な設定 */
 	kisaragi_add_heading( $wp_customize, 'ksg_advanced', 'adv_code', __( '追加コード', 'kisaragi' ) );
 	kisaragi_add_setting( $wp_customize, 'ksg_advanced', 'head_code', array( 'label' => __( 'head内コード（解析タグ等）', 'kisaragi' ), 'type' => 'raw' ) );
-	kisaragi_add_heading( $wp_customize, 'ksg_advanced', 'adv_ogp', __( 'OGP・構造化データ', 'kisaragi' ) );
-	kisaragi_add_setting( $wp_customize, 'ksg_advanced', 'ogp_show', array( 'label' => __( 'OGP / Twitterカードを出力', 'kisaragi' ), 'type' => 'checkbox', 'description' => __( 'SEOプラグインを使う場合はOFFにしてください。', 'kisaragi' ) ) );
-	kisaragi_add_setting( $wp_customize, 'ksg_advanced', 'schema_show', array( 'label' => __( 'Article構造化データを出力', 'kisaragi' ), 'type' => 'checkbox' ) );
 
 	/* メンテナンス・404 */
 	kisaragi_add_heading( $wp_customize, 'ksg_maintenance', 'main_mode', __( 'メンテナンスモード', 'kisaragi' ) );

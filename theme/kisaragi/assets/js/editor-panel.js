@@ -100,27 +100,11 @@
     }));
 
     children.push(el(CheckboxControl, {
-      key: '_ksg_noindex',
-      label: labels.noindex,
-      help: labels.noindexHelp,
-      checked: bool('_ksg_noindex'),
-      onChange: function (value) { setMeta('_ksg_noindex', value); }
-    }));
-    children.push(el(CheckboxControl, {
       key: '_ksg_hide_breadcrumb',
       label: labels.hideBreadcrumb,
       help: labels.hideBreadcrumbHelp,
       checked: bool('_ksg_hide_breadcrumb'),
       onChange: function (value) { setMeta('_ksg_hide_breadcrumb', value); }
-    }));
-    children.push(el(TextControl, {
-      key: '_ksg_canonical_url',
-      label: labels.canonicalUrl,
-      type: 'url',
-      value: str('_ksg_canonical_url'),
-      placeholder: 'https://',
-      help: labels.canonicalHelp,
-      onChange: function (value) { setMeta('_ksg_canonical_url', value); }
     }));
 
     if (data.canCustomCss) {
