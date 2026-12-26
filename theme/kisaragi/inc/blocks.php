@@ -218,7 +218,7 @@ function kisaragi_block_schemas() {
 	$schemas = array(
 		'kisaragi/box'       => array_merge( $class_name, array(
 			'boxType'     => $str( 'point' ),
-			'title'       => $str( 'ポイント' ),
+			'title'       => $str(),
 			'body'        => $str(),
 			'bgColor'     => $str(),
 			'borderShow'  => array( 'type' => 'boolean', 'default' => true ),
@@ -231,7 +231,7 @@ function kisaragi_block_schemas() {
 			'color'   => $str( 'light' ),
 			'title'   => $str(),
 			'body'    => $str(),
-			'btnText'   => $str( '詳しく見る' ),
+			'btnText'   => $str(),
 			'btnUrl'    => $str(),
 			'iconLeft'  => $str(),
 			'iconRight' => $str( 'arrow-right' ),
@@ -243,7 +243,7 @@ function kisaragi_block_schemas() {
 			'name'    => $str(),
 			'good'    => $str(),
 			'bad'     => $str(),
-			'btnText' => $str( '公式サイトを見る' ),
+			'btnText' => $str(),
 		) ),
 		'kisaragi/step'      => array_merge( $class_name, array(
 			'number' => $str( '1' ),
@@ -302,7 +302,7 @@ function kisaragi_block_schemas() {
 			'showCategory'   => $bool( true ),
 			'showDate'       => $bool( true ),
 			'showExcerpt'    => $bool( false ),
-			'articleBtnText' => $str( '記事を読む' ),
+			'articleBtnText' => $str(),
 			// 記事モードのスライダー表示（最新／人気／先頭固定を複数件切り替え）。
 			'articleDisplay' => $str( 'single' ),
 			'sliderCount'    => $num( 5 ),
@@ -354,7 +354,7 @@ function kisaragi_block_schemas() {
 			'rankBadge'         => $str( 'auto' ),
 			'rankFeature'       => $str( 'auto' ),
 			'pagingMode'        => $str( 'none' ),
-			'moreText'          => $str( '記事一覧へ' ),
+			'moreText'          => $str(),
 			'moreUrl'           => $str(),
 			// アーカイブテンプレートページ用: メインクエリの記事を表示する。
 			'archiveSync'       => $bool( false ),
@@ -394,7 +394,7 @@ function kisaragi_block_schemas() {
 			'count'    => $num( 5 ),
 			'showCat'  => $bool( true ),
 			'showThumb' => $bool( false ),
-			'moreText' => $str( 'お知らせ一覧へ' ),
+			'moreText' => $str(),
 			'moreUrl'  => $str(),
 		) ),
 		'kisaragi/part'      => array_merge( $class_name, array(
@@ -441,7 +441,7 @@ function kisaragi_block_schemas() {
 			'url'      => $str(),
 			'title'    => $str(),
 			'body'     => $str(),
-			'linkText' => $str( '詳しく見る' ),
+			'linkText' => $str(),
 		) ),
 		'kisaragi/rich-columns' => array_merge( $class_name, array(
 			'align'         => $str(),
@@ -475,7 +475,7 @@ function kisaragi_block_schemas() {
 			'roles'      => $str(),
 			'message'    => $str(),
 			'showLogin'  => $bool( true ),
-			'loginText'  => $str( 'ログインする' ),
+			'loginText'  => $str(),
 		) ),
 		/* LP・公式サイト向け（v1.8.0） */
 		'kisaragi/media-text'   => array_merge( $class_name, array(
@@ -559,7 +559,7 @@ function kisaragi_block_schemas() {
 			'title'    => $str(),
 			'body'     => $str(),
 			'url'      => $str(),
-			'linkText' => $str( '詳しく見る' ),
+			'linkText' => $str(),
 			'openInNew' => $bool( false ),
 		) ),
 		'kisaragi/menu-list'    => array_merge( $class_name, array(
@@ -1213,9 +1213,6 @@ function kisaragi_render_hero( $attributes ) {
 		$show_date = ! isset( $attributes['showDate'] ) || ! empty( $attributes['showDate'] );
 		$show_exc  = ! empty( $attributes['showExcerpt'] );
 		$btn_text  = kisaragi_block_str( $attributes, 'articleBtnText' );
-		if ( '' === trim( wp_strip_all_tags( $btn_text ) ) ) {
-			$btn_text = __( '記事を読む', 'kisaragi' );
-		}
 		$styles = array();
 		if ( $bg_color && 'gradient' !== $bg_style ) {
 			$styles[] = 'background-color:' . $bg_color;
@@ -1278,9 +1275,11 @@ function kisaragi_render_hero( $attributes ) {
 				$text .= '<p class="ksg-hero__sub">' . esc_html( $excerpt ) . '</p>';
 			}
 		}
-		// 記事モードのボタンは属性で制御できない固定ボタン。従来通り右矢印を出す。
-		$text .= '<div class="ksg-hero__buttons"><a class="ksg-btn ksg-btn--primary ksg-hero__btn1" href="'
-			. $permalink . '">' . kisaragi_block_inline( $btn_text ) . kisaragi_btn_icon_html( 'arrow-right', 'right' ) . '</a></div>';
+		// 記事モードのボタンは、ボタン文言が入っている時だけ出す（空なら非表示）。
+		if ( kisaragi_block_has_text( $btn_text ) ) {
+			$text .= '<div class="ksg-hero__buttons"><a class="ksg-btn ksg-btn--primary ksg-hero__btn1" href="'
+				. $permalink . '">' . kisaragi_block_inline( $btn_text ) . kisaragi_btn_icon_html( 'arrow-right', 'right' ) . '</a></div>';
+		}
 		if ( 'split' === $layout ) {
 			$html .= '<div class="ksg-hero__inner ksg-hero__inner--split"><div class="ksg-hero__text">' . $text . '</div>'
 				. '<div class="ksg-hero__visual">'
@@ -2620,8 +2619,10 @@ function kisaragi_render_restricted( $attributes, $content ) {
 	if ( 'logged-out' !== $mode && ( ! isset( $attributes['showLogin'] ) || ! empty( $attributes['showLogin'] ) ) ) {
 		$redirect = get_permalink() ? get_permalink() : home_url( '/' );
 		$label    = kisaragi_block_str( $attributes, 'loginText' );
-		$html .= '<a class="ksg-btn" href="' . esc_url( wp_login_url( $redirect ) ) . '">'
-			. kisaragi_block_inline( kisaragi_block_has_text( $label ) ? $label : __( 'ログインする', 'kisaragi' ) ) . '</a>';
+		if ( kisaragi_block_has_text( $label ) ) {
+			$html .= '<a class="ksg-btn" href="' . esc_url( wp_login_url( $redirect ) ) . '">'
+				. kisaragi_block_inline( $label ) . '</a>';
+		}
 	}
 	return $html . '</div>';
 }
