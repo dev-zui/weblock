@@ -454,6 +454,74 @@ if ( ! function_exists( 'get_field_object' ) ) {
 	}
 }
 
+/**
+ * Convert one of our field definitions to the ACF array shape
+ * acf_get_field() returns. Built on the JSON export converter
+ * (weblock_cf_export_fields()), with the keys it omits but
+ * acf_get_field() consumers read — return_format and the
+ * type-specific settings — filled back in from our definition.
+ *
+ * @param array $field Field definition (our shape).
+ * @return array|false ACF-shaped field, or false.
+ */
+function weblock_cf_field_to_acf( $field ) {
+	if ( ! is_array( $field ) ) {
+		return false;
+	}
+	$converted = weblock_cf_export_fields( array( $field ) );
+	$acf       = $converted ? $converted[0] : array();
+	// Our taxonomy field type is called "taxonomy" in ACF.
+	if ( isset( $field['type'] ) && 'taxonomy_field' === $field['type'] ) {
+		$acf['type'] = 'taxonomy';
+	}
+	$acf['return_format'] = isset( $field['return_format'] ) ? $field['return_format'] : '';
+	foreach ( array( 'multiple', 'allow_null' ) as $flag ) {
+		$acf[ $flag ] = ! empty( $field[ $flag ] ) ? 1 : 0;
+	}
+	foreach ( array( 'min', 'max', 'step', 'button_label', 'message', 'post_type', 'post_types', 'taxonomy', 'display_format', 'value_format', 'roles', 'clone_group' ) as $key ) {
+		if ( isset( $field[ $key ] ) ) {
+			$acf[ $key ] = $field[ $key ];
+		}
+	}
+	return $acf;
+}
+
+if ( ! function_exists( 'acf_get_field' ) ) {
+	/**
+	 * ACF-compatible acf_get_field(): the field definition for
+	 * a field key or field name (sub fields included), in ACF's
+	 * array shape — e.g. for reading a select field's choices.
+	 *
+	 * @param string $selector Field key or name.
+	 * @return array|false Field definition, or false when the
+	 *                     field is not defined anywhere.
+	 */
+	function acf_get_field( $selector ) {
+		$field = weblock_cf_find_field( $selector );
+		if ( ! $field ) {
+			return false;
+		}
+		return weblock_cf_field_to_acf( $field );
+	}
+}
+
+if ( ! function_exists( 'acf_add_local_field_group' ) ) {
+	/**
+	 * ACF-compatible acf_add_local_field_group(): register a
+	 * field group defined in PHP (theme / another plugin). The
+	 * group is converted and held in memory for this request
+	 * only — nothing is written to the DB — and joins location
+	 * matching, metabox rendering and get_field() lookups. A
+	 * DB-backed group with the same key takes precedence.
+	 *
+	 * @param array $group ACF field group array.
+	 * @return bool True when the group was registered.
+	 */
+	function acf_add_local_field_group( $group ) {
+		return weblock_cf_register_local_group( $group );
+	}
+}
+
 if ( ! function_exists( 'update_field' ) ) {
 	/**
 	 * ACF-compatible update_field().
