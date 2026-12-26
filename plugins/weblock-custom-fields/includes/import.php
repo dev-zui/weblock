@@ -253,16 +253,18 @@ function weblock_cf_convert_acf_location( $location, &$dropped = null ) {
 }
 
 /**
- * Import one ACF group array (JSON shape). Returns group ID.
+ * Convert one ACF group array (JSON shape) to the data array
+ * weblock_cf_save_group() accepts, WITHOUT saving it. Split out
+ * of weblock_cf_import_acf_group_array() so the local group
+ * registry (acf_add_local_field_group()) can run the exact same
+ * conversion and keep the result in memory instead.
  *
- * @param array $acf_group  ACF group.
- * @param int   $existing_id When > 0, update that group instead of
- *                           creating a new one (Local JSON sync).
- * @param array $dropped    Optional, by reference: unconvertible
- *                          location rules (param => count).
- * @return int
+ * @param array $acf_group ACF group.
+ * @param array $dropped   Optional, by reference: unconvertible
+ *                         location rules (param => count).
+ * @return array Data for weblock_cf_save_group().
  */
-function weblock_cf_import_acf_group_array( $acf_group, $existing_id = 0, &$dropped = null ) {
+function weblock_cf_convert_acf_group_array( $acf_group, &$dropped = null ) {
 	$fields = array();
 	if ( ! empty( $acf_group['fields'] ) && is_array( $acf_group['fields'] ) ) {
 		foreach ( $acf_group['fields'] as $acf_field ) {
@@ -294,15 +296,29 @@ function weblock_cf_import_acf_group_array( $acf_group, $existing_id = 0, &$drop
 		// separate block.json items and are applied afterwards.
 		'block'                 => isset( $acf_group['settings']['block'] ) && is_array( $acf_group['settings']['block'] ) ? $acf_group['settings']['block'] : array(),
 	);
+	return array(
+		'title'    => isset( $acf_group['title'] ) ? $acf_group['title'] : __( 'インポートしたグループ', 'weblock-custom-fields' ),
+		'key'      => isset( $acf_group['key'] ) ? $acf_group['key'] : '',
+		'active'   => ! isset( $acf_group['active'] ) || $acf_group['active'],
+		'fields'   => $fields,
+		'location' => weblock_cf_convert_acf_location( isset( $acf_group['location'] ) ? $acf_group['location'] : array(), $dropped ),
+		'settings' => $settings,
+	);
+}
+
+/**
+ * Import one ACF group array (JSON shape). Returns group ID.
+ *
+ * @param array $acf_group  ACF group.
+ * @param int   $existing_id When > 0, update that group instead of
+ *                           creating a new one (Local JSON sync).
+ * @param array $dropped    Optional, by reference: unconvertible
+ *                          location rules (param => count).
+ * @return int
+ */
+function weblock_cf_import_acf_group_array( $acf_group, $existing_id = 0, &$dropped = null ) {
 	return weblock_cf_save_group(
-		array(
-			'title'    => isset( $acf_group['title'] ) ? $acf_group['title'] : __( 'インポートしたグループ', 'weblock-custom-fields' ),
-			'key'      => isset( $acf_group['key'] ) ? $acf_group['key'] : '',
-			'active'   => ! isset( $acf_group['active'] ) || $acf_group['active'],
-			'fields'   => $fields,
-			'location' => weblock_cf_convert_acf_location( isset( $acf_group['location'] ) ? $acf_group['location'] : array(), $dropped ),
-			'settings' => $settings,
-		),
+		weblock_cf_convert_acf_group_array( $acf_group, $dropped ),
 		(int) $existing_id
 	);
 }
@@ -1293,6 +1309,322 @@ function weblock_cf_stash_import_report( $summary ) {
 		set_transient( 'wbcf_import_report_' . get_current_user_id(), $summary, 5 * MINUTE_IN_SECONDS );
 	}
 }
+
+/**
+ * Import one ACF field group DB row (acf-field-group post).
+ * Shared by the per-item DB import and the bulk migration.
+ *
+ * Idempotent: a group already imported under the same key
+ * (the ACF post_name) is updated in place instead of being
+ * duplicated, so re-running a migration is safe.
+ *
+ * @param object $row     DB row (ID, post_title, post_name,
+ *                        post_status, post_content).
+ * @param array  $dropped Optional, by reference: unconvertible
+ *                        location rules (param => count).
+ * @return int Imported group ID (0 on failure).
+ */
+function weblock_cf_import_acf_db_group_row( $row, &$dropped = null ) {
+	$settings        = maybe_unserialize( $row->post_content );
+	$settings        = is_array( $settings ) ? $settings : array();
+	$db_position_map = array( 'acf_after_title' => 'after_title' );
+	$db_position     = isset( $settings['position'] ) ? (string) $settings['position'] : 'normal';
+	$dropped_local   = array();
+	$existing        = weblock_cf_find_group_by_key( $row->post_name );
+	$new_id          = weblock_cf_save_group(
+		array(
+			'title'    => $row->post_title,
+			'key'      => $row->post_name,
+			'active'   => weblock_cf_acf_item_active( $row, $settings ),
+			'fields'   => weblock_cf_acf_db_fields( $row->ID ),
+			'location' => weblock_cf_convert_acf_location( isset( $settings['location'] ) ? $settings['location'] : array(), $dropped_local ),
+			'settings' => array(
+				'position'              => isset( $db_position_map[ $db_position ] ) ? $db_position_map[ $db_position ] : $db_position,
+				'style'                 => isset( $settings['style'] ) ? $settings['style'] : 'default',
+				'label_placement'       => isset( $settings['label_placement'] ) ? $settings['label_placement'] : 'top',
+				'instruction_placement' => isset( $settings['instruction_placement'] ) ? $settings['instruction_placement'] : 'label',
+				'hide_on_screen'        => isset( $settings['hide_on_screen'] ) ? $settings['hide_on_screen'] : array(),
+				'menu_order'            => isset( $settings['menu_order'] ) ? (int) $settings['menu_order'] : 0,
+				'show_in_rest'          => isset( $settings['show_in_rest'] ) ? ( ! empty( $settings['show_in_rest'] ) ? 1 : 0 ) : 1,
+			),
+		),
+		$existing ? (int) $existing['ID'] : 0
+	);
+	if ( null !== $dropped ) {
+		$dropped = $dropped_local;
+	}
+	return (int) $new_id;
+}
+
+/**
+ * Import one ACF definition DB row (post type / taxonomy /
+ * options page). Shared by the per-item DB import and the bulk
+ * migration. The save_*_definition() upserts key on the slug,
+ * so re-running is idempotent.
+ *
+ * @param object $row  DB row.
+ * @param string $kind post_type|taxonomy|options_page.
+ * @return string 'registered', 'skipped' (inactive, or the slug
+ *                could not be taken over) or 'failed' (the
+ *                definition could not be converted at all).
+ */
+function weblock_cf_import_acf_db_definition_row( $row, $kind ) {
+	$settings = maybe_unserialize( $row->post_content );
+	$settings = is_array( $settings ) ? $settings : array();
+	if ( ! weblock_cf_acf_item_active( $row, $settings ) ) {
+		return 'skipped';
+	}
+	if ( 'post_type' === $kind ) {
+		if ( empty( $settings['labels']['name'] ) && $row->post_title ) {
+			$settings['labels']['name'] = $row->post_title;
+		}
+		$entry = weblock_cf_convert_acf_post_type( $settings );
+		return $entry ? weblock_cf_save_post_type_definition( $entry ) : 'failed';
+	}
+	if ( 'taxonomy' === $kind ) {
+		if ( empty( $settings['labels']['name'] ) && $row->post_title ) {
+			$settings['labels']['name'] = $row->post_title;
+		}
+		$entry = weblock_cf_convert_acf_taxonomy( $settings );
+		return $entry ? weblock_cf_save_taxonomy_definition( $entry ) : 'failed';
+	}
+	// options_page.
+	if ( empty( $settings['title'] ) && $row->post_title ) {
+		$settings['title'] = $row->post_title;
+	}
+	$entry = weblock_cf_convert_acf_options_page( $settings );
+	return $entry ? weblock_cf_save_options_page_definition( $entry ) : 'failed';
+}
+
+/**
+ * Collect every field key used by a list of fields (recursive:
+ * sub fields and flexible content layout sub fields).
+ *
+ * @param array $fields Fields.
+ * @param array $keys   By reference: key => true.
+ */
+function weblock_cf_collect_field_keys( $fields, &$keys ) {
+	foreach ( (array) $fields as $field ) {
+		if ( ! is_array( $field ) ) {
+			continue;
+		}
+		if ( ! empty( $field['key'] ) ) {
+			$keys[ (string) $field['key'] ] = true;
+		}
+		if ( ! empty( $field['sub_fields'] ) && is_array( $field['sub_fields'] ) ) {
+			weblock_cf_collect_field_keys( $field['sub_fields'], $keys );
+		}
+		if ( ! empty( $field['layouts'] ) && is_array( $field['layouts'] ) ) {
+			foreach ( $field['layouts'] as $layout ) {
+				if ( ! is_array( $layout ) ) {
+					continue;
+				}
+				if ( ! empty( $layout['key'] ) ) {
+					$keys[ (string) $layout['key'] ] = true;
+				}
+				if ( ! empty( $layout['sub_fields'] ) && is_array( $layout['sub_fields'] ) ) {
+					weblock_cf_collect_field_keys( $layout['sub_fields'], $keys );
+				}
+			}
+		}
+	}
+}
+
+/**
+ * Reference-key integrity check: ACF stores a reference row in
+ * postmeta for every field value (meta_key "_<field name>" with
+ * the field key "field_..." as its value). After a migration,
+ * every referenced key should exist in an imported field
+ * definition; the ones that do not are leftovers of fields
+ * whose definitions were not migrated (or were deleted).
+ *
+ * @return array { referenced: int, orphan_count: int,
+ *                 orphans: string[] (first 20, sorted) }
+ */
+function weblock_cf_reference_key_check() {
+	global $wpdb;
+	$known = array();
+	foreach ( weblock_cf_get_groups( false ) as $group ) {
+		weblock_cf_collect_field_keys( isset( $group['fields'] ) ? $group['fields'] : array(), $known );
+	}
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$referenced = $wpdb->get_col(
+		$wpdb->prepare(
+			"SELECT DISTINCT meta_value FROM {$wpdb->postmeta} WHERE meta_key LIKE %s AND meta_value LIKE %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+			$wpdb->esc_like( '_' ) . '%',
+			$wpdb->esc_like( 'field_' ) . '%'
+		)
+	);
+	$orphans = array();
+	foreach ( (array) $referenced as $key ) {
+		$key = (string) $key;
+		if ( ! isset( $known[ $key ] ) ) {
+			$orphans[] = $key;
+		}
+	}
+	sort( $orphans );
+	return array(
+		'referenced'   => count( (array) $referenced ),
+		'orphan_count' => count( $orphans ),
+		'orphans'      => array_slice( $orphans, 0, 20 ),
+	);
+}
+
+/**
+ * Bulk migration: import EVERY ACF definition stored in the DB
+ * (field groups, post types, taxonomies, options pages) in one
+ * pass, reusing the per-kind import helpers. Post types and
+ * taxonomies land in the wbcf_post_types / wbcf_taxonomies
+ * options, which the normal init flow registers from — so they
+ * are live as soon as the import finishes.
+ *
+ * @return array Structured report: per-kind registered /
+ *               skipped / failed counts with the skipped and
+ *               failed item names, unconverted location rules,
+ *               and the reference-key integrity check.
+ */
+function weblock_cf_migrate_acf_db_all() {
+	$report = array(
+		'kinds'          => array(),
+		'dropped_rules'  => 0,
+		'dropped_params' => array(),
+		'ref_check'      => array(
+			'referenced'   => 0,
+			'orphan_count' => 0,
+			'orphans'      => array(),
+		),
+	);
+	foreach ( array( 'group', 'post_type', 'taxonomy', 'options_page' ) as $kind ) {
+		$report['kinds'][ $kind ] = array(
+			'registered'    => 0,
+			'skipped'       => 0,
+			'failed'        => 0,
+			'skipped_names' => array(),
+			'failed_names'  => array(),
+		);
+	}
+	foreach ( weblock_cf_acf_db_groups() as $row ) {
+		$dropped = array();
+		$id      = weblock_cf_import_acf_db_group_row( $row, $dropped );
+		$name    = '' !== $row->post_title ? $row->post_title : $row->post_name;
+		if ( $id ) {
+			$report['kinds']['group']['registered']++;
+		} else {
+			$report['kinds']['group']['failed']++;
+			$report['kinds']['group']['failed_names'][] = $name;
+		}
+		foreach ( $dropped as $param => $count ) {
+			$report['dropped_rules'] += $count;
+			$report['dropped_params'][ $param ] = isset( $report['dropped_params'][ $param ] ) ? $report['dropped_params'][ $param ] + $count : $count;
+		}
+	}
+	$definition_posts = array(
+		'post_type'    => 'acf-post-type',
+		'taxonomy'     => 'acf-taxonomy',
+		'options_page' => 'acf-ui-options-page',
+	);
+	foreach ( $definition_posts as $kind => $acf_post_type ) {
+		foreach ( weblock_cf_acf_db_posts( $acf_post_type ) as $row ) {
+			$result = weblock_cf_import_acf_db_definition_row( $row, $kind );
+			$name   = '' !== $row->post_title ? $row->post_title : $row->post_name;
+			$report['kinds'][ $kind ][ $result ]++;
+			if ( 'skipped' === $result ) {
+				$report['kinds'][ $kind ]['skipped_names'][] = $name;
+			} elseif ( 'failed' === $result ) {
+				$report['kinds'][ $kind ]['failed_names'][] = $name;
+			}
+		}
+	}
+	$report['ref_check'] = weblock_cf_reference_key_check();
+	return $report;
+}
+
+/**
+ * Render the bulk migration report stashed by the handler.
+ *
+ * @param array $report Report from weblock_cf_migrate_acf_db_all().
+ */
+function weblock_cf_render_bulk_report( $report ) {
+	$labels = array(
+		'group'        => __( 'フィールドグループ', 'weblock-custom-fields' ),
+		'post_type'    => __( '投稿タイプ', 'weblock-custom-fields' ),
+		'taxonomy'     => __( 'タクソノミー', 'weblock-custom-fields' ),
+		'options_page' => __( '設定ページ', 'weblock-custom-fields' ),
+	);
+	?>
+	<div class="wb-ui-card">
+		<div class="wb-ui-card__head"><h2 class="wb-ui-card__title"><?php esc_html_e( '一括移行レポート', 'weblock-custom-fields' ); ?></h2></div>
+		<?php foreach ( $labels as $kind => $label ) : ?>
+			<?php $counts = isset( $report['kinds'][ $kind ] ) ? $report['kinds'][ $kind ] : array( 'registered' => 0, 'skipped' => 0, 'failed' => 0, 'skipped_names' => array(), 'failed_names' => array() ); ?>
+			<p>
+				<?php
+				printf(
+					/* translators: 1: kind label, 2: registered count, 3: skipped count, 4: failed count. */
+					esc_html__( '%1$s: 登録 %2$d 件 / スキップ %3$d 件 / 変換不可 %4$d 件', 'weblock-custom-fields' ),
+					esc_html( $label ),
+					(int) $counts['registered'],
+					(int) $counts['skipped'],
+					(int) $counts['failed']
+				);
+				?>
+			</p>
+			<?php if ( ! empty( $counts['failed_names'] ) ) : ?>
+				<p class="description">
+					<?php
+					printf(
+						/* translators: %s: comma-separated item names. */
+						esc_html__( '変換できなかった項目: %s', 'weblock-custom-fields' ),
+						esc_html( implode( '、', (array) $counts['failed_names'] ) )
+					);
+					?>
+				</p>
+			<?php endif; ?>
+			<?php if ( ! empty( $counts['skipped_names'] ) ) : ?>
+				<p class="description">
+					<?php
+					printf(
+						/* translators: %s: comma-separated item names. */
+						esc_html__( 'スキップした項目（無効化されている、または既に登録済みのスラッグです）: %s', 'weblock-custom-fields' ),
+						esc_html( implode( '、', (array) $counts['skipped_names'] ) )
+					);
+					?>
+				</p>
+			<?php endif; ?>
+		<?php endforeach; ?>
+		<?php if ( ! empty( $report['dropped_rules'] ) ) : ?>
+			<p class="description">
+				<?php
+				printf(
+					/* translators: 1: count of unconverted location rules, 2: their param names. */
+					esc_html__( '表示条件ルール %1$d 件は未対応のため変換されませんでした（%2$s）', 'weblock-custom-fields' ),
+					(int) $report['dropped_rules'],
+					esc_html( implode( ', ', array_keys( (array) $report['dropped_params'] ) ) )
+				);
+				?>
+			</p>
+		<?php endif; ?>
+		<?php $ref = isset( $report['ref_check'] ) && is_array( $report['ref_check'] ) ? $report['ref_check'] : array( 'referenced' => 0, 'orphan_count' => 0, 'orphans' => array() ); ?>
+		<p>
+			<?php
+			printf(
+				/* translators: 1: number of referenced field keys, 2: number without a matching definition. */
+				esc_html__( '値の参照キー整合チェック: 参照されているフィールドキー %1$d 件のうち、取り込み済みの定義に存在しないものが %2$d 件ありました。', 'weblock-custom-fields' ),
+				(int) $ref['referenced'],
+				(int) $ref['orphan_count']
+			);
+			?>
+		</p>
+		<?php if ( ! empty( $ref['orphans'] ) ) : ?>
+			<p class="description">
+				<?php esc_html_e( '定義が見つからないキー（最大20件）:', 'weblock-custom-fields' ); ?>
+				<?php foreach ( (array) $ref['orphans'] as $orphan ) : ?>
+					<code><?php echo esc_html( $orphan ); ?></code>
+				<?php endforeach; ?>
+			</p>
+		<?php endif; ?>
+	</div>
+	<?php
+}
 /**
  * Render one DB migration table (ACF internal posts of one kind).
  *
@@ -1351,6 +1683,10 @@ function weblock_cf_import_page() {
 	if ( $report && function_exists( 'delete_transient' ) ) {
 		delete_transient( 'wbcf_import_report_' . get_current_user_id() );
 	}
+	$bulk_report = function_exists( 'get_transient' ) ? get_transient( 'wbcf_bulk_report_' . get_current_user_id() ) : false;
+	if ( $bulk_report && function_exists( 'delete_transient' ) ) {
+		delete_transient( 'wbcf_bulk_report_' . get_current_user_id() );
+	}
 	?>
 	<div class="wrap wbcf-admin wb-ui">
 		<?php weblock_cf_admin_header( 'import', __( 'インポート / 移行・エクスポート', 'weblock-custom-fields' ), __( 'ACFで作ったフィールドグループ・投稿タイプ・タクソノミー・設定ページをそのまま移行できます。', 'weblock-custom-fields' ) ); ?>
@@ -1358,6 +1694,22 @@ function weblock_cf_import_page() {
 		<?php if ( $report ) : ?>
 			<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $report ); ?></p></div>
 		<?php endif; ?>
+
+		<?php if ( is_array( $bulk_report ) ) : ?>
+			<?php weblock_cf_render_bulk_report( $bulk_report ); ?>
+		<?php endif; ?>
+
+		<div class="wb-ui-card">
+		<div class="wb-ui-card__head">
+			<h2 class="wb-ui-card__title"><?php esc_html_e( 'ACFから一括移行（データベース）', 'weblock-custom-fields' ); ?></h2>
+			<p class="wb-ui-card__desc"><?php esc_html_e( 'データベースに残っているACFの定義（フィールドグループ・投稿タイプ・タクソノミー・設定ページ）を、まとめて取り込みます。投稿タイプとタクソノミーは取り込み後に有効化されます。同じキー／スラッグの項目は移行内容で上書きされるため、繰り返し実行しても二重登録にはなりません。実行後は移行レポート（種別ごとの件数、変換できなかった項目、値の参照キー整合チェック）を表示します。ACF側のデータは削除されません。', 'weblock-custom-fields' ); ?></p>
+		</div>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wb-ui-inline-form">
+			<?php wp_nonce_field( 'wbcf_import_acf_db_all' ); ?>
+			<input type="hidden" name="action" value="wbcf_import_acf_db_all">
+			<button type="submit" class="wb-ui-btn wb-ui-btn--primary"><?php esc_html_e( 'ACFから一括移行する', 'weblock-custom-fields' ); ?></button>
+		</form>
+		</div>
 
 		<div class="wb-ui-card">
 		<div class="wb-ui-card__head"><h2 class="wb-ui-card__title"><?php esc_html_e( 'ACFからの移行（データベース）', 'weblock-custom-fields' ); ?></h2></div>
@@ -1555,32 +1907,11 @@ function weblock_cf_handle_import_acf_db() {
 		wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-import&wbcf_error=' . rawurlencode( __( 'ACFの項目が見つかりません。', 'weblock-custom-fields' ) ) ) );
 		exit;
 	}
-	$settings = maybe_unserialize( $row->post_content );
-	$settings = is_array( $settings ) ? $settings : array();
-	$report   = weblock_cf_import_report_empty();
+	$report = weblock_cf_import_report_empty();
 
 	if ( 'group' === $kind ) {
-		$db_position_map = array( 'acf_after_title' => 'after_title' );
-		$db_position     = isset( $settings['position'] ) ? (string) $settings['position'] : 'normal';
-		$dropped         = array();
-		$new_id = weblock_cf_save_group(
-			array(
-				'title'    => $row->post_title,
-				'key'      => $row->post_name,
-				'active'   => weblock_cf_acf_item_active( $row, $settings ),
-				'fields'   => weblock_cf_acf_db_fields( $row->ID ),
-				'location' => weblock_cf_convert_acf_location( isset( $settings['location'] ) ? $settings['location'] : array(), $dropped ),
-				'settings' => array(
-					'position'              => isset( $db_position_map[ $db_position ] ) ? $db_position_map[ $db_position ] : $db_position,
-					'style'                 => isset( $settings['style'] ) ? $settings['style'] : 'default',
-					'label_placement'       => isset( $settings['label_placement'] ) ? $settings['label_placement'] : 'top',
-					'instruction_placement' => isset( $settings['instruction_placement'] ) ? $settings['instruction_placement'] : 'label',
-					'hide_on_screen'        => isset( $settings['hide_on_screen'] ) ? $settings['hide_on_screen'] : array(),
-					'menu_order'            => isset( $settings['menu_order'] ) ? (int) $settings['menu_order'] : 0,
-					'show_in_rest'          => isset( $settings['show_in_rest'] ) ? ( ! empty( $settings['show_in_rest'] ) ? 1 : 0 ) : 1,
-				),
-			)
-		);
+		$dropped = array();
+		$new_id  = weblock_cf_import_acf_db_group_row( $row, $dropped );
 		if ( $new_id && $dropped ) {
 			// The group was imported, but some location rules
 			// could not be converted: say so on the tools page
@@ -1599,42 +1930,37 @@ function weblock_cf_handle_import_acf_db() {
 			exit;
 		}
 		$report['group']['skipped']++;
-	} elseif ( 'post_type' === $kind ) {
-		if ( ! weblock_cf_acf_item_active( $row, $settings ) ) {
-			$report['post_type']['skipped']++;
-		} else {
-			if ( empty( $settings['labels']['name'] ) && $row->post_title ) {
-				$settings['labels']['name'] = $row->post_title;
-			}
-			$entry                       = weblock_cf_convert_acf_post_type( $settings );
-			$report['post_type'][ $entry ? weblock_cf_save_post_type_definition( $entry ) : 'skipped' ]++;
-		}
-	} elseif ( 'taxonomy' === $kind ) {
-		if ( ! weblock_cf_acf_item_active( $row, $settings ) ) {
-			$report['taxonomy']['skipped']++;
-		} else {
-			if ( empty( $settings['labels']['name'] ) && $row->post_title ) {
-				$settings['labels']['name'] = $row->post_title;
-			}
-			$entry                      = weblock_cf_convert_acf_taxonomy( $settings );
-			$report['taxonomy'][ $entry ? weblock_cf_save_taxonomy_definition( $entry ) : 'skipped' ]++;
-		}
-	} else { // options_page.
-		if ( ! weblock_cf_acf_item_active( $row, $settings ) ) {
-			$report['options_page']['skipped']++;
-		} else {
-			if ( empty( $settings['title'] ) && $row->post_title ) {
-				$settings['title'] = $row->post_title;
-			}
-			$entry                          = weblock_cf_convert_acf_options_page( $settings );
-			$report['options_page'][ $entry ? weblock_cf_save_options_page_definition( $entry ) : 'skipped' ]++;
-		}
+	} else {
+		$result = weblock_cf_import_acf_db_definition_row( $row, $kind );
+		// The one-line report only distinguishes registered /
+		// skipped; a definition that failed to convert counts
+		// as skipped here (the bulk migration report separates
+		// the two).
+		$report[ $kind ][ 'failed' === $result ? 'skipped' : $result ]++;
 	}
 	weblock_cf_stash_import_report( __( 'ACF（データベース）からの移行結果: ', 'weblock-custom-fields' ) . weblock_cf_import_report_summary( $report ) );
 	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-import' ) );
 	exit;
 }
 add_action( 'admin_post_wbcf_import_acf_db', 'weblock_cf_handle_import_acf_db' );
+
+/**
+ * Bulk migration handler: import every ACF definition in the
+ * DB at once and stash the structured report for the tools
+ * page.
+ */
+function weblock_cf_handle_import_acf_db_all() {
+	if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wbcf_import_acf_db_all' ) ) {
+		wp_die( esc_html__( '権限がありません。', 'weblock-custom-fields' ) );
+	}
+	$report = weblock_cf_migrate_acf_db_all();
+	if ( function_exists( 'set_transient' ) ) {
+		set_transient( 'wbcf_bulk_report_' . get_current_user_id(), $report, 5 * MINUTE_IN_SECONDS );
+	}
+	wp_safe_redirect( admin_url( 'admin.php?page=weblock-cf-import' ) );
+	exit;
+}
+add_action( 'admin_post_wbcf_import_acf_db_all', 'weblock_cf_handle_import_acf_db_all' );
 
 /**
  * Import JSON handler.

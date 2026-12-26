@@ -633,6 +633,19 @@ function weblock_cf_sub_name( $parent, $sub ) {
  * @return array|null
  */
 function weblock_cf_get_group( $group_id ) {
+	$group_id = (int) $group_id;
+	// Local groups (registered in memory via
+	// acf_add_local_field_group()) carry synthetic IDs and are
+	// resolved from the registry, so the metabox save handlers —
+	// which re-fetch the group by the posted ID — work for them
+	// exactly like for DB-backed groups.
+	if ( $group_id && ! empty( $GLOBALS['wbcf_local_groups'] ) && is_array( $GLOBALS['wbcf_local_groups'] ) ) {
+		foreach ( $GLOBALS['wbcf_local_groups'] as $local ) {
+			if ( isset( $local['ID'] ) && (int) $local['ID'] === $group_id ) {
+				return $local;
+			}
+		}
+	}
 	$post = get_post( $group_id );
 	if ( ! $post || 'wb_field_group' !== $post->post_type ) {
 		return null;
@@ -675,7 +688,95 @@ function weblock_cf_get_groups( $active_only = true ) {
 			$groups[] = $group;
 		}
 	}
+	// Local groups (acf_add_local_field_group()) join the same
+	// enumeration, so location matching, metabox rendering and
+	// field lookups see them too. A DB-backed group with the
+	// same key wins: the local copy is skipped entirely so the
+	// group never appears twice.
+	$db_keys = array();
+	foreach ( $groups as $group ) {
+		if ( ! empty( $group['key'] ) ) {
+			$db_keys[ (string) $group['key'] ] = true;
+		}
+	}
+	foreach ( weblock_cf_local_groups() as $local ) {
+		if ( ! empty( $local['key'] ) && isset( $db_keys[ (string) $local['key'] ] ) ) {
+			continue;
+		}
+		if ( $active_only && empty( $local['active'] ) ) {
+			continue;
+		}
+		$groups[] = $local;
+	}
 	return $groups;
+}
+
+/**
+ * Local field groups registered in memory for this request
+ * (via acf_add_local_field_group()). Stored in the same shape
+ * as weblock_cf_get_group() returns, plus a 'local' flag and a
+ * synthetic ID (1,000,000,000+, far above any real post ID, so
+ * ID-based flows — metabox ids, nonces, save handlers — never
+ * collide with a DB-backed group).
+ *
+ * @return array List of group arrays.
+ */
+function weblock_cf_local_groups() {
+	if ( empty( $GLOBALS['wbcf_local_groups'] ) || ! is_array( $GLOBALS['wbcf_local_groups'] ) ) {
+		return array();
+	}
+	return array_values( $GLOBALS['wbcf_local_groups'] );
+}
+
+/**
+ * Register one ACF-shaped field group as a local (in-memory)
+ * group. The group is converted with the same ACF -> CF
+ * converter the importer uses and sanitised like a stored
+ * group, but nothing is written to the DB: themes call this on
+ * every request, exactly like ACF's local groups.
+ *
+ * Re-registering the same group key replaces the previous
+ * registration and keeps its synthetic ID.
+ *
+ * @param array $acf_group ACF field group array.
+ * @return bool True when the group was registered.
+ */
+function weblock_cf_register_local_group( $acf_group ) {
+	if ( ! is_array( $acf_group ) || ! function_exists( 'weblock_cf_convert_acf_group_array' ) ) {
+		return false;
+	}
+	$dropped = array();
+	$data    = weblock_cf_convert_acf_group_array( $acf_group, $dropped );
+	$key     = isset( $data['key'] ) ? (string) $data['key'] : '';
+	if ( '' === $key ) {
+		// ACF requires a key; derive a stable one from the
+		// definition itself so repeat calls with the same
+		// array still deduplicate.
+		$key = 'group_' . substr( md5( (string) wp_json_encode( $acf_group ) ), 0, 13 );
+	}
+	if ( empty( $GLOBALS['wbcf_local_groups'] ) || ! is_array( $GLOBALS['wbcf_local_groups'] ) ) {
+		$GLOBALS['wbcf_local_groups'] = array();
+	}
+	if ( isset( $GLOBALS['wbcf_local_groups'][ $key ] ) ) {
+		$id = (int) $GLOBALS['wbcf_local_groups'][ $key ]['ID'];
+	} else {
+		$seq                             = isset( $GLOBALS['wbcf_local_group_seq'] ) ? (int) $GLOBALS['wbcf_local_group_seq'] : 0;
+		$GLOBALS['wbcf_local_group_seq'] = $seq + 1;
+		$id                              = 1000000000 + $seq + 1;
+	}
+	$settings = weblock_cf_sanitize_group_settings( isset( $data['settings'] ) ? $data['settings'] : array() );
+	$GLOBALS['wbcf_local_groups'][ $key ] = array(
+		'ID'         => $id,
+		'title'      => isset( $data['title'] ) ? sanitize_text_field( (string) $data['title'] ) : '',
+		'key'        => $key,
+		'fields'     => weblock_cf_sanitize_fields( isset( $data['fields'] ) ? $data['fields'] : array() ),
+		'location'   => weblock_cf_sanitize_location( isset( $data['location'] ) ? $data['location'] : array() ),
+		'active'     => ! empty( $data['active'] ),
+		'menu_order' => $settings['menu_order'],
+		'settings'   => $settings,
+		'local'      => true,
+	);
+	return true;
 }
 
 /**
