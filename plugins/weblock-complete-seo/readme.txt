@@ -38,6 +38,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 == Changelog ==
 
+= 1.0.0 =
+* リリースしました。
+
 = 0.0.6 =
 * KISARAGIテーマのSEO設定（投稿ごとのnoindex / canonical、OGPデフォルト画像）を引き継ぐ機能を追加しました。
 * KISARAGIテーマのSEO出力がオンの間は、OGP・構造化データの二重出力を自動で防ぎます。
