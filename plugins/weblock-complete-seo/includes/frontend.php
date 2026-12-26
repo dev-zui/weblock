@@ -99,6 +99,32 @@ function weblock_seo_current_url() {
 	return home_url( add_query_arg( array(), $wp->request ?? '' ) );
 }
 
+/**
+ * Pixel dimensions of an image URL, when it is a media-library
+ * attachment. Returns array( width, height ) or an empty array.
+ */
+function weblock_seo_image_dimensions( $image_url ) {
+	if ( ! $image_url ) {
+		return array();
+	}
+	$attachment_id = attachment_url_to_postid( $image_url );
+	if ( ! $attachment_id && is_singular() && has_post_thumbnail()
+		&& $image_url === get_the_post_thumbnail_url( null, 'large' ) ) {
+		// Default og:image is the featured image (a resized variant URL
+		// attachment_url_to_postid cannot always resolve).
+		$attachment_id = get_post_thumbnail_id();
+	}
+	if ( ! $attachment_id ) {
+		return array();
+	}
+	$meta = wp_get_attachment_metadata( $attachment_id );
+	if ( is_array( $meta ) && ! empty( $meta['width'] ) && ! empty( $meta['height'] ) ) {
+		return array( (int) $meta['width'], (int) $meta['height'] );
+	}
+	$src = wp_get_attachment_image_src( $attachment_id, 'full' );
+	return $src ? array( (int) $src[1], (int) $src[2] ) : array();
+}
+
 function weblock_seo_current_image() {
 	if ( is_singular() ) {
 		$custom = weblock_seo_post_meta( get_the_ID(), 'og_image' );
@@ -190,7 +216,9 @@ function weblock_seo_head() {
 		echo '<link rel="canonical" href="' . esc_url( weblock_seo_current_url() ) . '">' . "\n";
 	}
 
-	if ( weblock_seo_setting( 'og_enabled' ) ) {
+	$theme_seo = function_exists( 'weblock_seo_kisaragi_theme_seo_active' ) && weblock_seo_kisaragi_theme_seo_active();
+
+	if ( weblock_seo_setting( 'og_enabled' ) && ! $theme_seo ) {
 		$title     = weblock_seo_current_title();
 		$image     = weblock_seo_current_image();
 		$site_name = weblock_seo_setting( 'og_site_name' );
@@ -206,6 +234,11 @@ function weblock_seo_head() {
 		echo '<meta property="og:url" content="' . esc_url( weblock_seo_current_url() ) . '">' . "\n";
 		if ( $image ) {
 			echo '<meta property="og:image" content="' . esc_url( $image ) . '">' . "\n";
+			$dims = weblock_seo_image_dimensions( $image );
+			if ( $dims ) {
+				echo '<meta property="og:image:width" content="' . esc_attr( (string) $dims[0] ) . '">' . "\n";
+				echo '<meta property="og:image:height" content="' . esc_attr( (string) $dims[1] ) . '">' . "\n";
+			}
 		}
 		$fb = weblock_seo_setting( 'fb_app_id' );
 		if ( $fb ) {
@@ -225,7 +258,7 @@ function weblock_seo_head() {
 		}
 	}
 
-	if ( weblock_seo_setting( 'schema_enabled' ) ) {
+	if ( weblock_seo_setting( 'schema_enabled' ) && ! $theme_seo ) {
 		weblock_seo_schema();
 	}
 
@@ -320,6 +353,33 @@ function weblock_seo_schema() {
 		}
 		$graph[] = $article;
 	}
+	if ( is_singular( 'page' ) && ! is_front_page() ) {
+		$graph[] = array(
+			'@type'    => 'WebPage',
+			'@id'      => get_permalink() . '#webpage',
+			'url'      => get_permalink(),
+			'name'     => get_the_title(),
+			'isPartOf' => array( '@id' => home_url( '/#website' ) ),
+		);
+	}
+	if ( ! is_front_page() && ! is_404() && ! is_search() ) {
+		$crumbs = weblock_seo_breadcrumb_items();
+		if ( count( $crumbs ) >= 2 ) {
+			$elements = array();
+			foreach ( $crumbs as $i => $item ) {
+				$elements[] = array(
+					'@type'    => 'ListItem',
+					'position' => $i + 1,
+					'name'     => $item[0],
+					'item'     => $item[1] ? $item[1] : weblock_seo_current_url(),
+				);
+			}
+			$graph[] = array(
+				'@type'           => 'BreadcrumbList',
+				'itemListElement' => $elements,
+			);
+		}
+	}
 	if ( $graph ) {
 		$data = array(
 			'@context' => 'https://schema.org',
@@ -400,12 +460,16 @@ function weblock_seo_breadcrumb_shortcode() {
 			'item'     => $item[1] ? $item[1] : weblock_seo_current_url(),
 		);
 	}
-	$data = array(
-		'@context'        => 'https://schema.org',
-		'@type'           => 'BreadcrumbList',
-		'itemListElement' => $elements,
-	);
-	echo '<script type="application/ld+json">' . wp_json_encode( $data ) . '</script>';
+	// The head schema already carries BreadcrumbList when structured
+	// data is enabled; only emit here when it is off, to avoid duplicates.
+	if ( ! weblock_seo_setting( 'schema_enabled' ) ) {
+		$data = array(
+			'@context'        => 'https://schema.org',
+			'@type'           => 'BreadcrumbList',
+			'itemListElement' => $elements,
+		);
+		echo '<script type="application/ld+json">' . wp_json_encode( $data ) . '</script>';
+	}
 	return ob_get_clean();
 }
 add_shortcode( 'weblock_breadcrumb', 'weblock_seo_breadcrumb_shortcode' );

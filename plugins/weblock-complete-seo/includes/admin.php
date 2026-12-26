@@ -123,6 +123,10 @@ function weblock_seo_admin_actions() {
 			unset( $redirects[ $index ] );
 			update_option( 'wbcs_redirects', array_values( $redirects ) );
 		}
+	} elseif ( 'migrate_kisaragi' === $action ) {
+		if ( function_exists( 'weblock_seo_migrate_from_kisaragi' ) ) {
+			weblock_seo_migrate_from_kisaragi();
+		}
 	} elseif ( 'clear_404' === $action ) {
 		delete_option( 'wbcs_404_log' );
 	} elseif ( 'delete_404' === $action ) {
@@ -320,6 +324,9 @@ function weblock_seo_admin_page() {
 					<?php submit_button( '保存する', 'primary', 'submit', false ); ?>
 				</div>
 			</form>
+			<?php if ( 'basic' === $tab && function_exists( 'weblock_seo_kisaragi_migration_block' ) ) : ?>
+				<?php weblock_seo_kisaragi_migration_block(); ?>
+			<?php endif; ?>
 		<?php endif; ?>
 	</div>
 	<?php

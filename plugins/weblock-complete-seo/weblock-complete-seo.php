@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       タイトル・メタ・OGP・サイトマップ・パンくず・構造化データ・計測タグ・リダイレクト・404モニターまで、SEOに必要な設定をこれ1つで。完全無料。
  * Update URI:        https://weblock.works
- * Version:           0.0.5
+ * Version:           0.0.6
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_SEO_VERSION', '0.0.5' );
+define( 'WEBLOCK_SEO_VERSION', '0.0.6' );
 define( 'WEBLOCK_SEO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_SEO_URL', plugin_dir_url( __FILE__ ) );
 
@@ -33,6 +33,7 @@ require_once WEBLOCK_SEO_DIR . 'includes/meta-box.php';
 require_once WEBLOCK_SEO_DIR . 'includes/sitemap.php';
 require_once WEBLOCK_SEO_DIR . 'includes/redirects.php';
 require_once WEBLOCK_SEO_DIR . 'includes/admin.php';
+require_once WEBLOCK_SEO_DIR . 'includes/kisaragi.php';
 
 /**
  * Activation: default options + sitemap rewrite rule.
@@ -53,4 +54,4 @@ register_deactivation_hook( __FILE__, 'weblock_seo_deactivate' );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'complete-seo', __FILE__, '0.0.5', 'WeBlock SEO' );
+weblock_update_checker_init( 'complete-seo', __FILE__, '0.0.6', 'WeBlock SEO' );
