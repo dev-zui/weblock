@@ -333,41 +333,9 @@
     makeFormat('kisaragi/marker', 'マーカー', 'ksg-marker');
     makeFormat('kisaragi/marker-sub', 'マーカー（サブ）', 'ksg-marker-sub');
 
-    /* 改行ショートコード挿入（[br_pc] / [br_sp]）。リンクボタンの右に </> ボタンを出し、
-       プルダウンで「PCのみ改行」「スマホのみ改行」を選ぶとカーソル位置に挿入する。 */
-    if (wp.richText.insert && wp.components.Dropdown && wp.components.MenuGroup && wp.components.MenuItem) {
-      wp.richText.registerFormatType('kisaragi/br-insert', {
-        title: '改行を挿入',
-        tagName: 'span',
-        className: 'ksg-br-insert',
-        edit: function (props) {
-          function insertShortcode(code) {
-            props.onChange(wp.richText.insert(props.value, code));
-          }
-          return el(wp.components.Dropdown, {
-            popoverProps: { placement: 'bottom-start' },
-            renderToggle: function (toggleProps) {
-              return el(RichTextToolbarButton, {
-                icon: 'editor-code',
-                title: '改行を挿入',
-                onClick: toggleProps.onToggle,
-                'aria-expanded': toggleProps.isOpen
-              });
-            },
-            renderContent: function (contentProps) {
-              return el(wp.components.MenuGroup, { label: '改行を挿入' },
-                el(wp.components.MenuItem, {
-                  onClick: function () { insertShortcode('[br_pc]'); contentProps.onClose(); }
-                }, 'PCのみ改行'),
-                el(wp.components.MenuItem, {
-                  onClick: function () { insertShortcode('[br_sp]'); contentProps.onClose(); }
-                }, 'スマホのみ改行')
-              );
-            }
-          });
-        }
-      });
-    }
+    /* 改行ショートコード挿入（[br_pc] / [br_sp]）は、下の「改行ボタンをリンクの右に固定表示」が
+       担う。以前は registerFormatType でもボタンを出していたが、ツールバーに </> が
+       複数並ぶ不具合が出たため、入口は固定ボタン1つに統一した。 */
 
     (data.customFormats || []).forEach(function (format, index) {
       if (!format || !format.class) { return; }
@@ -403,7 +371,7 @@
       'font-size:13px;color:#1e1e1e;cursor:pointer;border-radius:2px}' +
       '.ksg-br-menu__item:hover,.ksg-br-menu__item:focus{background:#f0f0f1}' +
       '.ksg-br-btn svg{display:block}';
-    var CODE_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="8 7 3 12 8 17"></polyline><polyline points="16 7 21 12 16 17"></polyline><line x1="14" y1="5" x2="10" y2="19"></line></svg>';
+    var CODE_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M19.5 5.33a.83.83 0 0 1 .83.84v5.83a.83.83 0 0 1-.83.83H10v3l-5.17-4.25L10 7.33v3h8.67V6.17a.83.83 0 0 1 .83-.84z"/></svg>';
 
     var openMenu = null;
     var openBtn = null;
@@ -483,8 +451,13 @@
       for (var i = 0; i < candidates.length; i++) {
         var linkBtn = candidates[i];
         if (!linkBtn.classList.contains('components-toolbar-button')) { continue; }
-        var next = linkBtn.nextElementSibling;
-        if (next && next.classList.contains('ksg-br-btn')) { continue; }
+        var group = linkBtn.closest('.components-toolbar-group,.components-toolbar') || linkBtn.parentElement;
+        if (!group) { continue; }
+        var existing = group.querySelectorAll('.ksg-br-btn');
+        if (existing.length) {
+          for (var k = 1; k < existing.length; k++) { existing[k].remove(); }
+          continue;
+        }
         var btn = doc.createElement('button');
         btn.type = 'button';
         btn.className = 'components-button components-toolbar-button ksg-br-btn';
@@ -494,7 +467,7 @@
         btn.setAttribute('aria-expanded', 'false');
         btn.innerHTML = CODE_SVG;
         btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
-        btn.addEventListener('click', function () { toggleMenu(btn); });
+        btn.addEventListener('click', function () { toggleMenu(this); });
         linkBtn.insertAdjacentElement('afterend', btn);
       }
     }

@@ -52,9 +52,10 @@
       }
     });
   }
-  function text(props, attr, label) {
+  function text(props, attr, label, placeholder) {
     return el(TextControl, {
       label: label,
+      placeholder: placeholder || undefined,
       value: props.attributes[attr],
       onChange: function (value) {
         var next = {};
@@ -901,7 +902,7 @@
     attributes: {
       className: { type: 'string', default: '' },
       boxType: { type: 'string', default: 'point' },
-      title: { type: 'string', default: 'ポイント' },
+      title: { type: 'string', default: '' },
       body: { type: 'string', default: '' },
       bgColor: { type: 'string', default: '' },
       borderShow: { type: 'boolean', default: true },
@@ -940,7 +941,7 @@
       color: { type: 'string', default: 'light' },
       title: { type: 'string', default: '' },
       body: { type: 'string', default: '' },
-      btnText: { type: 'string', default: '詳しく見る' },
+      btnText: { type: 'string', default: '' },
       btnUrl: { type: 'string', default: '' },
       iconLeft: { type: 'string', default: '' },
       iconRight: { type: 'string', default: 'arrow-right' },
@@ -1011,7 +1012,7 @@
       name: { type: 'string', default: '' },
       good: { type: 'string', default: '' },
       bad: { type: 'string', default: '' },
-      btnText: { type: 'string', default: '公式サイトを見る' }
+      btnText: { type: 'string', default: '' }
     },
     edit: function (props) {
       var a = props.attributes;
@@ -1210,7 +1211,7 @@
       showCategory: { type: 'boolean', default: true },
       showDate: { type: 'boolean', default: true },
       showExcerpt: { type: 'boolean', default: false },
-      articleBtnText: { type: 'string', default: '記事を読む' },
+      articleBtnText: { type: 'string', default: '' },
       articleDisplay: { type: 'string', default: 'single' },
       sliderCount: { type: 'number', default: 5 },
       autoplay: { type: 'boolean', default: true },
@@ -1263,7 +1264,7 @@
           isArticle ? toggle(props, 'showCategory', 'カテゴリーを表示') : null,
           isArticle ? toggle(props, 'showDate', '日付を表示') : null,
           isArticle ? toggle(props, 'showExcerpt', '抜粋を表示') : null,
-          isArticle ? text(props, 'articleBtnText', 'ボタン文言') : null,
+          isArticle ? text(props, 'articleBtnText', 'ボタン文言', '記事を読む') : null,
           isArticle && a.source !== 'article' ? select(props, 'articleDisplay', '表示形式', [
             { label: '通常（1件を大きく表示）', value: 'single' },
             { label: 'スライダー（複数件を切り替え表示）', value: 'slider' }
@@ -1518,7 +1519,7 @@
       rankBadge: { type: 'string', default: 'auto' },
       rankFeature: { type: 'string', default: 'auto' },
       pagingMode: { type: 'string', default: 'none' },
-      moreText: { type: 'string', default: '記事一覧へ' },
+      moreText: { type: 'string', default: '' },
       moreUrl: { type: 'string', default: '' },
       archiveSync: { type: 'boolean', default: false }
     },
@@ -1572,7 +1573,7 @@
             onChange: function (value) { props.setAttributes({ pagingMode: value }); }
           }),
           (!a.archiveSync && !a.tabMode && a.pagingMode === 'link') ? el(TextControl, {
-            label: '一覧ボタンのテキスト（空で非表示）', value: a.moreText,
+            label: '一覧ボタンのテキスト（空で非表示）', value: a.moreText, placeholder: '記事一覧へ',
             onChange: function (value) { props.setAttributes({ moreText: value }); }
           }) : null,
           (!a.archiveSync && !a.tabMode && a.pagingMode === 'link') ? el(TextControl, {
@@ -1621,7 +1622,7 @@
       count: { type: 'number', default: 5 },
       showCat: { type: 'boolean', default: true },
       showThumb: { type: 'boolean', default: false },
-      moreText: { type: 'string', default: 'お知らせ一覧へ' },
+      moreText: { type: 'string', default: '' },
       moreUrl: { type: 'string', default: '' }
     },
     edit: function (props) {
@@ -1637,7 +1638,7 @@
           toggle(props, 'showCat', 'カテゴリーを表示'),
           toggle(props, 'showThumb', 'サムネイルを表示'),
           el(TextControl, {
-            label: '一覧ボタンのテキスト（空で非表示）', value: a.moreText,
+            label: '一覧ボタンのテキスト（空で非表示）', value: a.moreText, placeholder: 'お知らせ一覧へ',
             onChange: function (value) { props.setAttributes({ moreText: value }); }
           }),
           el(TextControl, {
@@ -1757,8 +1758,8 @@
           el(InnerBlocks, {
             allowedBlocks: ['kisaragi/accordion-item'],
             template: [
-              ['kisaragi/accordion-item', { title: '項目1' }, [['core/paragraph', { placeholder: '内容を入力…' }]]],
-              ['kisaragi/accordion-item', { title: '項目2' }, [['core/paragraph', { placeholder: '内容を入力…' }]]]
+              ['kisaragi/accordion-item', {}, [['core/paragraph', { placeholder: '内容を入力…' }]]],
+              ['kisaragi/accordion-item', {}, [['core/paragraph', { placeholder: '内容を入力…' }]]]
             ],
             templateLock: false
           })
@@ -1930,8 +1931,8 @@
           el(InnerBlocks, {
             allowedBlocks: ['kisaragi/tab-item'],
             template: [
-              ['kisaragi/tab-item', { label: 'タブ1' }, [['core/paragraph', { placeholder: '内容を入力…' }]]],
-              ['kisaragi/tab-item', { label: 'タブ2' }, [['core/paragraph', { placeholder: '内容を入力…' }]]]
+              ['kisaragi/tab-item', {}, [['core/paragraph', { placeholder: '内容を入力…' }]]],
+              ['kisaragi/tab-item', {}, [['core/paragraph', { placeholder: '内容を入力…' }]]]
             ],
             templateLock: false
           })
@@ -2058,7 +2059,7 @@
       url: { type: 'string', default: '' },
       title: { type: 'string', default: '' },
       body: { type: 'string', default: '' },
-      linkText: { type: 'string', default: '詳しく見る' }
+      linkText: { type: 'string', default: '' }
     },
     edit: function (props) {
       var a = props.attributes;
@@ -2072,7 +2073,7 @@
           el('span', { className: 'ksg-banner-link__body' },
             rich(props, 'title', 'span', 'ksg-banner-link__title', 'タイトル'),
             rich(props, 'body', 'span', 'ksg-banner-link__text', '説明文'),
-            rich(props, 'linkText', 'span', 'ksg-banner-link__more', '詳しく見る')
+            rich(props, 'linkText', 'span', 'ksg-banner-link__more', 'リンクテキスト')
           )
         )
       );
@@ -2198,8 +2199,8 @@
           el(InnerBlocks, {
             allowedBlocks: ['kisaragi/ab-item'],
             template: [
-              ['kisaragi/ab-item', { label: 'A' }, [['kisaragi/cta', { title: 'パターンA', body: 'A案の説明文です。', btnText: '詳しく見る', btnUrl: '#' }]]],
-              ['kisaragi/ab-item', { label: 'B' }, [['kisaragi/cta', { color: 'dark', title: 'パターンB', body: 'B案の説明文です。', btnText: '無料ではじめる', btnUrl: '#' }]]]
+              ['kisaragi/ab-item', { label: 'A' }, [['kisaragi/cta', {}]]],
+              ['kisaragi/ab-item', { label: 'B' }, [['kisaragi/cta', { color: 'dark' }]]]
             ],
             templateLock: false
           })
@@ -2462,7 +2463,7 @@
       roles: { type: 'string', default: '' },
       message: { type: 'string', default: '' },
       showLogin: { type: 'boolean', default: true },
-      loginText: { type: 'string', default: 'ログインする' }
+      loginText: { type: 'string', default: '' }
     },
     edit: function (props) {
       var a = props.attributes;
@@ -2491,7 +2492,7 @@
             onChange: function (value) { props.setAttributes({ message: value }); }
           }),
           a.mode !== 'logged-out' ? toggle(props, 'showLogin', 'ログインボタンを表示') : null,
-          (a.mode !== 'logged-out' && a.showLogin) ? text(props, 'loginText', 'ログインボタンの文言') : null
+          (a.mode !== 'logged-out' && a.showLogin) ? text(props, 'loginText', 'ログインボタンの文言', 'ログインする') : null
         ]),
         el('div', useBlockProps({ className: 'ksg-restricted ksg-restricted--editor' }),
           el('p', { className: 'ksg-restricted__note' }, '制限エリア: ' + (modeLabels[a.mode] || modeLabels['logged-in']) + (a.mode === 'roles' && a.roles ? '（' + a.roles + '）' : '')),
@@ -2597,9 +2598,9 @@
           el(InnerBlocks, {
             allowedBlocks: ['kisaragi/feature-item'],
             template: [
-              ['kisaragi/feature-item', { icon: 'bolt', title: '機能1', body: '説明文を入力…' }],
-              ['kisaragi/feature-item', { icon: 'shield', title: '機能2', body: '説明文を入力…' }],
-              ['kisaragi/feature-item', { icon: 'chart', title: '機能3', body: '説明文を入力…' }]
+              ['kisaragi/feature-item', { icon: 'bolt' }],
+              ['kisaragi/feature-item', { icon: 'shield' }],
+              ['kisaragi/feature-item', { icon: 'chart' }]
             ],
             templateLock: false,
             orientation: 'horizontal'
@@ -2710,10 +2711,10 @@
           el(InnerBlocks, {
             allowedBlocks: ['kisaragi/stat-item'],
             template: [
-              ['kisaragi/stat-item', { value: '98', unit: '%', label: '顧客満足度' }],
-              ['kisaragi/stat-item', { value: '1,200', unit: '社', label: '導入実績' }],
-              ['kisaragi/stat-item', { value: '24', unit: '時間', label: 'サポート対応' }],
-              ['kisaragi/stat-item', { value: '30', unit: '日', label: '無料体験' }]
+              ['kisaragi/stat-item', {}],
+              ['kisaragi/stat-item', {}],
+              ['kisaragi/stat-item', {}],
+              ['kisaragi/stat-item', {}]
             ],
             templateLock: false,
             orientation: 'horizontal'
@@ -2739,8 +2740,8 @@
     edit: function (props) {
       return el('div', useBlockProps({ className: 'ksg-stat-item' }),
         el('div', { className: 'ksg-stat-item__value' },
-          rich(props, 'value', 'span', '', '98'),
-          rich(props, 'unit', 'span', 'ksg-stat-item__unit', '%')
+          rich(props, 'value', 'span', '', '数値'),
+          rich(props, 'unit', 'span', 'ksg-stat-item__unit', '単位')
         ),
         rich(props, 'label', 'div', 'ksg-stat-item__label', 'ラベル')
       );
@@ -2769,9 +2770,9 @@
           el(InnerBlocks, {
             allowedBlocks: ['kisaragi/pricing-item'],
             template: [
-              ['kisaragi/pricing-item', { name: 'ライト', price: '980円', period: '/月', features: '基本機能\nメールサポート', btnText: '申し込む', btnUrl: '#' }],
-              ['kisaragi/pricing-item', { name: 'スタンダード', price: '1,980円', period: '/月', features: '全機能\n優先サポート\n無料アップデート', btnText: '申し込む', btnUrl: '#', highlight: true, badge: 'おすすめ' }],
-              ['kisaragi/pricing-item', { name: 'プレミアム', price: '3,980円', period: '/月', features: '全機能\n専任サポート\nカスタマイズ相談', btnText: '申し込む', btnUrl: '#' }]
+              ['kisaragi/pricing-item', {}],
+              ['kisaragi/pricing-item', { highlight: true }],
+              ['kisaragi/pricing-item', {}]
             ],
             templateLock: false,
             orientation: 'horizontal'
@@ -2817,8 +2818,8 @@
             String(a.badge).replace(/<[^>]*>/g, '')) : null,
           rich(props, 'name', 'h3', 'ksg-pricing-item__name', 'プラン名'),
           el('div', { className: 'ksg-pricing-item__price' },
-            rich(props, 'price', 'span', '', '1,980円'),
-            rich(props, 'period', 'span', 'ksg-pricing-item__period', '/月')
+            rich(props, 'price', 'span', '', '価格'),
+            rich(props, 'period', 'span', 'ksg-pricing-item__period', '期間')
           ),
           el('ul', { className: 'ksg-pricing-item__features' },
             lines.map(function (feature, index) {
@@ -2896,9 +2897,9 @@
         el(InnerBlocks, {
           allowedBlocks: ['kisaragi/timeline-item'],
           template: [
-            ['kisaragi/timeline-item', { date: '2024年4月', title: 'サービス開始', body: '説明文を入力…' }],
-            ['kisaragi/timeline-item', { date: '2025年1月', title: '機能アップデート', body: '説明文を入力…' }],
-            ['kisaragi/timeline-item', { date: '2026年6月', title: '導入実績1,000社突破', body: '説明文を入力…' }]
+            ['kisaragi/timeline-item', {}],
+            ['kisaragi/timeline-item', {}],
+            ['kisaragi/timeline-item', {}]
           ],
           templateLock: false
         })
@@ -2922,7 +2923,7 @@
     edit: function (props) {
       return el('div', useBlockProps({ className: 'ksg-timeline-item' }),
         el('span', { className: 'ksg-timeline-item__dot', 'aria-hidden': true }),
-        rich(props, 'date', 'div', 'ksg-timeline-item__date', '2026年1月'),
+        rich(props, 'date', 'div', 'ksg-timeline-item__date', '日付'),
         rich(props, 'title', 'h3', 'ksg-timeline-item__title', 'タイトル'),
         rich(props, 'body', 'div', 'ksg-timeline-item__body', '説明文')
       );
@@ -2944,7 +2945,7 @@
       title: { type: 'string', default: '' },
       body: { type: 'string', default: '' },
       url: { type: 'string', default: '' },
-      linkText: { type: 'string', default: '詳しく見る' },
+      linkText: { type: 'string', default: '' },
       openInNew: { type: 'boolean', default: false }
     },
     edit: function (props) {
@@ -2965,7 +2966,7 @@
           el('span', { className: 'ksg-card-link__body' },
             rich(props, 'title', 'span', 'ksg-card-link__title', 'タイトル'),
             rich(props, 'body', 'span', 'ksg-card-link__text', '説明文'),
-            rich(props, 'linkText', 'span', 'ksg-card-link__more', '詳しく見る')
+            rich(props, 'linkText', 'span', 'ksg-card-link__more', 'リンクテキスト')
           )
         )
       );
@@ -2994,9 +2995,9 @@
           el(InnerBlocks, {
             allowedBlocks: ['kisaragi/menu-item'],
             template: [
-              ['kisaragi/menu-item', { name: '看板メニュー', price: '1,280円', body: '説明文を入力…', badge: '人気No.1' }],
-              ['kisaragi/menu-item', { name: '季節のおすすめ', price: '980円', body: '説明文を入力…' }],
-              ['kisaragi/menu-item', { name: '定番の一品', price: '780円', body: '説明文を入力…' }]
+              ['kisaragi/menu-item', {}],
+              ['kisaragi/menu-item', {}],
+              ['kisaragi/menu-item', {}]
             ],
             templateLock: false
           })
@@ -3035,7 +3036,7 @@
               hasText(a.badge) ? el('span', { className: 'ksg-menu-item__badge' },
                 String(a.badge).replace(/<[^>]*>/g, '')) : null,
               el('span', { className: 'ksg-menu-item__leader', 'aria-hidden': true }),
-              rich(props, 'price', 'span', 'ksg-menu-item__price', '980円')
+              rich(props, 'price', 'span', 'ksg-menu-item__price', '価格')
             ),
             rich(props, 'body', 'div', 'ksg-menu-item__body', '説明文')
           )
