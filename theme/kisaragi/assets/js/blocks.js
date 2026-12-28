@@ -387,6 +387,7 @@
   }
   /* ブロックアイコン：56グリッドの塗り絵柄（#c80100）。見ただけでブロックが分かるKISARAGI専用デザイン */
   var BLOCK_ICON_PATHS = {
+    button: '<path fill-rule="evenodd" d="M16,17h24a11,11 0 0 1 0,22h-24a11,11 0 0 1 0,-22zM16,18.9h24a9.1,9.1 0 0 1 0,18.2h-24a9.1,9.1 0 0 1 0,-18.2z"/><rect x="19" y="26.85" width="18" height="2.3" rx="1.1"/>',
     box: '<path fill-rule="evenodd" d="M7,10h42a2,2 0 0 1 2,2v33a2,2 0 0 1 -2,2h-42a2,2 0 0 1 -2,-2v-33a2,2 0 0 1 2,-2zM7.300000000000001,11.9h41.400000000000006a0.4,0.4 0 0 1 0.4,0.4v32.400000000000006a0.4,0.4 0 0 1 -0.4,0.4h-41.400000000000006a0.4,0.4 0 0 1 -0.4,-0.4v-32.400000000000006a0.4,0.4 0 0 1 0.4,-0.4z"/><path fill-rule="evenodd" d="M12,15h16a2,2 0 0 1 2,2v3a2,2 0 0 1 -2,2h-16a2,2 0 0 1 -2,-2v-3a2,2 0 0 1 2,-2zM12.3,16.9h15.399999999999999a0.4,0.4 0 0 1 0.4,0.4v2.4000000000000004a0.4,0.4 0 0 1 -0.4,0.4h-15.399999999999999a0.4,0.4 0 0 1 -0.4,-0.4v-2.4000000000000004a0.4,0.4 0 0 1 0.4,-0.4z"/><rect x="13" y="29" width="30" height="2.3" rx="1.1"/><rect x="13" y="35" width="22" height="2.3" rx="1.1"/>',
     cta: '<path fill-rule="evenodd" d="M15,17h26a9,9 0 0 1 9,9v0a9,9 0 0 1 -9,9h-26a9,9 0 0 1 -9,-9v-0a9,9 0 0 1 9,-9zM15.0,18.9h26.000000000000004a7.1,7.1 0 0 1 7.1,7.1v0.0a7.1,7.1 0 0 1 -7.1,7.1h-26.000000000000004a7.1,7.1 0 0 1 -7.1,-7.1v-0.0a7.1,7.1 0 0 1 7.1,-7.1z"/><path d="M21.6,29.9L21.0,30.3L20.3,30.6L19.5,30.8L18.7,30.9L17.9,30.9L17.2,30.7L16.5,30.4L15.8,30.0L15.2,29.5L14.7,28.9L14.3,28.3L13.9,27.5L13.8,26.8L13.7,26.0L13.8,25.2L13.9,24.5L14.3,23.7L14.7,23.1L15.2,22.5L15.8,22.0L16.5,21.6L17.2,21.3L17.9,21.1L18.7,21.1L19.5,21.2L20.3,21.4L21.0,21.7L21.6,22.1L20.3,23.9L19.9,23.6L19.5,23.5L19.1,23.3L18.7,23.3L18.2,23.3L17.8,23.4L17.4,23.6L17.0,23.8L16.7,24.1L16.4,24.4L16.2,24.8L16.0,25.2L15.9,25.6L15.9,26.0L15.9,26.4L16.0,26.8L16.2,27.2L16.4,27.6L16.7,27.9L17.0,28.2L17.4,28.4L17.8,28.6L18.2,28.7L18.7,28.7L19.1,28.7L19.5,28.5L19.9,28.4L20.3,28.1z"/><path d="M23.2,21.2h9v2.3h-3.3v7.2h-2.4v-7.2H23.2z"/><path fill-rule="evenodd" d="M33.4,30.7L38.0,21.2L42.599999999999994,30.7h-2.6l-1.1,-2.4h-1.8l-1.1,2.4zM38.0,24.4l1.1,2.8h-2.2z"/><polygon points="43,32 43,48.5 47.6,43.9 50.4,51 53.3,49.6 50.5,42.4 55.5,42.4"/>',
     star: '<polygon points="28.0,10.5 31.5,20.1 41.8,20.5 33.7,26.9 36.5,36.7 28.0,31.0 19.5,36.7 22.3,26.9 14.2,20.5 24.5,20.1"/><polygon points="11.5,22.0 13.5,27.2 19.1,27.5 14.7,31.1 16.2,36.5 11.5,33.4 6.8,36.5 8.3,31.1 3.9,27.5 9.5,27.2"/><polygon points="44.5,22.0 46.5,27.2 52.1,27.5 47.7,31.1 49.2,36.5 44.5,33.4 39.8,36.5 41.3,31.1 36.9,27.5 42.5,27.2"/>',
@@ -911,6 +912,8 @@
     },
     edit: function (props) {
       var a = props.attributes;
+      var typeIcons = { info: 'info', warn: 'warning', ng: 'cross' };
+      var typeIcon = typeIcons[a.boxType] || '';
       return el(Fragment, null,
         inspector([select(props, 'boxType', 'タイプ', [
           { label: 'ポイント', value: 'point' },
@@ -919,8 +922,69 @@
           { label: 'NG', value: 'ng' }
         ])].concat(boxDecorationControls(props))),
         el('div', useBlockProps({ className: 'ksg-box ksg-box--' + a.boxType, style: boxDecorationStyle(a, 20) }),
-          rich(props, 'title', 'div', 'ksg-box__title', 'タイトル'),
+          el('div', { className: 'ksg-box__title' },
+            typeIcon ? el('span', { className: 'ksg-box__icon', 'aria-hidden': true }, iconSvg(typeIcon)) : null,
+            rich(props, 'title', 'span', 'ksg-box__title-text', 'タイトル')
+          ),
           rich(props, 'body', 'div', 'ksg-box__body', '本文を入力…')
+        )
+      );
+    },
+    save: function () { return null; }
+  });
+
+  /* ---------------- kisaragi/button ---------------- */
+  registerBlockType('kisaragi/button', {
+    apiVersion: 3,
+    title: 'ボタン',
+    description: 'リンクボタンを配置します',
+    icon: blockIcon('button'),
+    category: 'kisaragi',
+    attributes: {
+      className: { type: 'string', default: '' },
+      text: { type: 'string', default: '' },
+      url: { type: 'string', default: '' },
+      newTab: { type: 'boolean', default: false },
+      style: { type: 'string', default: 'primary' },
+      size: { type: 'string', default: 'normal' },
+      align: { type: 'string', default: 'left' },
+      block: { type: 'boolean', default: false },
+      iconLeft: { type: 'string', default: '' },
+      iconRight: { type: 'string', default: 'arrow-right' }
+    },
+    edit: function (props) {
+      var a = props.attributes;
+      var btnClass = 'ksg-btn'
+        + (a.style !== 'primary' ? ' ksg-btn--' + a.style : '')
+        + (a.size !== 'normal' ? ' ksg-btn--' + a.size : '')
+        + (a.block ? ' ksg-btn--block' : '');
+      return el(Fragment, null,
+        inspector([
+          text(props, 'url', 'リンクURL', 'https://…'),
+          toggle(props, 'newTab', '新しいタブで開く'),
+          select(props, 'style', 'スタイル', [
+            { label: 'プライマリ', value: 'primary' },
+            { label: 'サブカラー', value: 'sub' },
+            { label: 'アウトライン', value: 'outline' },
+            { label: '白', value: 'white' },
+            { label: 'アウトライン（白）', value: 'outline-white' }
+          ]),
+          select(props, 'size', 'サイズ', [
+            { label: '標準', value: 'normal' },
+            { label: '大', value: 'lg' },
+            { label: '小', value: 'sm' }
+          ]),
+          select(props, 'align', '配置', [
+            { label: '左寄せ', value: 'left' },
+            { label: '中央', value: 'center' },
+            { label: '右寄せ', value: 'right' }
+          ]),
+          toggle(props, 'block', '幅いっぱいに広げる'),
+          iconPickerControl(props, 'iconLeft', '左アイコン'),
+          iconPickerControl(props, 'iconRight', '右アイコン')
+        ]),
+        el('div', useBlockProps({ className: 'ksg-button ksg-button--' + a.align }),
+          btnPreview(props, 'text', btnClass, 'ボタン', 'iconLeft', 'iconRight')
         )
       );
     },
@@ -1121,7 +1185,7 @@
           el('div', { className: 'ksg-balloon__avatar', style: a.color ? { background: a.color } : {} },
             a.image ? el('img', { src: a.image, alt: '' }) : (hasText(a.name) ? String(a.name).replace(/<[^>]*>/g, '').charAt(0) : 'K')
           ),
-          el('div', null,
+          el('div', { className: 'ksg-balloon__main' },
             rich(props, 'name', 'div', 'ksg-balloon__name', '名前'),
             rich(props, 'body', 'div', 'ksg-balloon__body', 'セリフを入力…')
           )

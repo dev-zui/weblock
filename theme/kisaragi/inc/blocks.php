@@ -225,6 +225,17 @@ function kisaragi_block_schemas() {
 			'borderColor' => $str(),
 			'shadowBlur'  => $num( 20 ),
 		) ),
+		'kisaragi/button'    => array_merge( $class_name, array(
+			'text'      => $str(),
+			'url'       => $str(),
+			'newTab'    => array( 'type' => 'boolean', 'default' => false ),
+			'style'     => $str( 'primary' ),
+			'size'      => $str( 'normal' ),
+			'align'     => $str( 'left' ),
+			'block'     => array( 'type' => 'boolean', 'default' => false ),
+			'iconLeft'  => $str(),
+			'iconRight' => $str( 'arrow-right' ),
+		) ),
 		'kisaragi/cta'       => array_merge( $class_name, array(
 			'style'   => $str( 'box' ),
 			'image'   => $str(),
@@ -596,6 +607,7 @@ function kisaragi_block_schemas() {
 function kisaragi_register_dynamic_blocks() {
 	$callbacks = array(
 		'kisaragi/box'       => 'kisaragi_render_box',
+		'kisaragi/button'    => 'kisaragi_render_button',
 		'kisaragi/cta'       => 'kisaragi_render_cta',
 		'kisaragi/review'    => 'kisaragi_render_review',
 		'kisaragi/step'      => 'kisaragi_render_step',
@@ -862,10 +874,36 @@ function kisaragi_render_box( $attributes ) {
 	$html  = '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-box ksg-box--' . $type ) ) . '"'
 		. ( $deco ? ' style="' . esc_attr( $deco ) . '"' : '' ) . '>';
 	if ( kisaragi_block_has_text( $title ) ) {
-		$html .= '<div class="ksg-box__title">' . kisaragi_block_inline( $title ) . '</div>';
+		$box_icons = array( 'info' => 'info', 'warn' => 'warning', 'ng' => 'cross' );
+		$box_icon  = isset( $box_icons[ $type ] ) ? '<span class="ksg-box__icon">' . kisaragi_icon_svg( $box_icons[ $type ] ) . '</span>' : '';
+		$html .= '<div class="ksg-box__title">' . $box_icon . kisaragi_block_inline( $title ) . '</div>';
 	}
 	$html .= '<div class="ksg-box__body">' . kisaragi_block_rich( $body ) . '</div></div>';
 	return $html;
+}
+
+function kisaragi_render_button( $attributes ) {
+	$text = kisaragi_block_str( $attributes, 'text' );
+	if ( ! kisaragi_block_has_text( $text ) ) {
+		return '';
+	}
+	$style = kisaragi_block_enum( kisaragi_block_str( $attributes, 'style' ), array( 'primary', 'sub', 'outline', 'white', 'outline-white' ), 'primary' );
+	$size  = kisaragi_block_enum( kisaragi_block_str( $attributes, 'size' ), array( 'normal', 'lg', 'sm' ), 'normal' );
+	$align = kisaragi_block_enum( kisaragi_block_str( $attributes, 'align' ), array( 'left', 'center', 'right' ), 'left' );
+	$cls   = 'ksg-btn';
+	if ( 'primary' !== $style ) {
+		$cls .= ' ksg-btn--' . $style;
+	}
+	if ( 'normal' !== $size ) {
+		$cls .= ' ksg-btn--' . $size;
+	}
+	if ( ! empty( $attributes['block'] ) ) {
+		$cls .= ' ksg-btn--block';
+	}
+	$target = ! empty( $attributes['newTab'] ) ? ' target="_blank" rel="noopener noreferrer"' : '';
+	$btn    = '<a class="' . $cls . '" href="' . kisaragi_block_url( kisaragi_block_str( $attributes, 'url' ) ) . '"' . $target . '>'
+		. kisaragi_btn_inner( $attributes, 'iconLeft', 'iconRight', kisaragi_block_inline( $text ) ) . '</a>';
+	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, 'ksg-button ksg-button--' . $align ) ) . '">' . $btn . '</div>';
 }
 
 function kisaragi_render_cta( $attributes ) {
@@ -944,7 +982,7 @@ function kisaragi_render_balloon( $attributes ) {
 	$style   = $color ? ' style="' . esc_attr( 'background:' . $color ) . '"' : '';
 	return '<div class="' . esc_attr( kisaragi_block_classes( $attributes, $base ) ) . '">'
 		. '<div class="ksg-balloon__avatar"' . $style . '>' . $avatar . '</div>'
-		. '<div><div class="ksg-balloon__name">' . kisaragi_block_inline( $name ) . '</div>'
+		. '<div class="ksg-balloon__main"><div class="ksg-balloon__name">' . kisaragi_block_inline( $name ) . '</div>'
 		. '<div class="ksg-balloon__body">' . kisaragi_block_rich( kisaragi_block_str( $attributes, 'body' ) ) . '</div></div></div>';
 }
 
