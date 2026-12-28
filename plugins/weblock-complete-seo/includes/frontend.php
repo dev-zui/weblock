@@ -18,6 +18,14 @@ function weblock_seo_current_title() {
 		if ( $home ) {
 			return $home;
 		}
+		// No custom home title: fall back to "Site name ｜ Tagline",
+		// whether the front page is a static page or the latest posts.
+		$site_name = get_bloginfo( 'name' );
+		$tagline   = get_bloginfo( 'description' );
+		if ( $tagline ) {
+			return $site_name . ' ' . weblock_seo_setting( 'title_separator' ) . ' ' . $tagline;
+		}
+		return $site_name;
 	}
 	if ( is_singular() ) {
 		$custom = weblock_seo_post_meta( get_the_ID(), 'title' );

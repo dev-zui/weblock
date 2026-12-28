@@ -4,7 +4,7 @@ Tags: seo, ogp, sitemap, schema, gtm
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. パンくずを表示したい場所に [weblock_breadcrumb] を置きます（テーマのテンプレートでは do_shortcode でも可）。
 
 == Changelog ==
+
+= 1.0.1 =
+* トップページのタイトルが「サイト名 ｜ キャッチフレーズ」にならない不具合を修正しました。
 
 = 1.0.0 =
 * リリースしました。
