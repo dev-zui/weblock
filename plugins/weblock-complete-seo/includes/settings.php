@@ -36,6 +36,9 @@ function weblock_seo_defaults() {
 		'robots_sitemap'     => 1,
 		// 構造化データ
 		'schema_enabled'     => 1,
+		'schema_type'        => 'org',
+		'website_alternate_name' => '',
+		'publisher_alternate_name' => '',
 		'org_name'           => '',
 		'org_logo'           => '',
 		'org_sameas'         => '',
@@ -110,6 +113,10 @@ function weblock_seo_sanitize_tab( $input, $tab ) {
 		$current['twitter_card'] = in_array( $card, array( 'summary', 'summary_large_image' ), true ) ? $card : 'summary_large_image';
 		$current['twitter_site'] = ltrim( $text( 'twitter_site' ), '@' );
 		$current['schema_enabled'] = $check( 'schema_enabled' );
+		$type                      = $text( 'schema_type' );
+		$current['schema_type']    = in_array( $type, array( 'org', 'person' ), true ) ? $type : 'org';
+		$current['website_alternate_name']   = $area( 'website_alternate_name' );
+		$current['publisher_alternate_name'] = $area( 'publisher_alternate_name' );
 		$current['org_name']       = $text( 'org_name' );
 		$current['org_logo']       = $url( 'org_logo' );
 		$current['org_sameas']     = $area( 'org_sameas' );

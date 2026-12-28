@@ -270,9 +270,23 @@ function weblock_seo_admin_page() {
 						</tr>
 						<?php
 						weblock_seo_field_text( 'twitter_site', 'X（Twitter）アカウント', '@なしで入力', 'dev_zui' );
-						weblock_seo_field_check( 'schema_enabled', '構造化データ（JSON-LD）', 'トップにWebSite/Organization、記事にArticleを出力' );
-						weblock_seo_field_text( 'org_name', '組織名（Organization）', '空欄ならサイト名' );
-						weblock_seo_field_media( 'org_logo', '組織ロゴURL' );
+						weblock_seo_field_check( 'schema_enabled', '構造化データ（JSON-LD）', 'トップにWebSite/運営者、記事にArticleを出力' );
+						?>
+						<tr>
+							<th scope="row"><label for="wbcs-schema_type">運営者の種類</label></th>
+							<td>
+								<select id="wbcs-schema_type" name="wbcs[schema_type]">
+									<option value="org" <?php selected( weblock_seo_setting( 'schema_type' ), 'org' ); ?>>団体（Organization）</option>
+									<option value="person" <?php selected( weblock_seo_setting( 'schema_type' ), 'person' ); ?>>個人（Person）</option>
+								</select>
+								<p class="description">構造化データの運営者を団体として出すか、個人として出すか。</p>
+							</td>
+						</tr>
+						<?php
+						weblock_seo_field_textarea( 'website_alternate_name', 'サイト名の別名（WebSiteのalternateName）', '1行に1つ。カタカナ表記など、サイト名の別表記を書きます', 2 );
+						weblock_seo_field_text( 'org_name', '運営者名（Organization／Person）', '空欄ならサイト名' );
+						weblock_seo_field_textarea( 'publisher_alternate_name', '運営者の別名（alternateName）', '1行に1つ。運営者名の別表記を書きます', 2 );
+						weblock_seo_field_media( 'org_logo', '運営者ロゴ／画像URL', '団体はロゴ、個人はプロフィール画像' );
 						weblock_seo_field_textarea( 'org_sameas', '公式SNS URL（sameAs）', '1行に1URL' );
 					} elseif ( 'sitemap' === $tab ) {
 						weblock_seo_field_check( 'sitemap_enabled', 'XMLサイトマップ', '有効時は ' . home_url( '/sitemap.xml' ) . ' で生成し、WordPress標準サイトマップは無効化します' );
@@ -450,3 +464,65 @@ function weblock_seo_monitor_tab() {
 	</div>
 	<?php
 }
+
+/**
+ * Per-user author info used by Article structured data.
+ * Rendered on the WordPress profile screen.
+ */
+function weblock_seo_author_fields( $user ) {
+	if ( ! current_user_can( 'edit_user', $user->ID ) ) {
+		return;
+	}
+	$url    = (string) get_user_meta( $user->ID, 'wbcs_author_url', true );
+	$job    = (string) get_user_meta( $user->ID, 'wbcs_author_job', true );
+	$sameas = (string) get_user_meta( $user->ID, 'wbcs_author_sameas', true );
+	$desc   = (string) get_user_meta( $user->ID, 'wbcs_author_desc', true );
+	?>
+	<h2>著者情報（構造化データ）</h2>
+	<p>記事の構造化データ（Article の author）に出力される、このユーザーの著者情報です。</p>
+	<table class="form-table" role="presentation">
+		<tr>
+			<th><label for="wbcs_author_url">著者の代表URL</label></th>
+			<td>
+				<input type="url" name="wbcs_author[url]" id="wbcs_author_url" class="regular-text" value="<?php echo esc_attr( $url ); ?>">
+				<p class="description">空欄なら著者アーカイブのURLを使います。</p>
+			</td>
+		</tr>
+		<tr>
+			<th><label for="wbcs_author_job">肩書き（jobTitle）</label></th>
+			<td>
+				<input type="text" name="wbcs_author[job]" id="wbcs_author_job" class="regular-text" value="<?php echo esc_attr( $job ); ?>">
+			</td>
+		</tr>
+		<tr>
+			<th><label for="wbcs_author_sameas">SNS・外部プロフィール（sameAs）</label></th>
+			<td>
+				<textarea name="wbcs_author[sameas]" id="wbcs_author_sameas" rows="3" cols="30"><?php echo esc_textarea( $sameas ); ?></textarea>
+				<p class="description">1行に1URL。</p>
+			</td>
+		</tr>
+		<tr>
+			<th><label for="wbcs_author_desc">著者の説明</label></th>
+			<td>
+				<textarea name="wbcs_author[desc]" id="wbcs_author_desc" rows="3" cols="30"><?php echo esc_textarea( $desc ); ?></textarea>
+				<p class="description">空欄なら上の「プロフィール情報」を使います。</p>
+			</td>
+		</tr>
+	</table>
+	<?php
+}
+add_action( 'show_user_profile', 'weblock_seo_author_fields' );
+add_action( 'edit_user_profile', 'weblock_seo_author_fields' );
+
+function weblock_seo_author_fields_save( $user_id ) {
+	if ( ! current_user_can( 'edit_user', $user_id ) ) {
+		return;
+	}
+	$input = isset( $_POST['wbcs_author'] ) && is_array( $_POST['wbcs_author'] ) ? wp_unslash( $_POST['wbcs_author'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	update_user_meta( $user_id, 'wbcs_author_url', isset( $input['url'] ) ? esc_url_raw( $input['url'] ) : '' );
+	update_user_meta( $user_id, 'wbcs_author_job', isset( $input['job'] ) ? sanitize_text_field( $input['job'] ) : '' );
+	update_user_meta( $user_id, 'wbcs_author_sameas', isset( $input['sameas'] ) ? sanitize_textarea_field( $input['sameas'] ) : '' );
+	update_user_meta( $user_id, 'wbcs_author_desc', isset( $input['desc'] ) ? sanitize_textarea_field( $input['desc'] ) : '' );
+}
+add_action( 'personal_options_update', 'weblock_seo_author_fields_save' );
+add_action( 'edit_user_profile_update', 'weblock_seo_author_fields_save' );

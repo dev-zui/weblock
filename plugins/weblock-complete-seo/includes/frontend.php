@@ -306,30 +306,88 @@ add_action( 'wp_footer', 'weblock_seo_footer', 99 );
 /**
  * JSON-LD: WebSite + Organization on front page, Article on singular posts.
  */
+/**
+ * alternateName value from a one-per-line setting.
+ * Returns a string for one entry, an array for several, null when empty.
+ */
+function weblock_seo_alternate_name( $key ) {
+	$lines = array_filter( array_map( 'trim', explode( "\n", (string) weblock_seo_setting( $key ) ) ) );
+	if ( ! $lines ) {
+		return null;
+	}
+	$lines = array_values( $lines );
+	return 1 === count( $lines ) ? $lines[0] : $lines;
+}
+
+/**
+ * Article author (Person) built from the post author's profile and
+ * the per-user author info saved on the profile screen.
+ */
+function weblock_seo_article_author() {
+	$author_id = (int) get_post_field( 'post_author', get_the_ID() );
+	$name      = $author_id ? get_the_author_meta( 'display_name', $author_id ) : get_the_author();
+	$custom_url = (string) get_user_meta( $author_id, 'wbcs_author_url', true );
+	$author    = array(
+		'@type' => 'Person',
+		'name'  => $name ? $name : get_the_author(),
+		'url'   => '' !== $custom_url ? $custom_url : get_author_posts_url( $author_id ),
+	);
+	$image = $author_id ? get_avatar_url( $author_id ) : false;
+	if ( $image ) {
+		$author['image'] = $image;
+	}
+	$job = (string) get_user_meta( $author_id, 'wbcs_author_job', true );
+	if ( '' !== $job ) {
+		$author['jobTitle'] = $job;
+	}
+	$desc = (string) get_user_meta( $author_id, 'wbcs_author_desc', true );
+	if ( '' === $desc && $author_id ) {
+		$desc = (string) get_the_author_meta( 'description', $author_id );
+	}
+	if ( '' !== trim( $desc ) ) {
+		$author['description'] = trim( wp_strip_all_tags( $desc ) );
+	}
+	$sameas = array_filter( array_map( 'trim', explode( "\n", (string) get_user_meta( $author_id, 'wbcs_author_sameas', true ) ) ) );
+	if ( $sameas ) {
+		$author['sameAs'] = array_values( array_map( 'esc_url_raw', $sameas ) );
+	}
+	return $author;
+}
+
 function weblock_seo_schema() {
 	$graph = array();
 	if ( is_front_page() ) {
-		$graph[] = array(
+		$is_person = 'person' === weblock_seo_setting( 'schema_type' );
+		$site      = array(
 			'@type'     => 'WebSite',
 			'@id'       => home_url( '/#website' ),
 			'url'       => home_url( '/' ),
 			'name'      => get_bloginfo( 'name' ),
-			'publisher' => array( '@id' => home_url( '/#organization' ) ),
+			'publisher' => array( '@id' => home_url( $is_person ? '/#person' : '/#organization' ) ),
 		);
-		$org = array(
-			'@type' => 'Organization',
-			'@id'   => home_url( '/#organization' ),
+		$site_alt  = weblock_seo_alternate_name( 'website_alternate_name' );
+		if ( null !== $site_alt ) {
+			$site['alternateName'] = $site_alt;
+		}
+		$graph[] = $site;
+		$publisher = array(
+			'@type' => $is_person ? 'Person' : 'Organization',
+			'@id'   => home_url( $is_person ? '/#person' : '/#organization' ),
 			'url'   => home_url( '/' ),
 			'name'  => weblock_seo_setting( 'org_name' ) ? weblock_seo_setting( 'org_name' ) : get_bloginfo( 'name' ),
 		);
+		$pub_alt   = weblock_seo_alternate_name( 'publisher_alternate_name' );
+		if ( null !== $pub_alt ) {
+			$publisher['alternateName'] = $pub_alt;
+		}
 		if ( weblock_seo_setting( 'org_logo' ) ) {
-			$org['logo'] = weblock_seo_setting( 'org_logo' );
+			$publisher[ $is_person ? 'image' : 'logo' ] = weblock_seo_setting( 'org_logo' );
 		}
 		$sameas = array_filter( array_map( 'trim', explode( "\n", (string) weblock_seo_setting( 'org_sameas' ) ) ) );
 		if ( $sameas ) {
-			$org['sameAs'] = array_values( array_map( 'esc_url_raw', $sameas ) );
+			$publisher['sameAs'] = array_values( array_map( 'esc_url_raw', $sameas ) );
 		}
-		$graph[] = $org;
+		$graph[] = $publisher;
 	}
 	if ( is_singular( 'post' ) ) {
 		$article = array(
@@ -337,10 +395,7 @@ function weblock_seo_schema() {
 			'headline'         => get_the_title(),
 			'datePublished'    => get_the_date( 'c' ),
 			'dateModified'     => get_the_modified_date( 'c' ),
-			'author'           => array(
-				'@type' => 'Person',
-				'name'  => get_the_author(),
-			),
+			'author'           => weblock_seo_article_author(),
 			'mainEntityOfPage' => get_permalink(),
 		);
 		$image = weblock_seo_current_image();
