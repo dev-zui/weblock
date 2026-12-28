@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Cookie Consent
  * Description:       電気通信事業法の外部送信規律・GDPR/ePrivacy・CCPA/CPRA（GPC対応）に配慮したCookie同意バナー。同意前スクリプト遮断、カテゴリ別同意、同意ログ、Google Consent Mode対応。完全無料。
- * Version:           0.1.1
+ * Version:           1.0.0
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/cookie-consent/
@@ -14,7 +14,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WEBLOCK_COOKIE_CONSENT_VERSION', '0.1.1' );
+define( 'WEBLOCK_COOKIE_CONSENT_VERSION', '1.0.0' );
 define( 'WEBLOCK_COOKIE_CONSENT_URL', plugin_dir_url( __FILE__ ) );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
 weblock_consent_update_checker_init( 'cookie-consent', __FILE__, WEBLOCK_COOKIE_CONSENT_VERSION, 'WeBlock Cookie Consent' );

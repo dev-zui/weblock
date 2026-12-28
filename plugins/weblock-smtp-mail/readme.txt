@@ -1,7 +1,7 @@
 === WeBlock Mail SMTP ===
 Contributors: weblock
 Tags: smtp, mail, email, sendgrid, brevo
-Stable tag: 0.0.5
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,9 @@ WordPressのメール送信方法（SMTP / API）と送信元を設定できま�
 
 == Changelog ==
 
+
+= 1.0.0 =
+* リリースしました。
 = 0.0.5 =
 * 管理画面のサイドバーメニューを1つに統一し、ページ移動はヘッダーのタブで行うようにしました。
 * 設定画面ヘッダーのロゴを白バージョンに変更しました。

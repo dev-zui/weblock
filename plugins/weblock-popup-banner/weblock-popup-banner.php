@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Popup Banner
  * Description:       ポップアップバナーを複数作成し、遅延・スクロール・離脱意図などのトリガー、表示頻度、表示ページ条件を設定できる完全無料プラグイン。
- * Version:           0.0.4
+ * Version:           1.0.0
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/popup-banner/
@@ -14,7 +14,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WEBLOCK_POPUP_VERSION', '0.0.4' );
+define( 'WEBLOCK_POPUP_VERSION', '1.0.0' );
 define( 'WEBLOCK_POPUP_URL', plugin_dir_url( __FILE__ ) );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
 weblock_popup_update_checker_init( 'popup-banner', __FILE__, WEBLOCK_POPUP_VERSION, 'WeBlock Popup Banner' );

@@ -4,7 +4,7 @@ Tags: blocks, pricing table, testimonials, comparison table, ranking, faq, cta, 
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -71,6 +71,12 @@ WeBlock Block Library は、どのWordPressテーマでも使えるブロック�
 自動的に無効化されます（コンテンツは一切変更されません）。
 
 == Changelog ==
+
+
+= 1.0.0 =
+* リリースしました。
+= 0.1.1 =
+* 設定画面ヘッダーのロゴを白バージョンに変更しました。
 
 = 0.1.0 =
 * 後継プラグインとして新規リリース。フォルダ名・テキストドメインをプロダクト名に合わせました。ブロック名・保存形式は旧バージョンと同一で、既存コンテンツはそのまま使えます。

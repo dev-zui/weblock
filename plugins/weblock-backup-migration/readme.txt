@@ -4,7 +4,7 @@ Tags: backup, restore, migration, database
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.11
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -51,6 +51,9 @@ WP-Cron はサイトへのアクセスで動作します。アクセスの少な
 
 == 変更履歴 ==
 
+
+= 1.0.0 =
+* リリースしました。
 = 0.0.11 =
 * 設定画面ヘッダーのロゴを白バージョンに変更しました。
 

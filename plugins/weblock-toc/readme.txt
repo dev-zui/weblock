@@ -4,7 +4,7 @@ Tags: table of contents, toc, headings, anchor, 目次
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.5
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 == Changelog ==
 
+
+= 1.0.0 =
+* リリースしました。
 = 0.0.5 =
 * 設定画面ヘッダーのロゴを白バージョンに変更しました。
 

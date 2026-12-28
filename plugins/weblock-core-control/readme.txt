@@ -4,7 +4,7 @@ Tags: permalink, performance, disable, core, url
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.0.3
+Stable tag: 1.0.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -51,6 +51,9 @@ WeBlock Core Control は、WordPressの不要なコア機能を止めて高速�
 
 == Changelog ==
 
+
+= 1.0.0 =
+* リリースしました。
 = 0.0.3 =
 * 設定画面ヘッダーのロゴを白バージョンに変更しました。
 

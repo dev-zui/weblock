@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WeBlock Code Highlight
  * Description:       コードをシンタックスハイライト表示するGutenbergブロックを追加する完全無料プラグイン。言語ラベル・ファイル名・行番号・コピーボタン、ライト／ダークテーマに対応。
- * Version:           0.0.4
+ * Version:           1.0.0
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * Plugin URI:        https://weblock.works/products/code-highlight/
@@ -14,7 +14,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-define( 'WBCODE_VERSION', '0.0.4' );
+define( 'WBCODE_VERSION', '1.0.0' );
 define( 'WBCODE_URL', plugin_dir_url( __FILE__ ) );
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
 wbcode_update_checker_init( 'code-highlight', __FILE__, WBCODE_VERSION, 'WeBlock Code Highlight' );
