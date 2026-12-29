@@ -161,11 +161,16 @@ function weblock_toc_add_numbers( $headings ) {
 		}
 		return $headings;
 	}
-	// Hierarchical: 1. / 1-1. / 1-1-1.
-	$min_level = min( array_column( $headings, 'level' ) );
-	$counters  = array();
+	// Hierarchical: 1. / 1-1. / 1-1-1. Depth follows the heading
+	// stack, so skipped levels are compressed (h2 then h4 = 1-1.).
+	$counters = array();
+	$stack    = array();
 	foreach ( $headings as &$h ) {
-		$depth = $h['level'] - $min_level;
+		while ( ! empty( $stack ) && end( $stack ) >= $h['level'] ) {
+			array_pop( $stack );
+		}
+		$depth   = count( $stack );
+		$stack[] = $h['level'];
 		if ( ! isset( $counters[ $depth ] ) ) {
 			$counters[ $depth ] = 0;
 		}
@@ -173,12 +178,6 @@ function weblock_toc_add_numbers( $headings ) {
 		foreach ( array_keys( $counters ) as $d ) {
 			if ( $d > $depth ) {
 				unset( $counters[ $d ] );
-			}
-		}
-		// Fill gaps (e.g. h2 followed directly by h4) with 1.
-		for ( $d = 0; $d < $depth; $d++ ) {
-			if ( ! isset( $counters[ $d ] ) ) {
-				$counters[ $d ] = 1;
 			}
 		}
 		$parts = array();

@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       投稿・固定ページの見出しから目次を自動生成。自動挿入・ショートコード・ブロック対応、開閉トグルやスクロール追従ハイライト付き。
  * Update URI:        https://weblock.works
- * Version:           1.0.0-dev02
+ * Version:           1.0.0-dev03
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_TOC_VERSION', '1.0.0-dev02' );
+define( 'WEBLOCK_TOC_VERSION', '1.0.0-dev03' );
 define( 'WEBLOCK_TOC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_TOC_URL', plugin_dir_url( __FILE__ ) );
 
@@ -63,8 +63,8 @@ add_action( 'init', 'weblock_toc_register_assets' );
  * Design settings as CSS variables (shared by front end and editor).
  */
 function weblock_toc_design_css() {
-	$s = weblock_toc_settings();
-	return ':root{--wbtoc-offset:' . (int) $s['header_offset'] . 'px;}'
+	$s   = weblock_toc_settings();
+	$css = ':root{--wbtoc-offset:' . (int) $s['header_offset'] . 'px;}'
 		. '.wbtoc{'
 		. '--wbtoc-accent:' . esc_attr( $s['accent'] ) . ';'
 		. '--wbtoc-bg:' . esc_attr( $s['bg_color'] ) . ';'
@@ -73,6 +73,12 @@ function weblock_toc_design_css() {
 		. '--wbtoc-indent:' . (int) $s['indent'] . 'px;'
 		. '--wbtoc-offset:' . (int) $s['header_offset'] . 'px;'
 		. '}';
+	if ( is_admin_bar_showing() ) {
+		// Native anchor jumps must also clear the WP admin bar.
+		$css .= '.wbtoc-heading{scroll-margin-top:calc(var(--wbtoc-offset) + 32px)}'
+			. '@media (max-width:782px){.wbtoc-heading{scroll-margin-top:calc(var(--wbtoc-offset) + 46px)}}';
+	}
+	return $css;
 }
 
 /**
@@ -150,4 +156,4 @@ register_activation_hook( __FILE__, 'weblock_toc_activate' );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'toc', __FILE__, '1.0.0-dev02', 'WeBlock Table of Contents' );
+weblock_update_checker_init( 'toc', __FILE__, '1.0.0-dev03', 'WeBlock Table of Contents' );

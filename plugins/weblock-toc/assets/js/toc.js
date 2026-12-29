@@ -3,6 +3,10 @@
 
 	function initToc( toc ) {
 		var offset = parseInt( toc.getAttribute( 'data-wbtoc-offset' ) || '80', 10 );
+		var adminBar = document.getElementById( 'wpadminbar' );
+		if ( adminBar ) {
+			offset += adminBar.offsetHeight;
+		}
 		var smooth = '1' === toc.getAttribute( 'data-wbtoc-smooth' );
 		var highlight = '1' === toc.getAttribute( 'data-wbtoc-highlight' );
 		var body = toc.querySelector( '.wbtoc__body' );
@@ -94,7 +98,7 @@
 					} );
 					if ( ! current ) {
 						// Fall back to the last heading above the viewport top.
-						var line = window.pageYOffset + offset + 8;
+						var line = window.pageYOffset + offset + Math.round( window.innerHeight * 0.35 );
 						headings.forEach( function ( heading ) {
 							var top = heading.getBoundingClientRect().top + window.pageYOffset;
 							if ( top <= line ) {
@@ -110,7 +114,7 @@
 					} );
 				},
 				{
-					rootMargin: '-' + offset + 'px 0px -70% 0px',
+					rootMargin: '-' + offset + 'px 0px -55% 0px',
 					threshold: 0
 				}
 			);
