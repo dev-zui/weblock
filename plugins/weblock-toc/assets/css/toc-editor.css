@@ -1,0 +1,5 @@
+/* WeBlock Table of Contents: block editor only. */
+.wbtoc-block-editor .wbtoc__link,
+.wbtoc-block-editor .wbtoc__toggle {
+	pointer-events: none;
+}

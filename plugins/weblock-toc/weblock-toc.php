@@ -4,7 +4,7 @@
  * Plugin URI:        https://weblock.works/
  * Description:       投稿・固定ページの見出しから目次を自動生成。自動挿入・ショートコード・ブロック対応、開閉トグルやスクロール追従ハイライト付き。
  * Update URI:        https://weblock.works
- * Version:           1.0.0
+ * Version:           1.0.0-dev02
  * Author:            WeBlock
  * Author URI:        https://weblock.works/
  * License:           GPL-2.0-or-later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEBLOCK_TOC_VERSION', '1.0.0' );
+define( 'WEBLOCK_TOC_VERSION', '1.0.0-dev02' );
 define( 'WEBLOCK_TOC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEBLOCK_TOC_URL', plugin_dir_url( __FILE__ ) );
 
@@ -33,7 +33,8 @@ require_once WEBLOCK_TOC_DIR . 'includes/admin.php';
 
 /**
  * Register front-end assets. They are only enqueued when a table of
- * contents is actually rendered on the page.
+ * contents is actually rendered on the page. Registration runs on init
+ * so the block editor can use the same handles.
  */
 function weblock_toc_register_assets() {
 	wp_register_style(
@@ -49,8 +50,30 @@ function weblock_toc_register_assets() {
 		WEBLOCK_TOC_VERSION,
 		true
 	);
+	wp_register_style(
+		'weblock-toc-editor',
+		WEBLOCK_TOC_URL . 'assets/css/toc-editor.css',
+		array( 'weblock-toc' ),
+		WEBLOCK_TOC_VERSION
+	);
 }
-add_action( 'wp_enqueue_scripts', 'weblock_toc_register_assets' );
+add_action( 'init', 'weblock_toc_register_assets' );
+
+/**
+ * Design settings as CSS variables (shared by front end and editor).
+ */
+function weblock_toc_design_css() {
+	$s = weblock_toc_settings();
+	return ':root{--wbtoc-offset:' . (int) $s['header_offset'] . 'px;}'
+		. '.wbtoc{'
+		. '--wbtoc-accent:' . esc_attr( $s['accent'] ) . ';'
+		. '--wbtoc-bg:' . esc_attr( $s['bg_color'] ) . ';'
+		. '--wbtoc-radius:' . (int) $s['radius'] . 'px;'
+		. '--wbtoc-font-size:' . (int) $s['font_size'] . 'px;'
+		. '--wbtoc-indent:' . (int) $s['indent'] . 'px;'
+		. '--wbtoc-offset:' . (int) $s['header_offset'] . 'px;'
+		. '}';
+}
 
 /**
  * Enqueue assets + design settings as CSS variables (once per request).
@@ -62,18 +85,36 @@ function weblock_toc_enqueue_assets() {
 	wp_enqueue_style( 'weblock-toc' );
 	wp_enqueue_script( 'weblock-toc' );
 
-	$s   = weblock_toc_settings();
-	$css = ':root{--wbtoc-offset:' . (int) $s['header_offset'] . 'px;}'
-		. '.wbtoc{'
-		. '--wbtoc-accent:' . esc_attr( $s['accent'] ) . ';'
-		. '--wbtoc-bg:' . esc_attr( $s['bg_color'] ) . ';'
-		. '--wbtoc-radius:' . (int) $s['radius'] . 'px;'
-		. '--wbtoc-font-size:' . (int) $s['font_size'] . 'px;'
-		. '--wbtoc-indent:' . (int) $s['indent'] . 'px;'
-		. '--wbtoc-offset:' . (int) $s['header_offset'] . 'px;'
-		. '}';
-	wp_add_inline_style( 'weblock-toc', $css );
+	wp_add_inline_style( 'weblock-toc', weblock_toc_design_css() );
 }
+
+/**
+ * Block editor: load the same TOC design so the block preview matches
+ * the front end, with the current design settings applied.
+ */
+function weblock_toc_editor_assets() {
+	wp_enqueue_style( 'weblock-toc' );
+	wp_add_inline_style( 'weblock-toc', weblock_toc_design_css() );
+	wp_enqueue_style( 'weblock-toc-editor' );
+}
+add_action( 'enqueue_block_editor_assets', 'weblock_toc_editor_assets' );
+
+/**
+ * The block editor canvas is an iframe: styles enqueued for the admin
+ * page do not reach it. Pass the design variables through the editor
+ * settings so the iframe preview uses the configured colours.
+ *
+ * @param array $settings Block editor settings.
+ * @return array
+ */
+function weblock_toc_editor_iframe_styles( $settings ) {
+	if ( ! isset( $settings['styles'] ) || ! is_array( $settings['styles'] ) ) {
+		$settings['styles'] = array();
+	}
+	$settings['styles'][] = array( 'css' => weblock_toc_design_css() );
+	return $settings;
+}
+add_filter( 'block_editor_settings_all', 'weblock_toc_editor_iframe_styles' );
 
 /**
  * Gutenberg block (dynamic / server-side rendering).
@@ -82,7 +123,7 @@ function weblock_toc_register_block() {
 	wp_register_script(
 		'weblock-toc-block',
 		WEBLOCK_TOC_URL . 'assets/js/block.js',
-		array( 'wp-blocks', 'wp-element', 'wp-server-side-render', 'wp-i18n' ),
+		array( 'wp-blocks', 'wp-element', 'wp-server-side-render', 'wp-i18n', 'wp-block-editor', 'wp-components' ),
 		WEBLOCK_TOC_VERSION,
 		true
 	);
@@ -90,6 +131,8 @@ function weblock_toc_register_block() {
 		WEBLOCK_TOC_DIR,
 		array(
 			'render_callback' => 'weblock_toc_render_block',
+			'style'           => 'weblock-toc',
+			'editor_style'    => 'weblock-toc-editor',
 		)
 	);
 }
@@ -107,4 +150,4 @@ register_activation_hook( __FILE__, 'weblock_toc_activate' );
 
 /* WeBlock self-hosted updates */
 require_once plugin_dir_path( __FILE__ ) . 'includes/weblock-update-checker.php';
-weblock_update_checker_init( 'toc', __FILE__, '1.0.0', 'WeBlock Table of Contents' );
+weblock_update_checker_init( 'toc', __FILE__, '1.0.0-dev02', 'WeBlock Table of Contents' );
